@@ -308,7 +308,23 @@ function gameGo() {
     pf.hidden = false; $('#waiting')?.remove();
     pf.addEventListener('load', () => { try { pf.contentDocument.addEventListener('pointerdown', soundOn); } catch {} });
   }, 300);
+  preloadTunes(hostFrame);
   $('#fs').onclick = () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else d.requestFullscreen?.().catch(() => {}); };
+}
+/** Every music clip in the game is downloaded as soon as the game starts, so a Name That Tune question plays the moment it is shown.
+ *  The clips are kept as blob URLs in window.LQ_TUNES (the phone frame reads them from its parent); a clip that will not download is left to stream as before. */
+function preloadTunes(hostFrame) {
+  window.LQ_TUNES = window.LQ_TUNES || {};
+  let tries = 0;
+  const look = setInterval(() => {
+    let urls = null;
+    try { urls = JSON.parse(hostFrame.contentWindow.eval('(function(){ if (typeof G === "undefined" || !G || !G.quiz || !G.quiz.questions) return null; var out = {}; JSON.stringify(G.quiz.questions, function (k, v) { if (v && typeof v === "object" && typeof v.url === "string" && (v.k === "tune" || v.tune)) out[v.url] = 1; if (v && v.tune && v.tune.url) out[v.tune.url] = 1; return v; }); return JSON.stringify(Object.keys(out)); })()')); } catch {}
+    if (!urls && ++tries < 100) return;
+    clearInterval(look); if (!urls || !urls.length) return;
+    const queue = urls.filter((u) => !window.LQ_TUNES[u]);
+    const worker = async () => { while (queue.length) { const u = queue.shift(); try { const r = await fetch(u); if (!r.ok) throw 0; window.LQ_TUNES[u] = URL.createObjectURL(await r.blob()); } catch { try { const a = new Audio(); a.preload = 'auto'; a.src = u; a.load(); (window.LQ_WARM = window.LQ_WARM || []).push(a); } catch {} } } };
+    worker(); worker(); worker();
+  }, 300);
 }
 
 // ---------- a room for two: whoever opens it first runs the game (in the hidden frame), the other joins it ----------

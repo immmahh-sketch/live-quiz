@@ -846,7 +846,8 @@ function unlockMedia() {
 /** One clip through the media element: from t.start for t.len seconds. Resolves true once it is playing. */
 async function playTuneEl(t, qId, spin, track) {
   const a = P.med || new Audio(); a.setAttribute('playsinline', ''); a.loop = false;
-  a.src = t.url; a.load();
+  let pre = null; try { pre = (window.parent && window.parent.LQ_TUNES || window.LQ_TUNES || {})[t.url]; } catch {} // clips the warm-up page has already downloaded
+  a.src = pre || t.url; a.load();
   await new Promise((res, rej) => { const ok = () => { a.removeEventListener('error', bad); res(); }, bad = () => { a.removeEventListener('loadedmetadata', ok); rej(new Error('clip')); }; a.addEventListener('loadedmetadata', ok, { once: true }); a.addEventListener('error', bad, { once: true }); setTimeout(ok, 6000); });
   if (P.tuneFor !== qId) return true;
   try { a.currentTime = t.start || 0; } catch {}

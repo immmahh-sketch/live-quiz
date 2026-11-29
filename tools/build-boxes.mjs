@@ -74,11 +74,11 @@ const REAL_CATS = [
 ];
 // The one-phone warm-up has the same five categories for everyone, in this order.
 const WARM_CATS = [
-  ['TV & Film', '🎬', ['british-sitcoms', 'soaps', 'quiz-shows', 'crime-dramas', 'the-office', 'british-films', 'action-films', 'film-quotes', 'rom-coms', 'horror-films', 'us-tv', 'doctor-who', 'kids-tv', 'james-bond', 'musicals']],
-  ['Animals', '🐾', ['animals']],
-  ['Music', '🎵', ['pop-music', 'rock-music', 'the-beatles', 'number-ones', 'eurovision', 'music-lyrics', 'classical-music']],
-  ['QI', '🤔', ['no-such-thing-as-a-fish', 'famous-firsts', 'record-breakers', 'words-language', 'mythology']],
-  ['Geography', '🌍', ['uk-geography', 'world-geography', 'capital-cities', 'landmarks', 'flags', 'europe', 'usa']],
+  ['Musicals', '🎭', ['musicals']],
+  ['Christmas', '🎄', ['christmas', 'christmas-movies', 'christmas-music', 'christmas-tv']],
+  ['70s Music', '🪩', ['the-1970s', 'pop-music', 'rock-music', 'music-lyrics', 'number-ones', 'one-hit-wonders', 'eurovision', 'boy-bands-girl-groups'], (q) => { const t = q.text + ' ' + (q.options || []).join(' ') + ' ' + (q.answers || []).join(' '); const era = q.topic === 'the-1970s' || /\b197\d\b|\b70s\b|seventies/i.test(t); return era && /song|single|album|band|singer|sang|chart|lyric|group|eurovision|disco|punk|glam|\bhit\b|soundtrack|guitarist|drummer|frontman|number one|track|duo|anthem/i.test(q.text) && !/\b19(6\d|8\d|9\d)\b|\b20\d\d\b|olympi|wimbledon|nixon|lauda|gymnast|tennis|football|grand prix|prime minister|election/i.test(q.text); }],
+  ['80s Cartoons', '📺', ['kids-tv', 'the-1980s'], (q) => /cartoon|he-man|thundercats|transformers|care bears|smurf|danger mouse|duckula|turtles|superted|ducktales|inspector gadget|trap door|snowman|roger rabbit|penfold|spotty|masters of the universe|ghostbusters|gargamel|decepticon|autobot|skeletor/i.test(q.text + ' ' + (q.options || []).join(' ') + ' ' + (q.answers || []).join(' ')) && !/mr men|scooby|mystery inc|bullseye|simpsons|postman pat|ice age|shrek|beetlejuice|cabbage patch|bio-exorcist/i.test(q.text)],
+  ['Sitcoms', '😂', ['british-sitcoms', 'friends', 'the-office']],
 ];
 // --custom <file.json> (with --warmup): a one-off one-phone game: {title, code, cols, start, typed, replay, bots:[{name,emoji,skill,risk,swing}], cats:[{name, emoji, slugs, own?:[{t,o|a,w,d}]}]}; 'own' questions are used as the whole category
 const CUSTOM = arg('--custom', null) ? JSON.parse(fs.readFileSync(arg('--custom', null), 'utf8')) : null;
@@ -119,6 +119,9 @@ const PLAN = {
   'History': { pic: 4, pt: ['famous-people', 'tudors', 'british-history', 'world-wars', 'ancient-history'], who: 'Who or what is this?' },
   'In the news': { pic: 3, pt: ['famous-firsts', 'covid-19', 'the-2010s'], who: 'Who is this?' },
   'Disney': { tune: 4, tt: ['disney', 'pixar-animation'] },
+  'Musicals': { tune: 3, tt: ['musicals'] },
+  'Christmas': { tune: 3, tt: ['christmas-music'] },
+  '70s Music': { tune: 4, tt: ['the-1970s'] },
   'Science': { pic: 3, pt: ['space', 'animals', 'human-body', 'nature-environment'], who: 'Who or what is this?' },
   'Food & Drink': { pic: 4, pt: ['british-food', 'food-drink', 'beer-wine-spirits'], who: 'Who or what is this?' },
 };
@@ -187,11 +190,11 @@ const MEDIA = {};
 if (!NOMEDIA && !args.includes('--candidates')) for (const [name] of CATS) if (PLAN[name]) MEDIA[name] = await mediaFor(name, PLAN[name]);
 
 const cats = [], spare = [];
-for (const [name, emoji, slugs] of CATS) {
+for (const [name, emoji, slugs, filt] of CATS) {
   const own = CUSTOM?.cats.find((c) => c.name === name)?.own;
   if (own) { own.forEach((o) => taken.add(norm(o.t))); cats.push({ name, emoji, qs: shuffle(own) }); console.log(name.padEnd(13), 'own questions', own.length); continue; }
   const all = []; const seen = new Set();
-  for (const s of slugs) for (const q of byTopic[s] || []) if (okQ(q) && !seen.has(norm(q.text)) && !taken.has(norm(q.text))) { seen.add(norm(q.text)); all.push(q); }
+  for (const s of slugs) for (const q of byTopic[s] || []) if (okQ(q) && (!filt || filt(q)) && !seen.has(norm(q.text)) && !taken.has(norm(q.text))) { seen.add(norm(q.text)); all.push(q); }
   const ch = all.filter((q) => q.type === 'choice'), tx = CUSTOM?.choiceOnly ? [] : all.filter((q) => q.type === 'text' && textOk(q)); // choiceOnly: nothing to type (a TV remote)
   if (args.includes('--candidates')) { console.log('## ' + name); for (const q of shuffle(all.filter((x) => x.type === 'text' && !isNum(String(x.answers[0])) && !DECOYS[norm(x.text)] && x.difficulty !== 'hard')).slice(0, 14)) console.log(JSON.stringify(q.text) + ' => ' + q.answers[0]); continue; }
   const med = MEDIA[name] || [], N = CUSTOM ? CUSTOM.cols + 4 : WARM ? 10 : 16, nT = Math.min(tx.length, Math.max(0, (CUSTOM ? (CUSTOM.typed ?? 1) : WARM ? 2 : 5) - Math.floor(med.length / 3))), nC = Math.max(0, N - nT - med.length); // a category with no typed questions (Friends) is all multiple choice
