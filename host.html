@@ -740,7 +740,7 @@ function onHello({ pid, name, emoji, test, view, local }) {
   if (typeof pid !== 'string' || !/^p_[a-z0-9]{6,12}$/.test(pid)) return;
   if (view === true || G.viewers?.[pid]) return addViewer(pid, name, emoji);
   name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player';
-  emoji = LQ.EMOJIS.includes(emoji) ? emoji : '';
+  emoji = LQ.EMOJIS.includes(emoji) || (pid.startsWith('p_bot') && emoji) ? emoji : ''; // a bot may wear any emoji its quiz gives it (the reindeer)
   if (!G.players[pid]) { G.players[pid] = { id: pid, name, emoji, score: 0, joinedAt: Date.now(), ...(local === true ? { local: true } : {}) }; if (G.phase !== 'lobby') powerDeal(pid); persist(); if (G.phase === 'lobby') renderLobbyPlayers(); warmupGate(pid); if (G.wbonus) warmBonusGive(G.players[pid]); else warmBonusLoad(); if (typeof xmLobbyJoin === 'function') xmLobbyJoin(); }
   else if ((G.players[pid].name !== name || G.players[pid].emoji !== emoji) && G.phase === 'lobby') { G.players[pid].name = name; G.players[pid].emoji = emoji; persist(); renderLobbyPlayers(); }
   if (test === true && !G.test) makeTest();
