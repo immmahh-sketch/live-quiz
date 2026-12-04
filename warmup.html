@@ -124,6 +124,7 @@ async function start() {
   if (!r.open) return closed(r);
   if (r.standalone) { try { const full = await LQ.api('warmup_open', { code: CODE, pid: me().pid }, { timeout: 20000 }); if (full.quiz?.settings?.warmup?.shared) { SHARED = true; r.shared = true; } if (full.quiz?.settings?.warmup?.bridge?.rounds?.length >= 3) { BRIDGE = true; r.bridge = true; } } catch {} }
   if (SHARED && me().pid && me().name) return game(); // been here before: straight in
+  if (/christmas/i.test(r.title || '')) startSnow(); // a Christmas warm-up snows from the start page
   intro(r);
 }
 /** The start page for "Play on my phone": the quiz's own title and mix, then the usual name and emoji. Nothing is saved. */
@@ -304,12 +305,38 @@ function gameGo() {
     if (!code) return;
     clearInterval(wait);
     const pf = $('#playFrame');
-    pf.src = 'play?g=' + encodeURIComponent(code) + '&solo=1';
+    let xm = false; try { xm = hostFrame.contentWindow.eval('!!(G.quiz && G.quiz.settings && G.quiz.settings.theme === "christmas")'); } catch {}
+    if (xm) startSnow();
+    pf.src = 'play?g=' + encodeURIComponent(code) + '&solo=1' + (xm ? '&xmas=1' : '');
     pf.hidden = false; $('#waiting')?.remove();
     pf.addEventListener('load', () => { try { pf.contentDocument.addEventListener('pointerdown', soundOn); } catch {} });
   }, 300);
   preloadTunes(hostFrame);
   $('#fs').onclick = () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else d.requestFullscreen?.().catch(() => {}); };
+}
+/** Snow: a light fall of flakes drawn over the whole page (the game frame included) for a Christmas warm-up. It never takes a tap. */
+function startSnow() {
+  if (document.getElementById('snowfall')) return;
+  document.documentElement.classList.add('xmas');
+  const cv = document.createElement('canvas'); cv.id = 'snowfall'; cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60';
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d'); let W = 0, H = 0, flakes = [], raf = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const size = () => { const d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); const n = Math.round(Math.min(110, Math.max(40, W * H / 9000)) * (reduce ? 0.4 : 1)); while (flakes.length < n) flakes.push(mk(true)); flakes.length = n; };
+  const mk = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : -10, r: 1.2 + Math.random() * 3, v: 0.5 + Math.random() * 1.3, s: Math.random() * Math.PI * 2, a: 0.45 + Math.random() * 0.5 });
+  const tick = () => {
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.y += f.v * (reduce ? 0.4 : 1); f.s += 0.012; f.x += Math.sin(f.s) * 0.5;
+      if (f.y > H + 8) Object.assign(f, mk(false), { x: Math.random() * W });
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; ctx.shadowColor = 'rgba(120,160,200,.55)'; ctx.shadowBlur = 3; ctx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  size(); addEventListener('resize', size);
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(tick); });
+  raf = requestAnimationFrame(tick);
 }
 /** Every music clip in the game is downloaded as soon as the game starts, so a Name That Tune question plays the moment it is shown.
  *  The clips are kept as blob URLs in window.LQ_TUNES (the phone frame reads them from its parent); a clip that will not download is left to stream as before. */

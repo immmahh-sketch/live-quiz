@@ -439,13 +439,13 @@ const BOX_BOTS = [{ nm: 'Rex', em: '🐶', skill: 0.8, risk: { r: 0.85, s: 0.2 }
 /** The bots a Box Clever game was made with (settings.boxes.bots: name, emoji, knowledge 0-1, nerve 0-1, swing 0-1), or null when it has none set. */
 function boxCfgBots(quiz) {
   const l = quiz?.settings?.boxes?.bots, num = (v, d, lo, hi) => (Number.isFinite(+v) && v !== '' && v != null ? Math.max(lo, Math.min(hi, +v)) : d);
-  return Array.isArray(l) && l.length ? l.slice(0, MAX_BOTS).map((b, i) => ({ nm: String(b?.name || BOT_NAMES[i][0]).replace(/^Bot\s+/i, '').slice(0, 12) || BOT_NAMES[i][0], em: String(b?.emoji || BOT_NAMES[i][1]).slice(0, 8), skill: num(b?.skill, 0.6, 0.05, 0.98), risk: { r: num(b?.risk, 0.5, 0, 1), s: num(b?.swing, 0.2, 0, 1) } })) : null;
+  return Array.isArray(l) && l.length ? l.slice(0, MAX_BOTS).map((b, i) => ({ nm: String(b?.name || BOT_NAMES[i][0]).replace(/^Bot\s+/i, '').slice(0, 12) || BOT_NAMES[i][0], em: String(b?.emoji || BOT_NAMES[i][1]).slice(0, 8), plain: b?.plain === true, skill: num(b?.skill, 0.6, 0.05, 0.98), risk: { r: num(b?.risk, 0.5, 0, 1), s: num(b?.swing, 0.2, 0, 1) } })) : null;
 }
 function addBots(n) {
   G.bots = G.bots || [];
   for (let i = 0; i < n && G.bots.length < MAX_BOTS; i++) {
     const fx = (G.cfgBots && G.cfgBots[G.bots.length]) || (G.fixedBots && BOX_BOTS[G.bots.length]), [nm, em] = fx ? [fx.nm, fx.em] : BOT_NAMES[G.bots.length];
-    const bot = { pid: 'p_bot' + (G.bots.length + 1) + nm.toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(4, 'x').slice(0, 6), name: 'Bot ' + nm, emoji: em, skill: fx ? fx.skill : BOT_SKILL[G.bots.length], pace: BOT_PACE[G.bots.length], ...(fx ? { risk: fx.risk, fixed: !!G.fixedBots } : {}) };
+    const bot = { pid: 'p_bot' + (G.bots.length + 1) + nm.toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(4, 'x').slice(0, 6), name: (fx && fx.plain ? '' : 'Bot ') + nm, emoji: em, skill: fx ? fx.skill : BOT_SKILL[G.bots.length], pace: BOT_PACE[G.bots.length], ...(fx ? { risk: fx.risk, fixed: !!G.fixedBots } : {}) };
     G.bots.push(bot); present.set(bot.pid, bot.name);
     onHello({ pid: bot.pid, name: bot.name, emoji: bot.emoji });
   }

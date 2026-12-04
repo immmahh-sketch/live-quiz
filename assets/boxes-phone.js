@@ -185,7 +185,7 @@ function bxPhoneCab(s, canPick) {
     const n = r * g.cols + k + 1, stt = g.board[n - 1], cur = c && c.num === n, done = stt === 'won' || stt === 'lost' || stt === 'void', can = canPick && stt === 'open';
     const cls = cur && inQ ? 'out' : cur && inSel ? 'sel' : can && sel.v === n ? 'sel' : done ? 'done' : '';
     const by = g.boardBy?.[n - 1], tc = done && by >= 0 ? `--tc:${g.teams[by]?.color}` : '';
-    return `<div class="bxdr ${cls}${cur && inQ && g.closing ? ' shut' : ''}${can ? ' pk' : ''}" ${can ? `data-bxn="${n}"${window.LQ_TV ? ' tabindex="0"' : ''}` : ''} style="${tc}"><div class="bxdrface"><span class="bxplate">${done ? '' : n}</span><i class="bxhandle"></i></div></div>`; }).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="bxdr ${cls}${cur && inQ && g.closing ? ' shut' : ''}${can ? ' pk' : ''}" ${can ? `data-bxn="${n}"${window.LQ_TV ? ' tabindex="0"' : ''}` : ''} data-c="${(r + k) % 4}" style="${tc}"><div class="bxdrface"><span class="bxplate">${done ? '' : n}</span><i class="bxhandle"></i></div></div>`; }).join('')}</div></div>`).join('')}</div>`;
 }
 function bxSoloHtml(s) {
   const g = s.bx, me = bxMe(s), c = g.cur, st = g.step; if (me.ti < 0) return bxPhoneBody(s);

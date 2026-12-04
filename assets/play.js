@@ -1106,6 +1106,7 @@ function renderInstall(code) {
 
 // ------------------------------------------------------------------ boot
 const bootQ = new URLSearchParams(location.search);
+if (bootQ.get('xmas') === '1') document.documentElement.classList.add('xmas'); // the Christmas warm-up: wrapped presents (assets/boxes.css)
 // A warm-up (solo) plays tunes on this phone: the first tap unlocks the sound, as phones insist.
 if (bootQ.get('solo') === '1') document.addEventListener('pointerdown', () => { try { const c = P.actx || (P.actx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); } catch {} });
 const bootCode = (bootQ.get('g') || '').toUpperCase();

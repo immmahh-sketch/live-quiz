@@ -46,7 +46,7 @@ const topics = JSON.parse(fs.readFileSync(path.join(BANK, 'topics.json'), 'utf8'
 const byTopic = {};
 for (const f of fs.readdirSync(path.join(BANK, 'topics')).filter((x) => x.endsWith('.json'))) {
   const slug = f.replace(/\.json$/, '').split('__')[0], arr = JSON.parse(fs.readFileSync(path.join(BANK, 'topics', f), 'utf8'));
-  for (const q of Array.isArray(arr) ? arr : arr.items || arr.questions || []) (byTopic[slug] = byTopic[slug] || []).push({ ...q, topic: slug });
+  for (const q of Array.isArray(arr) ? arr : arr.items || arr.questions || []) (byTopic[slug] = byTopic[slug] || []).push({ ...q, topic: slug, file: f });
 }
 const DECOYS = fs.existsSync(path.join(BANK, 'boxes-decoys.json')) ? Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(BANK, 'boxes-decoys.json'), 'utf8'))).map(([k, v]) => [norm(k), v])) : {}; // question text -> a believable wrong answer, written by hand
 const isNum = (a) => /^d{4}$/.test(a) || /^[d,.]+$/.test(a);
@@ -80,9 +80,21 @@ const WARM_CATS = [
   ['80s Cartoons', '📺', ['kids-tv', 'the-1980s'], (q) => /cartoon|he-man|thundercats|transformers|care bears|smurf|danger mouse|duckula|turtles|superted|ducktales|inspector gadget|trap door|snowman|roger rabbit|penfold|spotty|masters of the universe|ghostbusters|gargamel|decepticon|autobot|skeletor/i.test(q.text + ' ' + (q.options || []).join(' ') + ' ' + (q.answers || []).join(' ')) && !/mr men|scooby|mystery inc|bullseye|simpsons|postman pat|ice age|shrek|beetlejuice|cabbage patch|bio-exorcist/i.test(q.text)],
   ['Sitcoms', '😂', ['british-sitcoms', 'friends', 'the-office']],
 ];
+// --xmas (with --warmup): the Christmas warm-up. Five Christmas categories, Dasher and Blitzen as the bots, settings.theme = 'christmas' (snow, presents).
+// The three themed categories draw on the new topic files christmas__world / christmas__trivia / christmas__food plus a few of the older Christmas questions picked by wording.
+const XMAS = args.includes('--xmas');
+const fileIs = (n) => (q) => String(q.file || '').startsWith('christmas__' + n);
+const hasAny = (...f) => (q) => f.some((x) => q.text.includes(x));
+const XMAS_CATS = [
+  ['Christmas Music', '🎵', ['christmas-music']],
+  ['Christmas Movies', '🎬', ['christmas-movies']],
+  ['Christmas Around the World', '🌍', ['christmas'], (q) => fileIs('world')(q) || hasAny('In which season does Christmas fall in Australia', 'Russian Orthodox Christians celebrate Christmas', 'What do children in the Netherlands traditionally put out', 'In which country did the decorated Christmas tree tradition begin', 'bishop of Myra', 'Boxing Day takes its name')(q)],
+  ['Christmas Trivia', '🎁', ['christmas'], (q) => fileIs('trivia')(q) || hasAny('first royal Christmas broadcast', 'no royal Christmas broadcast', "'Jingle All the Way'", 'best-selling single of all time')(q)],
+  ['Christmas Food', '🍽️', ['christmas'], (q) => fileIs('food')(q) || hasAny('Stollen', 'Panettone', 'kutia', 'mince pies originally contain', 'usual Christmas roast', 'Stir-up Sunday', 'poured over a Christmas pudding', 'pigs in blankets', 'log-shaped chocolate', 'Star anise')(q)],
+];
 // --custom <file.json> (with --warmup): a one-off one-phone game: {title, code, cols, start, typed, replay, bots:[{name,emoji,skill,risk,swing}], cats:[{name, emoji, slugs, own?:[{t,o|a,w,d}]}]}; 'own' questions are used as the whole category
 const CUSTOM = arg('--custom', null) ? JSON.parse(fs.readFileSync(arg('--custom', null), 'utf8')) : null;
-const CATS = CUSTOM ? CUSTOM.cats.map((c) => [c.name, c.emoji, c.slugs || []]) : WARM ? WARM_CATS : REAL_CATS;
+const CATS = CUSTOM ? CUSTOM.cats.map((c) => [c.name, c.emoji, c.slugs || []]) : XMAS ? XMAS_CATS : WARM ? WARM_CATS : REAL_CATS;
 const taken = new Set();
 const take = (q) => { taken.add(norm(q.text)); return q; };
 /** n items with roughly 25% easy, 45% medium, 30% hard, taken from `pool` (shuffled). */
@@ -119,6 +131,8 @@ const PLAN = {
   'History': { pic: 4, pt: ['famous-people', 'tudors', 'british-history', 'world-wars', 'ancient-history'], who: 'Who or what is this?' },
   'In the news': { pic: 3, pt: ['famous-firsts', 'covid-19', 'the-2010s'], who: 'Who is this?' },
   'Disney': { tune: 4, tt: ['disney', 'pixar-animation'] },
+  'Christmas Music': { tune: 5, tt: ['christmas-music'] },
+  'Christmas Movies': { tune: 4, tt: ['christmas-movies'] },
   'Musicals': { tune: 3, tt: ['musicals'] },
   'Christmas': { tune: 3, tt: ['christmas-music'] },
   '70s Music': { tune: 4, tt: ['the-1970s'] },
@@ -212,12 +226,12 @@ console.log('reserve', reserve.length, 'host', hostq.length);
 
 if (WARM) {
   const settings = { ...LQ.DEFAULT_SETTINGS }, items = [], rounds = [];
-  const choiceBank = (n) => { const out = []; for (const sl of ['general-knowledge', 'british-history', 'world-geography', 'science-technology', 'food-drink', 'animals', 'pop-music', 'british-sitcoms', 'the-1990s', 'uk-geography', 'space', 'film-quotes']) for (const q of byTopic[sl] || []) if (q.type === 'choice' && okQ(q) && !taken.has(norm(q.text)) && ['easy', 'medium'].includes(q.difficulty || 'medium')) out.push(q); return mix(out, n).map(take).map((q) => ({ id: uid('b'), text: q.text, options: q.options.map(String) })); };
+  const choiceBank = (n) => { const out = []; for (const sl of XMAS ? ['christmas-tv', 'christmas', 'christmas-music', 'christmas-movies'] : ['general-knowledge', 'british-history', 'world-geography', 'science-technology', 'food-drink', 'animals', 'pop-music', 'british-sitcoms', 'the-1990s', 'uk-geography', 'space', 'film-quotes']) for (const q of byTopic[sl] || []) if (q.type === 'choice' && okQ(q) && !taken.has(norm(q.text)) && ['easy', 'medium'].includes(q.difficulty || 'medium')) out.push(q); return mix(out, n).map(take).map((q) => ({ id: uid('b'), text: q.text, options: q.options.map(String) })); };
   const solo = CUSTOM ? { solo: true, rows: cats.length, cols: CUSTOM.cols, cuts: [CUSTOM.cols * cats.length], start: CUSTOM.start || 1000 } : { solo: true, cols: 5, cuts: [12, 25], start: 1000 };
   const round = (title, intro, it) => { const id = uid('r'), m = {}; for (const q of it) { q.round = id; m[q.type] = (m[q.type] || 0) + 1; } rounds.push({ id, title, intro, brief: '', mix: m, count: it.length, types: Object.keys(m), practice: false }); items.push(...it); };
   const box = (part, extra) => ({ id: uid('q'), type: 'boxes', text: 'Box Clever', time: 0, media: { kind: 'none' }, partial: false, part, ...solo, ...extra });
   if (CUSTOM) round('Box Clever', (CUSTOM.bots.length ? 'You against ' + CUSTOM.bots.map((b) => b.name).join(' and ') : 'Two players') + '. ' + CUSTOM.cols * cats.length + ' boxes.', [box(1, { cats, reserve: reserve.slice(0, 14) })]);
-  else round('Box Clever', 'You against two bots. Twenty-five boxes.', [box(1, { cats, reserve: reserve.slice(0, 14) })]);
+  else round('Box Clever', XMAS ? 'You against Dasher and Blitzen. Twenty-five presents to open.' : 'You against two bots. Twenty-five boxes.', [box(1, { cats, reserve: reserve.slice(0, 14) })]);
   if (!CUSTOM) round('Hot Potato', 'Pass the bomb. Your points go into your pot.', [{ ...LQ.newQuestion('potato', settings), text: 'Hot Potato', bank: choiceBank(24), perCorrect: 500, perWrong: 1000, penalty: 3000, category: 'General knowledge', difficulty: 'medium' }]);
   if (!CUSTOM) round('Box Clever: the rest', 'Back to the boxes.', [box(2)]);
   const problems = []; items.forEach((q, i) => { const p = LQ.validate(q); if (p.length) problems.push(i + 1 + ' ' + q.type + ': ' + p.join('; ')); });
@@ -225,6 +239,7 @@ if (WARM) {
   const stamp = new Date().toISOString().slice(0, 10);
   if (CUSTOM) settings.boxes = { rows: cats.length, cols: CUSTOM.cols, start: CUSTOM.start || 1000, autoBots: true, bots: CUSTOM.bots };
   settings.warmup = { code: CODE, open: true, fun: true, replay: CUSTOM ? !!CUSTOM.replay : false, bots: CUSTOM ? CUSTOM.bots.length : 2, forQuiz: arg('--for', null), bonus: arg('--for', null) ? { play: 200, top: 1000 } : undefined, next: { label: 'the next hosted game', when: 'Date to be confirmed' }, from: arg('--from', null), until: arg('--until', null), season: arg('--season', 's-boxclever-' + stamp) };
+  if (XMAS) { settings.theme = 'christmas'; settings.boxes = { autoBots: true, bots: [{ name: 'Dasher', emoji: '🦌', plain: true, skill: 0.8, risk: 0.85, swing: 0.2 }, { name: 'Blitzen', emoji: '🦌', plain: true, skill: 0.6, risk: 0.2, swing: 0.2 }] }; }
   const quiz = { title: TITLE, settings: { ...settings, rounds }, questions: items };
   fs.writeFileSync(path.join(here, CUSTOM ? 'boxes-custom-last.json' : 'boxes-warmup-last.json'), JSON.stringify(quiz, null, 1));
   console.log(`warm-up: ${cats.length} categories, board pool ${cats.reduce((a, c) => a + c.qs.length, 0)} (${cats.reduce((a, c) => a + c.qs.filter((q) => q.a).length, 0)} typed), potato ${items[1]?.bank?.length ?? 'none'}`);
