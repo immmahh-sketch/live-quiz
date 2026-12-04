@@ -365,7 +365,7 @@ function bxCabinet() {
     const n = r * b.cols + k + 1, cell = b.board[n - 1], cur = c && c.num === n;
     const cls = cur && inQ ? 'out' : cur && inSel ? 'sel' : (cell.st === 'won' || cell.st === 'lost' || cell.st === 'void') ? 'done' : '';
     const tc = cell.by !== undefined && cls === 'done' ? `--tc:${b.teams[cell.by]?.color}` : '';
-    return `<div class="bxdr ${cls}${cur && inQ && b.closing ? ' shut' : ''}" data-n="${n}" data-c="${(r + k) % 4}" style="${tc}"><div class="bxdrface"><span class="bxplate">${cls === 'done' ? '' : n}</span><i class="bxhandle"></i></div></div>`; }).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="bxdr ${cls}${cur && inQ && b.closing ? ' shut' : ''}" data-n="${n}" data-c="${r % 2}" style="${tc}"><div class="bxdrface"><span class="bxplate">${cls === 'done' ? '' : n}</span><i class="bxhandle"></i></div></div>`; }).join('')}</div></div>`).join('')}</div>`;
 }
 let bxAnimDone = '';
 /** The paper that comes out of the drawer: it unfolds the first time it is drawn, and folds away when the drawer shuts. */
