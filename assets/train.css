@@ -1,8 +1,8 @@
-/* BHB Training: the Black Horse Beamish skin and the training-slide pictures.
- * Everything under [data-brand="bhb"] only applies when the page (or the quiz being hosted) is set to BHB Training;
+/* BHB Training and Win a Wedding Quiz Night: the Black Horse Beamish skin and the training-slide pictures.
+ * Everything under data-brand="bhb" or "wed" only applies when the page (or the quiz being hosted) is set to BHB Training;
  * Let's Quiz itself never changes. Palette is the staff portal's: sage, bone, celadon, gold, ink. */
 
-:root[data-brand="bhb"] {
+:root:is([data-brand="bhb"],[data-brand="wed"]) {
   --ink: #262626; --ink-2: #4a4f4a; --ink-3: #7b887c;
   --paper: #f7f7f7; --line: #dfe2dc;
   --brand: #4e5f4f; --brand-2: #3b483c; --brand-soft: #edefed;
@@ -13,22 +13,24 @@
   --font: 'Raleway', 'Helvetica Neue', Arial, system-ui, sans-serif;
   --display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
-[data-brand="bhb"] body { font-family: var(--font); font-variant-numeric: lining-nums; }
-[data-brand="bhb"] h1, [data-brand="bhb"] h2, [data-brand="bhb"] h3 { font-family: var(--display); font-weight: 700; letter-spacing: .005em; }
-[data-brand="bhb"] .big, [data-brand="bhb"] .joinlogo h2, [data-brand="bhb"] .tc-how + h1 { font-family: var(--display); font-weight: 700; }
-[data-brand="bhb"] .btn { border-radius: 8px; }
-[data-brand="bhb"] .btn-primary { background: var(--brand); }
-[data-brand="bhb"] .btn-primary:hover { background: var(--brand-2); filter: none; }
-[data-brand="bhb"] body.host .btn-primary { background: var(--sun); color: #1d2a20; }
-[data-brand="bhb"] body.host .btn-primary:hover { background: #d6b57c; }
-[data-brand="bhb"] .hpill { background: rgba(247,247,247,.12); letter-spacing: .02em; }
-[data-brand="bhb"] .code { font-family: var(--font); font-weight: 800; color: var(--sun); }
-[data-brand="bhb"] .joinlogo { flex-direction: column; gap: 4px; }
-[data-brand="bhb"] .joinlogo img { height: 54px; }
-[data-brand="bhb"] .joinlogo h2 { font-size: 1.15rem; letter-spacing: .32em; text-transform: uppercase; color: var(--sun); font-family: var(--font); font-weight: 700; margin: 0; }
-[data-brand="bhb"] .lobbylogo { font-family: var(--display); }
-[data-brand="bhb"] .lobbylogo img { height: 62px; }
-[data-brand="bhb"] .lobbylogo span { font-family: var(--font); font-size: .8rem; letter-spacing: .32em; text-transform: uppercase; color: var(--sun); font-weight: 700; padding-left: 14px; border-left: 1px solid rgba(247,247,247,.3); margin-left: 4px; }
+:is([data-brand="bhb"],[data-brand="wed"]) body { font-family: var(--font); font-variant-numeric: lining-nums; }
+:is([data-brand="bhb"],[data-brand="wed"]) h1, :is([data-brand="bhb"],[data-brand="wed"]) h2, :is([data-brand="bhb"],[data-brand="wed"]) h3 { font-family: var(--display); font-weight: 700; letter-spacing: .005em; }
+:is([data-brand="bhb"],[data-brand="wed"]) .big, :is([data-brand="bhb"],[data-brand="wed"]) .joinlogo h2, :is([data-brand="bhb"],[data-brand="wed"]) .tc-how + h1 { font-family: var(--display); font-weight: 700; }
+:is([data-brand="bhb"],[data-brand="wed"]) .btn { border-radius: 8px; }
+:is([data-brand="bhb"],[data-brand="wed"]) .btn-primary { background: var(--brand); }
+:is([data-brand="bhb"],[data-brand="wed"]) .btn-primary:hover { background: var(--brand-2); filter: none; }
+:is([data-brand="bhb"],[data-brand="wed"]) body.host .btn-primary { background: var(--sun); color: #1d2a20; }
+:is([data-brand="bhb"],[data-brand="wed"]) body.host .btn-primary:hover { background: #d6b57c; }
+:is([data-brand="bhb"],[data-brand="wed"]) .hpill { background: rgba(247,247,247,.12); letter-spacing: .02em; }
+:is([data-brand="bhb"],[data-brand="wed"]) .code { font-family: var(--font); font-weight: 800; color: var(--sun); }
+:is([data-brand="bhb"],[data-brand="wed"]) .joinlogo { flex-direction: column; gap: 4px; }
+:is([data-brand="bhb"],[data-brand="wed"]) .joinlogo img { height: 54px; }
+:is([data-brand="bhb"],[data-brand="wed"]) .joinlogo h2 { font-size: 1.15rem; letter-spacing: .32em; text-transform: uppercase; color: var(--sun); font-family: var(--font); font-weight: 700; margin: 0; }
+:is([data-brand="bhb"],[data-brand="wed"]) .lobbylogo { font-family: var(--display); }
+:is([data-brand="bhb"],[data-brand="wed"]) .lobbylogo img { height: 62px; }
+:is([data-brand="bhb"],[data-brand="wed"]) .lobbylogo span { font-family: var(--font); font-size: .8rem; letter-spacing: .32em; text-transform: uppercase; color: var(--sun); font-weight: 700; padding-left: 14px; border-left: 1px solid rgba(247,247,247,.3); margin-left: 4px; }
+/* Win a Wedding Quiz Night: the Black Horse skin above, with the wedding's rose for the answer colours (common.js BRANDS.wed) */
+:root[data-brand="wed"] { --red: #8a4558; --blue: #4d604f; --yellow: #9a7a38; --green: #5b4a6e; }
 /* The Let's Quiz extras that have no place in a training session */
 [data-brand="bhb"] [data-act="music"], [data-brand="bhb"] [data-act="call"], [data-brand="bhb"] [data-act="cam"],
 [data-brand="bhb"] [data-act="camlinks"], [data-brand="bhb"] [data-act="bonus"], [data-brand="bhb"] .homelink { display: none !important; }
@@ -225,11 +227,11 @@
 .whybox b { display: inline-block; margin-right: .6em; font-size: .7em; letter-spacing: .18em; text-transform: uppercase; color: #8c6b2f; }
 
 /* the clock in the house colours */
-[data-brand="bhb"] .brkclock { --c: #c9a56b; }
-[data-brand="bhb"] .brkclock.warn { --c: #d9a441; }
-[data-brand="bhb"] .brkclock.end, [data-brand="bhb"] .brkclock.over { --c: #c4604f; }
-[data-brand="bhb"] .brkclock .arc { filter: none; }
-[data-brand="bhb"] .brktime small { font-size: .6em; letter-spacing: .12em; }
+:is([data-brand="bhb"],[data-brand="wed"]) .brkclock { --c: #c9a56b; }
+:is([data-brand="bhb"],[data-brand="wed"]) .brkclock.warn { --c: #d9a441; }
+:is([data-brand="bhb"],[data-brand="wed"]) .brkclock.end, :is([data-brand="bhb"],[data-brand="wed"]) .brkclock.over { --c: #c4604f; }
+:is([data-brand="bhb"],[data-brand="wed"]) .brkclock .arc { filter: none; }
+:is([data-brand="bhb"],[data-brand="wed"]) .brktime small { font-size: .6em; letter-spacing: .12em; }
 
 /* an unscored session: nothing about points or places on the phones */
 body.noscores .app-top .score, body.noscores .result .pts, body.noscores .result .rk { display: none; }

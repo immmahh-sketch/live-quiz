@@ -39,9 +39,16 @@ const LQHostCtl = (() => {
       hurry: { t: '🤖 Hurry the bots up', dis: !b.bots }, brkplus: { t: '➕ Break: +1 min', dis: !b.brk }, brkminus: { t: '➖ Break: −1 min', dis: !b.brk },
     };
     const btn = (id) => { const d2 = def[id]; return d2 ? `<button class="hc-btn ${d2.on ? 'on' : ''} ${d2.cls || ''}" type="button" data-c="${id}" ${d2.dis ? 'disabled' : ''}>${d2.t}</button>` : ''; };
-    const big = ui.filter((id) => def[id]?.big).map(btn).join(''), rest = ui.filter((id) => def[id] && !def[id].big).map(btn).join('');
+    // Before the game and after it (only when the quiz has no buttons on the host screen) some buttons make no sense.
+    const lobby = b.phase === 'lobby', over = b.phase === 'final', idle = lobby || over;
+    const noIdle = ['skip', 'end', 'back', 'pause', 'hurry', 'brkplus', 'brkminus'];
+    const shownUi = idle ? ui.filter((id) => !noIdle.includes(id)) : ui;
+    const big = shownUi.filter((id) => def[id]?.big).map(btn).join(''), rest = shownUi.filter((id) => def[id] && !def[id].big).map(btn).join('');
+    const nextBtn = over ? `<div class="hc-msg" style="font-size:1rem">The quiz is over. The final scores are on the big screen.</div>`
+      : lobby ? `<button class="hc-next" type="button" data-c="next" ${b.players ? '' : 'disabled'}>▶ Start the quiz<small>${b.players ? b.players + ' player' + (b.players === 1 ? '' : 's') + ' in the lobby' : 'Waiting for the first player to join'}</small></button>`
+      : `<button class="hc-next" type="button" data-c="next">Next ▶${b.primary && !/^next/i.test(b.primary) ? `<small>${esc(b.primary)}</small>` : ''}</button>`;
     const html = `<div class="hc">
-      <button class="hc-next" type="button" data-c="next">Next ▶${b.primary && !/^next/i.test(b.primary) ? `<small>${esc(b.primary)}</small>` : ''}</button>
+      ${nextBtn}
       ${big ? `<div class="hc-main">${big}</div>` : ''}
       ${rest ? `<div class="hc-grid">${rest}</div>` : ''}<div class="hc-msg"></div></div>`;
     const say = (t) => { shown = t; const m = box.querySelector('.hc-msg'); if (m) m.textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { shown = ''; const m2 = box.querySelector('.hc-msg'); if (m2) m2.textContent = ''; }, 6000); };

@@ -672,10 +672,16 @@ window.LQ = (() => {
   // A quiz picks its brand in settings.brand; the phone app picks its own with <html data-brand="bhb"> (train.html).
   const BRANDS = {
     lq: { id: 'lq', name: "Let's Quiz!", join: 'play', round: 'Round', logo: 'assets/brand/mark.png', colors: COLORS.map((c) => c.hex) },
-    bhb: { id: 'bhb', name: 'BHB Training', join: 'train', round: 'Part', logo: 'assets/brand/bhb-logo-dark.png', logoLight: 'assets/brand/bhb-logo-light.png',
+    bhb: { id: 'bhb', own: true, tag: 'Training', name: 'BHB Training', join: 'train', round: 'Part', logo: 'assets/brand/bhb-logo-dark.png', logoLight: 'assets/brand/bhb-logo-light.png',
       colors: ['#9b4a3c', '#2f5d6b', '#9a7a38', '#4e5f4f'], // clay, slate, gold, sage: white text reads on all four
       fonts: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Raleway:wght@500;600;700;800&display=swap',
       types: { survey: { label: 'Room poll', icon: '🗣️' } } }, // no other show's name on a training screen
+    // Win a Wedding Quiz Night: the Black Horse's open-evening quiz for engaged couples. Same engine, own name and colours, no Let's Quiz anywhere.
+    // Unlike BHB Training it keeps the cameras and the music, so the host screen is the usual big-display night with the Black Horse face on it.
+    wed: { id: 'wed', own: true, cams: true, tag: 'Win a Wedding', name: 'Win a Wedding Quiz Night', join: 'wedding', round: 'Round', logo: 'assets/brand/bhb-logo-dark.png', logoLight: 'assets/brand/bhb-logo-light.png',
+      colors: ['#8a4558', '#4d604f', '#9a7a38', '#5b4a6e'], // rose, dark green, gold, plum: white text reads on all four
+      fonts: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Raleway:wght@500;600;700;800&display=swap',
+      types: { survey: { label: 'Room poll', icon: '🗣️' } } },
   };
   const TYPES0 = {};
   let brandId = 'lq';

@@ -1990,4 +1990,35 @@ body.solo.solofit .stage { padding-right: 28px; }
 .state.tmstate .tmltr { --W: min(calc(100vw - 64px), 60vh); margin-top: 4px; }
 
 /* The host panel has taken over these buttons for as long as it is connected (host.html sets body.panelctl). */
+/* settings.screenClean (host.html sets body.screenclean): the host screen carries no buttons; the host panel does it all. Buttons are hidden, not removed, so the panel can still press them. Boxes and the pause veil are left alone. */
+body.screenclean #stage button, body.screenclean #stage .btn, body.screenclean #stage .stage-bottom { display: none !important; }
 body.panelctl .stage-bottom .hostbar [data-act="back"], body.panelctl .stage-bottom .hostbar [data-act="music"], body.panelctl .stage-bottom .hostbar [data-act="end"], body.panelctl .stage-bottom .hostbar [data-act="primary"], body.panelctl .stage-bottom .hostbar [data-act="call"], body.panelctl .stage-bottom .hostbar [data-act="fs"], body.panelctl .stage-bottom .hostbar [data-act="skip"] { display: none !important; }
+
+/* ---- Spot prize slide (host.html renderSpotSlide, play.js) and the winner banner: flashing lights, a ringing alarm ---- */
+.spotlights { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; animation: spotBg .5s steps(1) infinite; }
+.spotlights i { position: absolute; width: 2.4vmin; height: 2.4vmin; border-radius: 50%; background: #ffd60a; box-shadow: 0 0 2.4vmin 0.6vmin rgba(255,214,10,.9); animation: spotBulb .5s steps(1) infinite; animation-delay: calc(var(--i) % 2 * .25s); }
+.spotlights i:nth-child(-n+12) { top: 1.6vmin; left: calc(var(--i) * 8.4% + 2%); }
+.spotlights i:nth-child(n+13):nth-child(-n+24) { bottom: 1.6vmin; left: calc((var(--i) - 12) * 8.4% + 2%); }
+.spotlights i:nth-child(n+25):nth-child(-n+30) { left: 1.6vmin; top: calc((var(--i) - 24) * 14% + 8%); }
+.spotlights i:nth-child(n+31) { right: 1.6vmin; top: calc((var(--i) - 30) * 14% + 8%); }
+@keyframes spotBulb { 0% { opacity: 1; } 50% { opacity: .15; } }
+@keyframes spotBg { 0% { background: rgba(217,4,41,.28); } 50% { background: rgba(255,214,10,.2); } }
+.spotslide { position: relative; z-index: 1; text-align: center; }
+.spot-kick { font: 900 clamp(1.6rem, 4.2vmin, 3rem)/1 'Raleway', system-ui, sans-serif; letter-spacing: .18em; color: #fff; text-shadow: 0 0 1.4vmin #d90429; animation: spotPulse .5s ease-in-out infinite alternate; }
+.spot-prize { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: clamp(2.6rem, 9vmin, 6.5rem); line-height: 1.05; margin: 3vmin 6vw 2vmin; color: #ffd60a; text-shadow: 0 .4vmin 0 rgba(0,0,0,.35); }
+.spot-rule { font: 800 clamp(1.3rem, 3.6vmin, 2.6rem)/1.25 'Raleway', system-ui, sans-serif; color: #fff; margin: 0; }
+.spot-body { margin-top: 2vmin; }
+@keyframes spotPulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+.spotwin { position: fixed; left: 50%; bottom: 3vmin; transform: translateX(-50%) rotate(-1.5deg); z-index: 30; background: #4d604f; color: #fff; border: .8vmin solid #ffd60a; border-radius: 3vmin; padding: 2vmin 4.5vmin; text-align: center; box-shadow: 0 0 6vmin rgba(255,214,10,.85); animation: spotPop .6s cubic-bezier(.2,1.6,.4,1) both, spotGlow .7s ease-in-out .6s infinite alternate; max-width: 86vw; }
+.spotwin .sw-k { font: 900 clamp(1rem, 2.6vmin, 1.8rem)/1 'Raleway', system-ui, sans-serif; letter-spacing: .16em; color: #ffd60a; }
+.spotwin .sw-n { font: 700 clamp(2rem, 6.5vmin, 5rem)/1.05 'Cormorant Garamond', Georgia, serif; margin: 1.2vmin 0; }
+.spotwin .sw-p { font: 800 clamp(1.1rem, 3vmin, 2.2rem)/1.2 'Raleway', system-ui, sans-serif; }
+.spotwin .sw-t { font: 600 clamp(.9rem, 2vmin, 1.4rem) 'Raleway', system-ui, sans-serif; opacity: .85; margin-top: 1vmin; }
+@keyframes spotPop { from { transform: translateX(-50%) scale(.2) rotate(-12deg); opacity: 0; } to { transform: translateX(-50%) scale(1) rotate(-1.5deg); opacity: 1; } }
+@keyframes spotGlow { from { box-shadow: 0 0 3vmin rgba(255,214,10,.5); } to { box-shadow: 0 0 8vmin rgba(255,214,10,1); } }
+/* the phone */
+.state.spotstate { position: relative; animation: spotBg .5s steps(1) infinite; border-radius: 18px; }
+.state.spotstate .spot-kick { font-size: 1.5rem; } .state.spotstate .spot-prize { font-size: 2.1rem; margin: 14px 8px 10px; } .state.spotstate .spot-rule { font-size: 1.05rem; color: inherit; }
+.state.spotstate .spot-kick { color: #d90429; text-shadow: none; }
+.spotmine { background: #4d604f; color: #fff; border: 3px solid #ffd60a; border-radius: 18px; padding: 16px; text-align: center; margin: 10px 0; animation: spotGlow .7s ease-in-out infinite alternate; }
+.spotmine b { display: block; font-size: 1.3rem; color: #ffd60a; letter-spacing: .08em; } .spotmine span { font-size: 1.15rem; font-weight: 800; }

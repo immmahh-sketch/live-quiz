@@ -17,7 +17,9 @@ window.LQNT = (() => {
     return `<div class="field mt" id="hui"><label>🖥 Host screen settings</label>
         <div class="help" style="margin-top:0">The buttons along the bottom of the host screen. Tick the ones you want. "End game" and the buttons for the item on screen are always there.</div>
         <div id="hui_screen" class="row" style="flex-wrap:wrap;gap:4px 16px"></div>
-        <button class="btn btn-ghost btn-sm" type="button" id="hui_sreset" style="margin-top:6px">Back to the usual buttons</button></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="hui_sreset" style="margin-top:6px">Back to the usual buttons</button>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="hui_clean"> No buttons at all on the host screen: the host panel does everything, including starting the game</label>
+        <div class="help">For the big screen in the room. If the panel is not connected, press B on the host screen to bring the buttons back.</div></div>
       <div class="field mt"><label>📱 Host panel settings</label>
         <div class="help" style="margin-top:0">The panel on your phone while you host (📱 Host panel on the quiz's card). "Next" is always the big button on top; stunt prompts pop up over it. Add, remove and reorder the rest.</div>
         <div id="hui_panel"></div>
@@ -26,7 +28,8 @@ window.LQNT = (() => {
   function hostUiBind(m, s) {
     const st = { screen: LQ.HOSTUI.list(s, 'screen').slice(), panel: LQ.HOSTUI.list(s, 'panel').slice() };
     m._hui = st;
-    const info = (kind, id) => LQ.HOSTUI[kind].find((x) => x.id === id);
+    const cl = $('#hui_clean', m); if (cl) cl.checked = !!s.screenClean;
+    const info =(kind, id) => LQ.HOSTUI[kind].find((x) => x.id === id);
     const draw = () => {
       $('#hui_screen', m).innerHTML = LQ.HOSTUI.screen.map((b) => `<label class="check" style="margin:0"><input type="checkbox" data-hs="${b.id}" ${st.screen.includes(b.id) ? 'checked' : ''}> ${b.icon} ${esc(b.label)}</label>`).join('');
       $$('[data-hs]', m).forEach((el) => el.onchange = () => { st.screen = LQ.HOSTUI.screen.map((b) => b.id).filter((id) => (id === el.dataset.hs ? el.checked : st.screen.includes(id))); });
@@ -49,6 +52,7 @@ window.LQNT = (() => {
     const ui = { ...(s.hostUi || {}) };
     for (const k of ['screen', 'panel']) { if (sameList(st[k], LQ.HOSTUI.defaults[k])) delete ui[k]; else ui[k] = st[k]; }
     if (Object.keys(ui).length) s.hostUi = ui; else delete s.hostUi;
+    if ($('#hui_clean', m)?.checked) s.screenClean = true; else delete s.screenClean;
   }
 
   // ------------------------------------------------------------------ a stunt prompt on one item

@@ -634,12 +634,13 @@ async function makeCallPass() {
 }
 function onCall() { return !!window.QuizCall && (QuizCall.state === 'live' || QuizCall.state === 'reconnecting'); } // hoisted: the buttons can be drawn before this line runs
 function stateForPlayers() {
-  const s = { ...(G.quiz.settings?.noScores ? { noScores: true } : {}), phase: G.phase, code: G.code, qIndex: G.qIndex, num: qNum(G.qIndex), practice: G.qIndex >= 0 && practiceQ(), total: total(), more: G.qIndex + 1 < G.quiz.questions.length, title: G.quiz.title, now: Date.now(), auto: !!G.auto, paused: !!G.paused, ...(PREVIEW ? { preview: true } : {}), ...(G.test ? { test: true } : {}), ...(G.bots?.length && G.phase === 'question' ? { bots: G.bots.length, hurried: botsHurried() } : {}) };
+  const s = { ...(G.quiz.settings?.noScores ? { noScores: true } : {}), ...(G.quiz.settings?.bookUrl ? { book: String(G.quiz.settings.bookUrl) } : {}), phase: G.phase, code: G.code, qIndex: G.qIndex, num: qNum(G.qIndex), practice: G.qIndex >= 0 && practiceQ(), total: total(), more: G.qIndex + 1 < G.quiz.questions.length, title: G.quiz.title, now: Date.now(), auto: !!G.auto, paused: !!G.paused, ...(PREVIEW ? { preview: true } : {}), ...(G.test ? { test: true } : {}), ...(G.bots?.length && G.phase === 'question' ? { bots: G.bots.length, hurried: botsHurried() } : {}) };
   // the call phones can join, while this screen is on it (a fresh pass well before the old one runs out)
   const cq = camAskState(); if (cq) s.camq = cq;
   if (onCall()) { if (callPassExp - Date.now() < 2 * 3600e3 && !callPassP) callPassP = makeCallPass().then(() => { if (callPass) broadcastState(); }).catch(() => {}).finally(() => { callPassP = null; }); if (callPass) s.call = { room: QuizCall.room, pass: callPass }; }
   const nowT = G.paused ? G.pausedAt : Date.now(); // a paused clock reads the same until it is picked up again
-  if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
+  if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.spot ? { spot: { prize: String(q.spot.prize || q.text || '') } } : {}), ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
+  if (G.spots?.length) s.spotWins = G.spots.map((x) => ({ id: x.id, prize: x.prize, pid: x.pid, name: x.name, q: x.q }));
   if (G.phase === 'question' && G.q) {
     s.q = G.q.view; s.remainingMs = Math.max(0, (G.q.deadline || 0) - nowT); s.answered = Object.keys(G.q.answers);
     if (G.q.wipe) { const w = G.q.wipe; s.wipe = { turnPid: w.turnPid, turnName: G.players[w.turnPid]?.name || '', remainingMs: Math.max(0, (w.studyUntil || w.turnDeadline) - nowT), studyMs: w.studyUntil ? Math.max(0, w.studyUntil - nowT) : 0, gone: w.gone, out: w.out, over: w.over, last: w.last, scores: w.scores, order: w.order.filter((p) => !w.out.includes(p)), timedOut: w.picks.filter((p) => p.timeout).map((p) => p.pid) }; }
@@ -995,6 +996,7 @@ function showSlide(i) {
   G.brk = q.break ? { endsAt: Date.now() + ms, totalMs: ms, done: false } : null;
   persist(); render(); broadcastState();
   if (q.letter && typeof trDemoLetter === 'function') trDemoLetter(q); // a demo slide that plays a sample letter
+  if (q.spot) { spotArm(i); persist(); sound('spot'); } // the alarm (it plays whether or not the music is on)
 }
 // ------------------------------------------------------------------ break clock
 let brkT = null;
@@ -1060,9 +1062,18 @@ LQ.soundStream = () => {
   } catch { return null; }
 };
 function sound(kind) {
-  if (!musicOn()) return;
+  if (!musicOn() && kind !== 'spot' && kind !== 'spotwin') return; // a spot prize alarm is heard even with the music off
   try {
     sfx = sfx || new (window.AudioContext || window.webkitAudioContext)(); const ac = sfx, t = ac.currentTime, out = sfxBus(ac);
+    if (kind === 'spot' || kind === 'spotwin') {
+      // spot: an alarm made of bright bell tings, two notes alternating, about four seconds. spotwin: a rising run of tings and a long bell.
+      const ting = (f, at, len, vol) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.76;
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + at + len);
+        o.connect(g); o2.connect(g); g.connect(out); o.start(t + at); o2.start(t + at); o.stop(t + at + len + 0.05); o2.stop(t + at + len + 0.05); };
+      if (kind === 'spot') for (let i = 0; i < 16; i++) { const hi = i % 2 === 0; ting(hi ? 1568 : 1175, i * 0.25, 0.22, 0.32); if (i % 4 === 3) ting(2093, i * 0.25 + 0.12, 0.3, 0.2); }
+      else { [784, 988, 1175, 1568, 1976].forEach((f, i) => ting(f, i * 0.11, 0.9, 0.3)); ting(2349, 0.6, 1.6, 0.3); }
+      return;
+    }
     if (kind === 'wipeout') {
       // A slide whistle falling, a crash as it lands, and a wobbly boing.
       const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
@@ -2322,6 +2333,7 @@ async function endQuestion() {
   partyBeforeGrade(); // a Copycat takes on their target's answer
   try { G.q.results = await grade(); }
   catch (e) { console.error(e); toast('Scoring hit a snag: ' + e.message, true); G.q.results = await grade(true); }
+  try { spotResolve(); } catch (e) { console.error(e); }
   if (roundOf(G.qIndex)?.double) for (const r of Object.values(G.q.results.byPlayer)) if (r.points > 0) { r.points *= 2; r.doubled = true; r.note = (r.note ? r.note + ' · ' : '') + '✨ Double points!'; }
   if (practiceQ()) for (const r of Object.values(G.q.results.byPlayer)) { r.practice = true; r.would = r.points; r.points = 0; } // shown, never counted
   partyAfterGrade(G.q.results.byPlayer); // 5×, frozen, copied, slowed; Bounty on the leader
@@ -2382,7 +2394,7 @@ async function finish() {
   if (DEMO || PREVIEW || G.reportId || G.test) return; // a test game (TEST in front of the code) is never saved
   try {
     const r = await api('save_game', { game: { code: G.code, quiz_id: G.quizId, title: G.quiz.title, questions: total(), started_at: G.startedAt,
-      players: rk.map((p, i) => ({ name: p.name, emoji: p.emoji || '', score: p.score, rank: i + 1 })), report: buildReport() } });
+      players: rk.map((p, i) => ({ pid: p.id, name: p.name, emoji: p.emoji || '', score: p.score, rank: i + 1 })), report: { ...buildReport(), spots: G.spots || [] } } });
     if (r?.id) { G.reportId = r.id; persist(); const b = $('#reportBtn'); if (b) { b.classList.remove('hidden'); b.href = 'index.html?game=' + r.id; } }
   } catch (e) { toast('The game report could not be saved: ' + e.message, true); }
 }
@@ -2721,9 +2733,9 @@ function previewEnd() {
 /** A quiz can be set to a brand (BHB Training): the host screen then wears it, and nothing of Let's Quiz shows. */
 function applyBrand() {
   const b = LQ.setBrand(G?.quiz?.settings?.brand);
-  const t = b.id === 'bhb' ? b.name : "Let's Quiz! — Host";
+  const t = b.own ? b.name : "Let's Quiz! — Host";
   if (document.title !== t) document.title = t;
-  const ic = document.querySelector('link[rel="icon"]'); if (ic) ic.href = b.id === 'bhb' ? 'assets/brand/bhb-64.png' : 'assets/brand/icon-64.png';
+  const ic = document.querySelector('link[rel="icon"]'); if (ic) ic.href = b.own ? `assets/brand/${b.id}-64.png` : 'assets/brand/icon-64.png';
 }
 const BHB = () => LQ.brand().id === 'bhb';
 function renderPhase() {
@@ -2737,9 +2749,41 @@ function renderPhase() {
   if (ph === 'countdown') return renderCountdown();
   if (ph === 'question') return renderQuestion();
   if (ph === 'grading') return renderGrading();
-  if (ph === 'reveal') return renderReveal();
+  if (ph === 'reveal') { renderReveal(); return spotBanner(); }
   if (ph === 'scoreboard') return renderScoreboard();
   if (ph === 'final') return renderFinal();
+}
+// ------------------------------------------------------------------ spot prizes (Win a Wedding)
+// A slide with q.spot = { prize } sets off an alarm, flashes the lights and says the fastest correct answer on the NEXT question wins the prize.
+// The winner is worked out when that question is graded (spotResolve), shown on the reveal, sent to the phones (s.spotWins) and kept in the saved game's report.
+function spotNextQ(i) { const qs = G.quiz.questions; for (let j = i + 1; j < qs.length; j++) if (qs[j].type !== 'slide') return j; return -1; }
+function spotArm(i) { const q = G.quiz.questions[i]; if (q?.spot) G.spotArm = { id: q.id, prize: String(q.spot.prize || q.text || 'A spot prize'), forQ: spotNextQ(i), done: !!(G.spots || []).some((x) => x.id === q.id) }; }
+function spotResolve() {
+  const a = G.spotArm; if (!a || a.done || a.forQ !== G.qIndex || !G.q?.results) return;
+  a.done = true;
+  const c = [];
+  for (const [pid, r] of Object.entries(G.q.results.byPlayer || {})) { const an = G.q.answers?.[pid]; if (r.correct && an && G.players[pid]) c.push({ pid, ms: Math.round(+an.elapsed || 0) }); }
+  c.sort((x, y) => x.ms - y.ms);
+  const w = c[0];
+  (G.spots = G.spots || []).push({ id: a.id, prize: a.prize, q: G.qIndex, pid: w ? w.pid : '', name: w ? G.players[w.pid].name : '', ms: w ? w.ms : null, right: c.length });
+}
+function spotWinHere() { return (G.spots || []).find((x) => x.q === G.qIndex) || null; }
+function spotBanner() {
+  const w = spotWinHere(); if (!w) return;
+  const el = document.createElement('div'); el.className = 'spotwin';
+  el.innerHTML = w.pid ? `<div class="sw-k">🏆 SPOT PRIZE WINNER</div><div class="sw-n">${esc(w.name)}</div><div class="sw-p">${esc(w.prize)}</div><div class="sw-t">${(w.ms / 1000).toFixed(2)} seconds, the fastest of ${w.right} right</div>`
+    : `<div class="sw-k">SPOT PRIZE</div><div class="sw-n">Nobody got it right</div><div class="sw-p">${esc(w.prize)}</div>`;
+  const main = stage.querySelector('.stage-main'); (main || stage).appendChild(el);
+  if (w.pid) { sound('spotwin'); lightsBurst(); }
+}
+function lightsBurst() { try { if (typeof confetti === 'function') confetti(); } catch {} }
+function renderSpotSlide(q, pill, more) {
+  const bulbs = Array.from({ length: 36 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+  stage.innerHTML = `<div class="spotlights" aria-hidden="true">${bulbs}</div><div class="stage-top"><div class="pillbox"><span class="hpill">${pill}</span><span class="hpill">🚨 Spot prize</span></div></div>
+    <div class="stage-main slide spotslide"><div class="spot-kick">🚨 SPOT PRIZE 🚨</div><h1 class="spot-prize">${esc(q.spot.prize || q.text || '')}</h1>
+      <p class="spot-rule">The fastest correct answer on the <b>next question</b> wins it</p>${q.body ? `<div class="slidebody spot-body">${LQ.slideHtml(q.body)}</div>` : ''}</div>
+    ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`;
+  bind();
 }
 function topBar(extra = '') {
   const q = question(), r = roundOf(G.qIndex);
@@ -2763,6 +2807,7 @@ function renderSlide() {
     clearInterval(brkT); tickBreak(); brkT = setInterval(tickBreak, 250);
     return;
   }
+  if (q.spot) return renderSpotSlide(q, pill, more);
   if (rich) { stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${pill}</span></div></div><div class="stage-main slide rich">${LQ.trainSlideHtml(sl)}</div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`; bind(); return; }
   if (q.theme === 'traitors') { // a Traitors slide: the Traitors colours and the crest (the 🗡 in the title is dropped: the crest stands in for it)
@@ -3044,6 +3089,11 @@ if (window.QuizCall) {
 // While the host panel is talking to this screen (it asks every 6 seconds), its buttons stand in for the bottom bar's Next, Back, Music, call,
 // full screen and End game, which are hidden (style.css, body.panelctl). If no panel has been heard from for 20 seconds they come back.
 setInterval(() => { document.body.classList.toggle('panelctl', !!G && !!G.phase && !['lobby', 'final'].includes(G.phase) && Date.now() - (G.panelAt || 0) < 20000); }, 1000);
+// settings.screenClean: no buttons at all on the host screen, in any phase (the big screen in the room). The host panel runs everything; B brings the buttons back (and hides them again).
+let showButtons = false;
+const paintClean = () => document.body.classList.toggle('screenclean', !!G?.quiz?.settings?.screenClean && !showButtons);
+setInterval(paintClean, 500);
+document.addEventListener('keydown', (e) => { if ((e.key === 'b' || e.key === 'B') && G?.quiz?.settings?.screenClean && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) { showButtons = !showButtons; paintClean(); toast(showButtons ? 'Buttons are showing. Press B to hide them.' : 'Buttons hidden.'); } });
 // On the call, the pointer disappears as soon as it stops moving (the way a video player hides it), so the people
 // watching aren't looking at the quizmaster's arrow. Move the mouse and it's back to click with.
 (() => {
@@ -3059,7 +3109,7 @@ function bind() {
   paintClock(); // a redrawn screen shows the time left, not the full time
 }
 /** The corner mark of the lobby: Let's Quiz's face, or the Black Horse wordmark with TRAINING beside it. */
-function lobbyLogo() { const b = LQ.brand(); return b.id === 'bhb' ? `<div class="lobbylogo"><img src="${b.logoLight}" alt="Black Horse Beamish"><span>Training</span></div>` : `<div class="lobbylogo"><img src="assets/brand/mark.png" alt="">Let's Quiz!</div>`; }
+function lobbyLogo() { const b = LQ.brand(); return b.own ? `<div class="lobbylogo"><img src="${b.logoLight}" alt="Black Horse Beamish"><span>${b.tag}</span></div>` : `<div class="lobbylogo"><img src="assets/brand/mark.png" alt="">Let's Quiz!</div>`; }
 function renderLobby() {
   if (G.warmup) return renderWarmLobby();
   const url = playUrl(G.code);

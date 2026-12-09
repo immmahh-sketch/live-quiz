@@ -1,11 +1,11 @@
 /* The phone player, shared by Let's Quiz (play.html) and BHB Training (train.html). Which one is decided by the page's
  * data-brand (LQ.brand()); the join page, the install steps and the home-screen name follow it. */
 const { $, $$, esc, uid, TYPES, COLORS, store, unstore, ordinal } = LQ;
-const BRAND = LQ.brand(), BHB = BRAND.id === 'bhb';
-const PENDING = BHB ? 'lq_pending_bhb' : 'lq_pending'; // each app keeps its own waiting game code
-const LASTGAME = BHB ? 'lq_last_bhb' : 'lq_last'; // the last live game this phone was in, for 24 hours: offered again if the app is closed by accident
+const BRAND = LQ.brand(), BHB = !!BRAND.own, TRAIN = BRAND.id === 'bhb'; // BHB: wears its own brand (BHB Training, Win a Wedding), TRAIN: the training one
+const PENDING = BHB ? 'lq_pending_' + BRAND.id : 'lq_pending'; // each app keeps its own waiting game code
+const LASTGAME = BHB ? 'lq_last_' + BRAND.id : 'lq_last'; // the last live game this phone was in, for 24 hours: offered again if the app is closed by accident
 /** The mark at the top of the join and install pages. */
-const joinLogo = () => BHB ? `<div class="joinlogo"><img src="${BRAND.logo}" alt="Black Horse Beamish"><h2>Training</h2></div>` : `<div class="joinlogo"><img src="assets/brand/mark.png" alt=""><h2>${esc(BRAND.name)}</h2></div>`;
+const joinLogo = () => BHB ? `<div class="joinlogo"><img src="${BRAND.logo}" alt="Black Horse Beamish"><h2>${esc(BRAND.tag)}</h2></div>` : `<div class="joinlogo"><img src="assets/brand/mark.png" alt=""><h2>${esc(BRAND.name)}</h2></div>`;
 const app = $('#app');
 const SLOT = new URLSearchParams(location.search).get('slot') || '';
 const DEVID = (() => { let d = store('lq_dev' + SLOT); if (!d) { d = 'd_' + Math.random().toString(36).slice(2, 10); store('lq_dev' + SLOT, d); } return d; })(); // this phone, for a Traitor's team of two phones // a second phone panel on the host page is its own player
@@ -40,7 +40,7 @@ function renderJoin(msg) {
   if (last) return renderRejoin(last);
   const pend = store(PENDING); const pending = pend && Date.now() - pend.at < 3 * 3600000 ? pend.code : '';
   const code = (new URLSearchParams(location.search).get('g') || P.code || pending || '').toUpperCase();
-  app.innerHTML = `<div class="joinbox card">${joinLogo()}<p class="center muted" style="margin-top:-6px">${BHB ? 'Join the session on the screen' : 'Join the game on the screen'}</p>
+  app.innerHTML = `<div class="joinbox card">${joinLogo()}<p class="center muted" style="margin-top:-6px">${TRAIN ? 'Join the session on the screen' : BHB ? 'Join the quiz on the screen' : 'Join the game on the screen'}</p>
     ${msg ? `<div class="error" style="margin-bottom:12px">${esc(msg)}</div>` : ''}
     <form id="join"><div class="field"><label>Game code</label><input type="text" id="code" class="codein" value="${esc(code)}" maxlength="16" oninput="this.style.letterSpacing = this.value.length > 6 ? '.06em' : ''" autocomplete="off" autocapitalize="characters" placeholder="ABC123" ${code ? '' : 'autofocus'}>
       <button type="button" class="btn btn-ghost btn-block" id="scanBtn" style="margin-top:8px">📷 Scan the QR code on the screen</button></div>
@@ -265,9 +265,13 @@ function render() {
     app.innerHTML = top + top2 + '<div class="state"><div class="em">🎮</div><h2>Here we go…</h2></div>';
     if (!P.autoStarted) { P.autoStarted = true; send('ctrl', { pid: P.pid, cmd: 'start' }); }
   }
-  else if (s.phase === 'lobby') app.innerHTML = top + top2 + `<div class="state"><div class="em">🎉</div><h2>You're in, ${esc(P.name)}!</h2><p class="muted">${s.auto ? 'The game runs itself. When everyone is in, start it from here.' : BHB ? 'Watch the screen. The session starts when your trainer presses go.' : 'Watch the shared screen. The quiz starts when the host presses go.'}</p>${typeof teamLobbyCard === 'function' ? teamLobbyCard() : ''}${ctrl('start', BHB ? 'Start the session ▶' : 'Start the quiz ▶')}</div>`;
+  else if (s.phase === 'lobby') app.innerHTML = top + top2 + `<div class="state"><div class="em">🎉</div><h2>You're in, ${esc(P.name)}!</h2><p class="muted">${s.auto ? 'The game runs itself. When everyone is in, start it from here.' : TRAIN ? 'Watch the screen. The session starts when your trainer presses go.' : 'Watch the shared screen. The quiz starts when the host presses go.'}</p>${typeof teamLobbyCard === 'function' ? teamLobbyCard() : ''}${ctrl('start', TRAIN ? 'Start the session ▶' : 'Start the quiz ▶')}</div>`;
   else if (s.phase === 'round' && /^\s*Taskmaster/i.test(s.round?.title || '')) app.innerHTML = top + top2 + `<div class="state tmstate">${tmLetterHtml({ kicker: `${BRAND.round} ${s.round?.n || ''}`, sub: String(s.round?.title || '').replace(/^\s*Taskmaster:?\s*/i, ''), body: s.round?.intro || '', foot: s.round?.count ? `${s.round.count} question${s.round.count === 1 ? '' : 's'}` : '' })}${ctrl('next', 'Start round ▶')}</div>`;
   else if (s.phase === 'round') app.innerHTML = top + top2 + `<div class="state"><div class="em">🎯</div><p class="muted" style="margin:0">${BRAND.round} ${s.round?.n || ''}</p><h2>${esc(s.round?.title || '')}</h2>${s.round?.intro ? `<p style="font-weight:700">${esc(s.round.intro)}</p>` : ''}<p class="muted">${s.round?.count || ''} question${s.round?.count === 1 ? '' : 's'} coming up</p>${s.round?.practice ? '<div class="practicebar">🧪 Practice round · no points</div>' : ''}${ctrl('next', 'Start round ▶')}</div>`;
+  else if (s.phase === 'slide' && s.slide?.spot) {
+    app.innerHTML = top + top2 + `<div class="state slide spotstate"><div class="spot-kick">🚨 SPOT PRIZE 🚨</div><h2 class="spot-prize">${esc(s.slide.spot.prize)}</h2><p class="spot-rule">The fastest correct answer on the <b>next question</b> wins it. Be ready!</p>${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`;
+    const sk = s.qIndex + ':' + s.slide.spot.prize; if (P.spotBuzz !== sk) { P.spotBuzz = sk; try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 250]); } catch {} }
+  }
   else if (s.phase === 'slide' && s.brk && (s.slide?.layout || s.slide?.visual || s.slide?.kicker)) { app.innerHTML = top + top2 + `<div class="state slide brk">${s.slide.groups?.again ? myTeamHtml(s.slide) : ''}${LQ.trainSlideHtml({ ...s.slide, layout: s.slide.layout || 'exercise' }, { brk: { prefix: 'pbrk', what: s.brk.what || 'exercise' } })}</div>`; tickBreak(); timerT = setInterval(tickBreak, 250); }
   else if (s.phase === 'slide' && s.brk) { app.innerHTML = top + top2 + `<div class="state slide brk">${s.slide?.title ? `<h2>${esc(s.slide.title)}</h2>` : ''}${LQ.breakClockHtml('pbrk', s.brk.what)}${s.slide?.body ? `<div class="slidebody">${LQ.slideHtml(s.slide.body)}</div>` : ''}</div>`; tickBreak(); timerT = setInterval(tickBreak, 250); }
   else if (s.phase === 'slide' && s.slide?.groups && !s.slide.groups.again) app.innerHTML = top + top2 + `<div class="state slide">${groupWheelHtml(s.slide)}${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`;
@@ -294,7 +298,7 @@ function render() {
   else if (s.phase === 'question' && s.wipe) { P.deadline = Date.now() + (s.wipe.remainingMs || 0); app.innerHTML = top + top2 + `<div class="ptimer" id="ptimer"><i></i></div>` + wipeHtml(s); bindWipe(s); timerT = setInterval(tickTimer, 250); tickTimer(); }
   else if (s.phase === 'question') { app.innerHTML = top + top2 + `<div class="ptimer" id="ptimer"><i></i></div>` + rosterHtml(s) + (partyBlockHtml(s) || (P.answered[qId] ? (P.skipped[qId] ? `<div class="state"><div class="em">⏭</div><h2>Skipped</h2><p class="muted">No points this time. Waiting for the others…</p></div>` : sentHtml(qId)) : questionHtml(s.q))); if (!partyBlockHtml(s)) bindQuestion(s.q); timerT = setInterval(tickTimer, 250); tickTimer(); }
   else if (s.phase === 'grading') app.innerHTML = top + top2 + `<div class="state"><div class="em">⏱</div><h2>Time's up!</h2><p class="muted">Checking the answers…</p></div>`;
-  else if (s.phase === 'reveal') app.innerHTML = top + top2 + (s.pin ? pinRevealHtml(s) : '') + resultHtml(s, r) + (s.preview ? '' : ctrl('next', s.practice ? 'Next ▶' : 'Scores ▶'));
+  else if (s.phase === 'reveal') app.innerHTML = top + top2 + spotWinPhone(s) + (s.pin ? pinRevealHtml(s) : '') + resultHtml(s, r) + (s.preview ? '' : ctrl('next', s.practice ? 'Next ▶' : 'Scores ▶'));
   else if (s.phase === 'scoreboard') app.innerHTML = top + top2 + `<div class="state"><div class="em">${r?.rank === 1 ? '🥇' : r?.rank === 2 ? '🥈' : r?.rank === 3 ? '🥉' : '📊'}</div><h2>${r?.viewer ? '👀 Viewing' : r ? `You're ${ordinal(r.rank)} of ${r.of}` : 'Scoreboard'}</h2><p class="muted">${r ? r.score + ' points so far' : ''}</p>${s.top ? `<div class="board" style="width:100%;margin-bottom:12px">${s.top.slice(0, 8).map((t) => `<div class="brow ${t.name === P.name ? 'me' : ''}"><div class="rank">${t.rank}</div><div>${esc(t.name)}</div><div>${t.score}</div></div>`).join('')}</div>` : ''}${ctrl('next', (s.more ?? s.qIndex + 1 < s.total) ? 'Next ▶' : 'Final results 🏆')}</div>`;
   else if (s.phase === 'final') { app.innerHTML = top + top2 + finalHtml(s, r) + (bootQ.get('room') === '1' ? '<div style="padding:12px 16px"><button class="btn btn-primary btn-lg btn-block" id="roomAgain">🔁 Play again</button></div>' : ''); if ($('#roomAgain')) $('#roomAgain').onclick = () => (window.top || window).location.reload(); if (typeof bxVoiceFinal === 'function' && s.bx) bxVoiceFinal(s); const b = $('#warmBoard'), me = b?.querySelector('.me'); if (b && me) b.scrollTop = Math.max(0, me.offsetTop - b.offsetTop - b.clientHeight / 2); }
   if (s.reveal) syncReveal(s);
@@ -1051,11 +1055,25 @@ function groupWheelHtml(sl) {
       ${me.role ? `<div class="gw-role">${esc(me.role)}</div>${roleText ? `<p>${esc(roleText)}</p>` : ''}` : ''}
       <p class="gw-with">${others.length ? `With ${others.map((m) => `${esc(m.name)}${m.role ? ` <em>(${esc(m.role)})</em>` : ''}`).join(', ')}` : 'On your own for now: the screen will show who to join.'}</p><p class="muted small">The teams are on the big screen.</p></div></div>`;
 }
+/** The spot prize of the question just played: a big banner for the winner's own phone, a line for everyone else. */
+function spotWinPhone(s) {
+  const w = (s.spotWins || []).find((x) => x.q === s.qIndex); if (!w) return '';
+  if (w.pid && w.pid === P.pid) return `<div class="spotmine"><b>🏆 YOU WON THE SPOT PRIZE</b><span>${esc(w.prize)}</span></div>`;
+  return w.pid ? `<p class="center" style="font-weight:800;margin:8px 0">🚨 Spot prize: ${esc(w.name)} was fastest</p>` : '';
+}
+/** After the quiz: this phone's spot prizes and the way into booking (the quiz's settings.bookUrl). */
+function bookPhone(s) {
+  if (!s.book) return '';
+  const mine = (s.spotWins || []).filter((x) => x.pid && x.pid === P.pid);
+  const url = s.book + (s.book.includes('?') ? '&' : '?') + 'g=' + encodeURIComponent(s.code || P.code || '') + '&p=' + encodeURIComponent(P.pid);
+  return `<div class="card" style="margin:12px 0;text-align:center">${mine.length ? mine.map((w) => `<div class="spotmine"><b>🏆 YOUR SPOT PRIZE</b><span>${esc(w.prize)}</span></div>`).join('') + '<p class="small" style="margin:6px 0">Book your wedding within 10 days to claim it.</p>' : ''}<a class="btn btn-primary btn-lg btn-block" href="${esc(url)}" target="_blank" rel="noopener">💍 Book your wedding date</a></div>`;
+}
 function finalHtml(s, r) {
   if (s.noScores) return `<div class="state"><div class="em">🙏</div><h2>Thank you, ${esc(P.name)}</h2><p class="muted">Book your next 121s this week, and ring Ward Hadaway before you act, not after.</p></div>`;
   const me = r?.rank;
   return `<div class="state" style="justify-content:flex-start"><div class="em">${me === 1 ? '🏆' : me === 2 ? '🥈' : me === 3 ? '🥉' : '🎉'}</div>
     <h2>${me === 1 ? 'You won!' : me ? `You came ${ordinal(me)}` : 'Game over'}</h2>${r?.viewer ? `<p class="muted">👀 You viewed and scored <b>${r.score}</b> points (not on the leaderboard)</p>` : r ? `<p class="muted">${r.score} points</p>` : ''}
+    ${bookPhone(s)}
     <div class="board">${(s.top || []).map((t) => `<div class="brow ${t.name === P.name ? 'me' : ''}"><div class="rank">${t.rank}</div><div>${esc(t.name)}</div><div>${t.score}</div></div>`).join('')}</div>
     ${s.warm ? warmBoardHtml(s) : '<button class="btn btn-ghost mt" id="another">Join another game</button>'}</div>`;
 }
@@ -1097,7 +1115,7 @@ function renderInstall(code) {
     : `<li>Tap <b>Install</b> below, or open the <b>⋮</b> menu at the top right and choose <b>Add to Home screen</b> (or <b>Install app</b>).</li><li>Open <b>${esc(BRAND.name)}</b> from your home screen.${code ? ` Your game code <b>${esc(code)}</b> will be ready.` : ''}</li>`;
   app.innerHTML = `<div class="joinbox card installbox">${joinLogo()}
     <h3 class="center" style="margin:4px 0 6px">📲 Add the app to your home screen${BHB ? ' to join in' : ' to play'}</h3>
-    <p class="center muted" style="margin-top:0">${BHB ? 'It takes ten seconds and the session runs full screen like a proper app. Next time, just tap the BHB Training icon.' : "It's free, takes ten seconds, and the quiz runs full screen like a proper app. Next time, just tap the icon."}</p>
+    <p class="center muted" style="margin-top:0">${BHB ? `It takes ten seconds and the ${TRAIN ? 'session' : 'quiz'} runs full screen like a proper app. Next time, just tap the ${esc(BRAND.name)} icon.` : "It's free, takes ten seconds, and the quiz runs full screen like a proper app. Next time, just tap the icon."}</p>
     <ol class="installsteps">${steps}</ol>
     ${IOS || IN_APP ? '' : `<button class="btn btn-primary btn-lg btn-block ${installEvt ? '' : 'hidden'}" id="installBtn">Install ${esc(BRAND.name)}</button>`}
     <div class="notice hidden" id="installDone" style="margin-top:10px">Installed! Now open <b>${esc(BRAND.name)}</b> from your home screen.</div>
