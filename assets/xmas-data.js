@@ -78,8 +78,8 @@
   };
   ITEMS.forEach((i) => { i.svg = SVGS[i.k] || ''; });
   const ico = (i) => (i && i.svg ? `<span class="xmico">${i.svg}</span>` : (i ? i.icon : ''));
-  // quota: how many of the fastest right answers (who lack the item) collect it. Common 4, uncommon 2, rare 1; the ketchup goes to everyone who gets its question right.
-  const RARITY = { 1: { label: 'Common', stars: '⭐', quota: 4, diff: 'easy', how: 'the fastest 4 right answers collect it' }, 2: { label: 'Uncommon', stars: '⭐⭐', quota: 2, diff: 'medium', how: 'the fastest 2 right answers collect it' }, 3: { label: 'Rare', stars: '⭐⭐⭐', quota: 1, diff: 'hard', how: 'only the fastest right answer collects it' }, 4: { label: 'The 1% question', stars: '🍅', quota: 999, diff: 'hard', how: 'everyone who gets it right collects it' } };
+  // quota: how many of the fastest right answers (who lack the item) collect it. Common 4, uncommon 2, rare 1; the ketchup goes to everyone with a full plate (all nine other items) who gets its question right.
+  const RARITY = { 1: { label: 'Common', stars: '⭐', quota: 4, diff: 'easy', how: 'the fastest 4 right answers collect it' }, 2: { label: 'Uncommon', stars: '⭐⭐', quota: 2, diff: 'medium', how: 'the fastest 2 right answers collect it' }, 3: { label: 'Rare', stars: '⭐⭐⭐', quota: 1, diff: 'hard', how: 'only the fastest right answer collects it' }, 4: { label: 'The 1% question', stars: '🍅', quota: 999, diff: 'hard', how: 'only a plate with all nine other items can win it: everyone with a full plate who gets it right collects it' } };
 
   // The family. quirk: always on. power: used once, between questions. need: what the phone must ask for ('item' = a missing common item, 'target' = a player, 'steal' = a player and an item, none = just press it).
   const CHARS = [

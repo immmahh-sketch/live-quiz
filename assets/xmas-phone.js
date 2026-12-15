@@ -112,7 +112,7 @@ function xpChip(s) {
   let html = '', ket = false;
   if (show) {
     const it = XPM.item(k), R = XPM.RARITY[it.rar], left = x.left?.[k] ?? 0, have = xpHave(s).has(k); ket = !!it.ketchup;
-    if (it.ketchup) html = `${XPM.ico(it)} <b>THE KETCHUP QUESTION</b><small>${have ? 'You already have it!' : 'Everyone who gets this right wins the ketchup. It can never be stolen.'}</small>`;
+    if (it.ketchup) { const nine = XPM.dishes().filter((i) => xpHave(s).has(i.k)).length, full = nine === XPM.dishes().length; html = `${XPM.ico(it)} <b>THE KETCHUP QUESTION</b><small>${have ? 'You already have it!' : full ? 'You have all nine items: get this right and the ketchup is yours!' : `You need all nine items first (you have ${nine}). Answer for points anyway.`}</small>`; }
     else html = `${XPM.ico(it)} <b>Win the ${esc(it.name)}</b><small>${esc(it.cat)} · ${R.stars} ${R.label} · ${esc(R.how)} · ${left} chance${left === 1 ? '' : 's'} left${have ? ' · you already have it' : ''}</small>`;
   }
   if (nk) html += `<small class="xpnext">Coming next: ${XPM.ico(nk)} ${esc(nk.name)} ${XPM.RARITY[nk.rar].stars}${xpHave(s).has(nk.k) ? ' · you have it' : ''}</small>`;

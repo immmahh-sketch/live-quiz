@@ -1,6 +1,6 @@
 /* Let's Quiz host screen: CHRISTMAS DAY (November 2026, reworked 15 December 2026). The whole night is one Christmas Day, and everyone is building their Christmas dinner.
  *  - The dish: nine items, each tied to a question category (a question's `xi` says which), plus the tomato ketchup. Get a question right to collect its item; the rarer
- *    the item, the fewer of the fastest right answers collect it (common 4, uncommon 2, rare 1). The ketchup goes to everyone who gets its question right.
+ *    the item, the fewer of the fastest right answers collect it (common 4, uncommon 2, rare 1). The ketchup is only for a plate with all nine other items, and goes to everyone with a full plate who gets its question right.
  *  - The end: every item missing costs 2,000; a full dish pays 5,000.
  *  - Taking things: every fifth item question the quickest right answer gets a PINCH; the ELF visits after fixed questions and the first player to tap him picks an item to
  *    take; an item you already have destroys theirs instead. The ketchup can never be taken, swapped or blown up. Three wrong answers in a row cost a random item.
@@ -213,7 +213,7 @@ function xmCollect(q, k, byPlayer) {
   if (item.ketchup) {
     for (const pid of rights) {
       if (xmHas(pid, 'ketchup')) continue;
-      if (!xmSet().ketchupFull || xmFull9(pid)) take(pid, 'THE KETCHUP IS YOURS!'); else partyNote(byPlayer[pid], '🍅 Right, but you need a full dish before the ketchup can be yours');
+      if (xmSet().ketchupFull === false || xmFull9(pid)) take(pid, 'THE KETCHUP IS YOURS! Your plate is complete!'); else partyNote(byPlayer[pid], `🍅 Right, but the ketchup is only for a plate with all nine other items (you have ${XM.dishes().filter((i) => xmHas(pid, i.k)).length} of 9)`);
     }
   } else {
     const cand = rights.filter((pid) => !xmHas(pid, k) && !x.spilled[pid]), quota = XM.quota(item.rar);
@@ -625,7 +625,7 @@ function xmDecorate() {
   const q = question(), k = !G.xm.screen && ['typecard', 'countdown', 'question'].includes(G.phase) ? xmDish(q) : null;
   if (k && !G.xm.cutOn) {
     const it = XM.item(k), R = XM.RARITY[it.rar], left = xmLeft(k), grp = !partyPlain(q);
-    if (it.ketchup) add('xmchip', 'xmchip ketchup', `${XM.ico(it)} <b>THE KETCHUP QUESTION</b><span>Everyone who gets this right wins the ketchup. It can never be stolen.</span>`);
+    if (it.ketchup) add('xmchip', 'xmchip ketchup', `${XM.ico(it)} <b>THE KETCHUP QUESTION</b><span>Only a plate with all nine other items can win it: everyone with a full plate who gets this right gets the ketchup. It can never be stolen.</span>`);
     else add('xmchip', 'xmchip', `${XM.ico(it)} <b>${grp ? 'Survive to win' : 'Win'} the ${esc(it.name)}</b><span>${esc(it.cat)} · ${R.stars} ${R.label}${grp ? '' : ' · ' + esc(R.how)} · ${left} chance${left === 1 ? '' : 's'} left</span>`);
   }
   // "coming next": discreet, bottom left, from the answer onwards
