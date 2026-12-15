@@ -138,7 +138,7 @@ function xmLoseRandom(pid, why) {
   const ks = xmItemsOf(pid); if (!ks.length) return null;
   const k = partyPick(ks); xmTakeAway(pid, k); xmLog(`${pname(pid)} lost ${XM.item(k).name}${why ? ' (' + why + ')' : ''}`); return k;
 }
-const xmDrop = (pid, k) => { (G.q.xdrop = G.q.xdrop || []).push({ pid, k }); };
+const xmDrop = (pid, k, why) => { (G.q.xdrop = G.q.xdrop || []).push({ pid, k, why: why || '' }); };
 
 // ---------------------------------------------------------------- the questions
 function xmLeft(k) {
@@ -202,7 +202,7 @@ function xmWrongRun(byPlayer) {
     x.wrong[pid] = (x.wrong[pid] || 0) + 1;
     if (x.wrong[pid] >= XC.WRONG_RUN) {
       x.wrong[pid] = 0; const k = xmLoseRandom(pid, `${XC.WRONG_RUN} wrong in a row`);
-      if (k) { partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), `😱 ${XC.WRONG_RUN} wrong in a row: your ${XM.item(k).icon} ${XM.item(k).name} fell off the plate!`); xmDrop(pid, k); }
+      if (k) { partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), `😱 ${XC.WRONG_RUN} wrong in a row: your ${XM.item(k).icon} ${XM.item(k).name} fell off the plate!`); xmDrop(pid, k, 'wrong'); }
     }
   }
 }
@@ -239,7 +239,7 @@ function xmCollect(q, k, byPlayer) {
 /** The group games feed the plate too. */
 function xmGroupAfter(q, byPlayer) {
   const x = G.xm, st = G.q.results?.stats || {}, note = (pid, t) => partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), t);
-  if (q.type === 'potato') for (const e of st.exploded || []) { const k = xmLoseRandom(e.pid, 'the bomb'); note(e.pid, k ? `💥 The bomb blew up your ${XM.item(k).icon} ${XM.item(k).name}!` : '💥 The bomb went off, but there was nothing on your plate to blow up'); if (k) xmDrop(e.pid, k); }
+  if (q.type === 'potato') for (const e of st.exploded || []) { const k = xmLoseRandom(e.pid, 'the bomb'); note(e.pid, k ? `💥 The bomb blew up your ${XM.item(k).icon} ${XM.item(k).name}!` : '💥 The bomb went off, but there was nothing on your plate to blow up'); if (k) xmDrop(e.pid, k, 'bomb'); }
   if (q.type === 'race' && st.winner?.pid && G.players[st.winner.pid]) x.queue.push({ kind: 'pinch', by: st.winner.pid, title: 'RACE WINNER!', sub: 'You won the race: take an item from anyone\'s plate.' });
   if (q.type === 'wipeout') {
     const k = xmDish(q), out = G.q.wipe?.out || [];
@@ -624,7 +624,7 @@ function xmBelowTop(el) { const tb = document.querySelector('.stage-top'); el.st
 let xmWaveAt = 0;
 /** Over the stage: the clock, the item up for grabs and the one coming next, who collected it, the power cut, and the elf running across now and then. */
 function xmDecorate() {
-  ['xmclock', 'xmchip', 'xmgot', 'xmnext', 'xmdropped'].forEach((id) => document.getElementById(id)?.remove());
+  ['xmclock', 'xmchip', 'xmgot', 'xmnext', 'xmdropped', 'xmdrop'].forEach((id) => document.getElementById(id)?.remove());
   if (G && xmOn() && G.xm.flash && !G.xm.flash.cleared && !document.getElementById('xmflash')) xmFlashShow(); // a power is still up until the host clears it
   if (typeof xmCutRefresh === 'function') xmCutRefresh();
   // in the dark nobody can see the round card or the "how this question works" card: they go by themselves
@@ -649,8 +649,14 @@ function xmDecorate() {
     const by = {}; for (const g of G.q.xgot) (by[g.k] = by[g.k] || []).push(g.pid);
     const bits = Object.entries(by).map(([kk, ps]) => `${XM.ico(XM.item(kk))} ${esc(XM.item(kk).name)}: ${esc(ps.map(pname).join(', '))}`);
     const slow = (G.q.xslow || []).length ? `<span>😬 Right but too slow: ${esc(G.q.xslow.map(pname).join(', '))}</span>` : '';
-    const lost = (G.q.xdrop || []).length ? `<span>😱 Dropped: ${esc(G.q.xdrop.map((d) => `${pname(d.pid)} (${XM.item(d.k)?.name})`).join(', '))}</span>` : '';
+    const other = (G.q.xdrop || []).filter((d) => d.why !== 'wrong'), lost = other.length ? `<span>😱 Dropped: ${esc(other.map((d) => `${pname(d.pid)} (${XM.item(d.k)?.name})`).join(', '))}</span>` : '';
     if (bits.length || slow || lost) add('xmgot', 'xmgot', `${bits.length ? `<b>🍽 Collected</b> ${bits.join(' · ')}` : '<b>🍽 Nobody collected anything</b>'}${slow}${lost}`);
+  }
+  // three wrong in a row: its own notice, under the collected box, naming who lost what
+  const wr = ['reveal', 'scoreboard'].includes(G.phase) && !G.xm.screen && !G.xm.cutOn ? (G.q?.xdrop || []).filter((d) => d.why === 'wrong' && XM.item(d.k)) : [];
+  if (wr.length) {
+    const el = add('xmdrop', 'xmdrop', `<div class="xmd-t">😱 ${XC.WRONG_RUN} WRONG IN A ROW</div>${wr.map((d) => `<div class="xmd-l"><b>${esc(pem(d.pid))} ${esc(pname(d.pid))}</b> lost ${XM.ico(XM.item(d.k))} ${esc(XM.item(d.k).name)}</div>`).join('')}`);
+    const g = document.getElementById('xmgot'); el.style.top = Math.round((g ? g.getBoundingClientRect().bottom : (document.querySelector('.stage-top')?.getBoundingClientRect().bottom || 70)) + 8) + 'px';
   }
   if (['reveal', 'scoreboard'].includes(G.phase) && Date.now() - xmWaveAt > 90000 && chance(0.3) && !G.xm.cutOn) { xmWaveAt = Date.now(); xmElfWave(); G.xm.waveN++; broadcastState(); }
   xmBotPlay();
