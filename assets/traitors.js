@@ -808,7 +808,7 @@ function hostBarState() {
   // The lobby and the final screen keep their own buttons, unless the quiz has none on the host screen (settings.screenClean): then the panel carries Start too.
   if (['lobby', 'final'].includes(G.phase) && !G.quiz?.settings?.screenClean) return { game: false };
   const nb = hostNextBtn();
-  return { game: true, xm: typeof xmPanel === 'function' ? xmPanel() : null, phase: G.phase, players: Object.keys(G.players || {}).length, primary: nb.el ? nb.el.textContent.trim() : '', canNext: nb.kind !== 'none', canSkip: typeof canSkip === 'function' && canSkip(), canBack: typeof canBack === 'function' && canBack(), music: typeof musicOn === 'function' && musicOn(), callState: window.QuizCall ? QuizCall.state : 'off', callOk: !!(window.QuizCall && QuizCall.supported() && !WARMUP), fs: !!document.fullscreenElement, ui: LQ.HOSTUI.list(G.quiz?.settings, 'panel'), paused: !!G.paused, cam: !!(window.QuizCam && QuizCam.on && QuizCam.enabled), camOk: !!(window.QuizCam && QuizCam.on), bots: !!(G.bots && G.bots.length), brk: !!(G.brk && G.phase === 'slide') };
+  return { game: true, xm: typeof xmPanel === 'function' ? xmPanel() : null, phase: G.phase, players: Object.keys(G.players || {}).length, primary: nb.el ? nb.el.textContent.trim() : '', canNext: nb.kind !== 'none', canSkip: typeof canSkip === 'function' && canSkip(), canBack: typeof canBack === 'function' && canBack(), music: typeof musicOn === 'function' && musicOn(), callState: window.QuizCall ? QuizCall.state : 'off', callOk: !!(window.QuizCall && QuizCall.supported() && !WARMUP), fs: !!document.fullscreenElement, ui: LQ.HOSTUI.list(G.quiz?.settings, 'panel'), paused: !!G.paused, cam: !!(window.QuizCam && QuizCam.on && QuizCam.enabled), camOk: !!(window.QuizCam && QuizCam.on), bots: !!(G.bots && G.bots.length), botsN: (G.bots || []).length, botsMax: (G.bots || []).length >= MAX_BOTS, brk: !!(G.brk && G.phase === 'slide') };
 }
 /** A button pressed on the host panel: done here as if the host screen's own button had been pressed. Returns a short note for the panel ('' when all is well). */
 function hostCtl(name) {
@@ -834,6 +834,7 @@ function hostCtl(name) {
     if (name === 'cam') { if (!window.QuizCam || !QuizCam.on) return 'The camera in the corner needs the quiz call to be on.'; camToggle(); return ''; }
     if (name === 'hurry') { if (!G.bots?.length || G.phase !== 'question') return 'There are no bots waiting to answer.'; onHurry({ pid: '', host: true }); return ''; }
     if (name === 'brkplus' || name === 'brkminus') { if (!G.brk || G.phase !== 'slide') return 'There is no break running.'; adjustBreak(name === 'brkplus' ? 1 : -1); return ''; }
+    if (name === 'addbots') { if (typeof addBots !== 'function') return 'Bots are not available here.'; const before = (G.bots || []).length; if (before >= MAX_BOTS) return `All ${MAX_BOTS} bots are already in.`; addBots(5); broadcastState(); return `${(G.bots || []).length - before} bots joined (${(G.bots || []).length} in). They answer for themselves, and pick a character in the lobby.`; }
     if (name === 'end') { if (!G.code || G.phase === 'final') return ''; clearInterval(tickT); clearInterval(countT); finish(); return ''; }
     if (name === 'call') {
       if (!window.QuizCall || !QuizCall.supported()) return 'This screen cannot join the quiz call.';

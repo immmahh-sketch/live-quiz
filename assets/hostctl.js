@@ -36,7 +36,7 @@ const LQHostCtl = (() => {
       call: { t: callOn ? '🔴 On the quiz call' : b.callState === 'starting' ? '📞 Joining…' : '📞 Launch the quiz call', on: callOn, dis: b.callOk === false },
       fs: { t: b.fs ? '⛶ Leave full screen' : '⛶ Full screen' }, audiofix: { t: '🎧 Reconnect audio' },
       pause: { t: b.paused ? '▶ Resume' : '⏸ Pause', on: b.paused }, cam: { t: b.cam ? '🎥 Camera: on' : '🎥 Camera: off', on: b.cam, dis: b.camOk === false },
-      hurry: { t: '🤖 Hurry the bots up', dis: !b.bots }, brkplus: { t: '➕ Break: +1 min', dis: !b.brk }, brkminus: { t: '➖ Break: −1 min', dis: !b.brk },
+      hurry: { t: '🤖 Hurry the bots up', dis: !b.bots }, addbots: { t: b.botsN ? `🤖 Add 5 more bots (${b.botsN} in)` : '🤖 Add 5 test bots', dis: b.botsMax }, brkplus: { t: '➕ Break: +1 min', dis: !b.brk }, brkminus: { t: '➖ Break: −1 min', dis: !b.brk },
     };
     const btn = (id) => { const d2 = def[id]; return d2 ? `<button class="hc-btn ${d2.on ? 'on' : ''} ${d2.cls || ''}" type="button" data-c="${id}" ${d2.dis ? 'disabled' : ''}>${d2.t}</button>` : ''; };
     // Before the game and after it (only when the quiz has no buttons on the host screen) some buttons make no sense.

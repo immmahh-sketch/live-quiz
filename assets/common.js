@@ -1285,7 +1285,7 @@ function youtubeId(url) {
     panel: [
       { id: 'skip', icon: '⏭', label: 'Skip this question', big: true }, { id: 'end', icon: '⏹', label: 'End the quiz', big: true }, { id: 'back', icon: '◀', label: 'Back' }, { id: 'music', icon: '🎵', label: 'Music on and off' },
       { id: 'call', icon: '📞', label: 'Launch the quiz call' }, { id: 'fs', icon: '⛶', label: 'Full screen' }, { id: 'audiofix', icon: '🎧', label: 'Reconnect audio' },
-      { id: 'pause', icon: '⏸', label: 'Pause and resume' }, { id: 'cam', icon: '🎥', label: 'Camera in the corner on and off' }, { id: 'hurry', icon: '🤖', label: 'Hurry the bots up' }, { id: 'brkplus', icon: '➕', label: 'Break: add a minute' }, { id: 'brkminus', icon: '➖', label: 'Break: take a minute off' },
+      { id: 'pause', icon: '⏸', label: 'Pause and resume' }, { id: 'cam', icon: '🎥', label: 'Camera in the corner on and off' }, { id: 'hurry', icon: '🤖', label: 'Hurry the bots up' }, { id: 'brkplus', icon: '➕', label: 'Break: add a minute' }, { id: 'brkminus', icon: '➖', label: 'Break: take a minute off' }, { id: 'addbots', icon: '🤖', label: 'Add 5 test bots' },
     ],
     defaults: { screen: ['call', 'cam', 'fs', 'back', 'skip', 'pause', 'music'], panel: ['skip', 'end', 'back', 'music', 'call', 'fs', 'audiofix'] },
     /** The ids this quiz wants for 'screen' or 'panel', in order, with anything unknown dropped. */

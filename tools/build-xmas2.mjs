@@ -25,7 +25,7 @@ for (const f of ['assets/common.js', 'assets/xmas-data.js']) vm.runInContext(fs.
 const LQ = ctxv.LQ, X = LQ.XMAS, XC = X.CFG;
 
 const TITLE = arg('--title', 'Christmas Day · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
-const settings = { ...LQ.DEFAULT_SETTINGS, brand: 'xmas', xmas: { on: true }, hostPanel: true, screenClean: true, scoreEvery: 'round', showAnswersOnPhones: true };
+const settings = { ...LQ.DEFAULT_SETTINGS, brand: 'xmas', xmas: { on: true }, hostPanel: true, screenClean: true, hostUi: { panel: ['skip', 'end', 'back', 'music', 'call', 'fs', 'audiofix', 'pause', 'cam', 'hurry', 'brkplus', 'brkminus', 'addbots'] }, scoreEvery: 'round', showAnswersOnPhones: true };
 
 // ---------------------------------------------------------------- what each dish asks (category in the bank, and the mix of question types: plenty of variety)
 const DISH = {
