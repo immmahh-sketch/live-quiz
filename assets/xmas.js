@@ -619,6 +619,8 @@ function xmRenderScreen() {
   }
   return wrap('', next('Continue ▶'));
 }
+/** Boxes that sit over the stage (the item up for grabs, who collected it) go just under the title bar, so they never cover the round, the question number or the answers' writing. */
+function xmBelowTop(el) { const tb = document.querySelector('.stage-top'); el.style.top = Math.round((tb ? tb.getBoundingClientRect().bottom : 70) + 8) + 'px'; }
 let xmWaveAt = 0;
 /** Over the stage: the clock, the item up for grabs and the one coming next, who collected it, the power cut, and the elf running across now and then. */
 function xmDecorate() {
@@ -631,7 +633,7 @@ function xmDecorate() {
     setTimeout(() => { if (xmOn() && G.xm.cutOn && G.phase === ph && G.qIndex === qi && !G.xm.screen) primaryAction(); }, 500);
   }
   if (!G || !xmOn() || G.phase === 'lobby' || G.phase === 'final') return;
-  const add = (id, cls, html) => { const el = document.createElement('div'); el.id = id; el.className = cls; el.innerHTML = html; document.body.appendChild(el); return el; };
+  const add = (id, cls, html) => { const el = document.createElement('div'); el.id = id; el.className = cls; el.innerHTML = html; document.body.appendChild(el); if (id === 'xmchip' || id === 'xmgot') xmBelowTop(el); return el; };
   if (!G.xm.screen) { const cl = xmClock(); add('xmclock', 'xmclock-pill', `<span>${cl.icon}</span><b>${cl.time}</b><small>${esc(cl.scene)}</small>`); }
   const q = question(), k = !G.xm.screen && ['typecard', 'countdown', 'question'].includes(G.phase) ? xmDish(q) : null;
   if (k && !G.xm.cutOn) {
