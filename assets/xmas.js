@@ -37,26 +37,28 @@ function xmPlan() {
 function xmEnsure(deal = true) {
   if (!G?.quiz?.settings?.xmas?.on || WARMUP || PREVIEW) return;
   if (!G.xm) G.xm = { plates: {}, chars: {}, used: {}, shield: {}, armed: {}, spilled: {}, nanUsed: {}, done: 0, queue: [], screen: null, seq: 0, flash: null, waveN: 0, bellNext: false, final: null, finalDone: false, plan: xmPlan(), log: [],
-    pickCd: null, bonusChar: null, wrong: {}, elfDone: {}, tableDone: {}, cutOn: false, nv: false, phonesOff: false, cutIntroDone: false, lightsDone: false, blink: null };
+    pickCd: null, bonus: [], wrong: {}, elfDone: {}, tableDone: {}, cutOn: false, nv: false, phonesOff: false, cutIntroDone: false, lightsDone: false, blink: null };
   for (const q of G.quiz.questions) if (q.xcut) { q.time = XC.CUT_TIME; delete q.xi; } // the four in the dark: a minute each, and no food
   if (deal) xmDealAll(); // anyone who has not picked by the time the game starts is dealt a character
 }
 // ---------------------------------------------------------------- picking a character in the lobby
-// First come, first served: the first player to tap a character has it, until it is gone. When only two untaken characters are left, one more (a random one already taken)
-// comes back on offer. The host starts a 3 minute countdown on the host panel; at nought everyone who has not chosen is dealt one.
+// First come, first served: the first player to tap a character has it, until it is gone, but there are always three on offer: when one is taken, another (a random one
+// already taken) comes back. The host starts a 3 minute countdown on the host panel; at nought everyone who has not chosen is dealt one.
 const xmPlayers = () => Object.keys(G.players);
 const xmRealBots = () => (G.bots || []).map((b) => b.pid);
 const xmTaken = () => new Set(Object.values(G.xm.chars).filter(Boolean));
-/** What is on offer right now: the untaken characters, plus one random taken one when only two or fewer untaken are left. */
+/** What is on offer right now: always at least three characters (as many as are untaken, topped up with taken ones brought back at random). When one is chosen, another comes back so there are still three. */
 function xmAvail() {
-  const x = G.xm, taken = xmTaken(), fresh = XM.CHARS.filter((c) => !taken.has(c.k)).map((c) => c.k);
-  if (fresh.length <= 2 && taken.size) { if (!x.bonusChar || fresh.includes(x.bonusChar) || !taken.has(x.bonusChar)) x.bonusChar = partyPick([...taken]); return [...fresh, x.bonusChar]; }
-  x.bonusChar = null; return fresh;
+  const x = G.xm, taken = xmTaken(), fresh = XM.CHARS.filter((c) => !taken.has(c.k)).map((c) => c.k), want = Math.min(3, XM.CHARS.length);
+  x.bonus = (x.bonus || []).filter((k) => taken.has(k)); // a brought-back character that nobody holds any more is simply untaken again
+  while (fresh.length + x.bonus.length < want) { const pool = XM.CHARS.map((c) => c.k).filter((k) => !fresh.includes(k) && !x.bonus.includes(k)); if (!pool.length) break; x.bonus.push(partyPick(pool)); }
+  while (fresh.length + x.bonus.length > want && x.bonus.length) x.bonus.pop(); // enough untaken ones now: no need for any brought back
+  return [...fresh, ...x.bonus];
 }
 function xmPickDo(pid, k, auto) {
   const x = G.xm; if (!x || G.phase !== 'lobby' || !G.players[pid] || x.chars[pid] || !xmAvail().includes(k)) return false;
-  const bonus = k === x.bonusChar && xmTaken().has(k); // the one that came back on offer
-  x.chars[pid] = k; if (bonus) x.bonusChar = null; xmPlate(pid); persist(); sound('ding');
+  x.bonus = (x.bonus || []).filter((b) => b !== k); // a brought-back character, once chosen, goes again
+  x.chars[pid] = k; xmPlate(pid); persist(); sound('ding');
   if (typeof renderLobbyPlayers === 'function') renderLobbyPlayers();
   xmLobbyPaint(); broadcastState(); xmPush(); return true;
 }
