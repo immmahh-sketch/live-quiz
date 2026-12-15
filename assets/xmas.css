@@ -289,3 +289,6 @@ body.xmtrees-on .xmtheme.phone .xmtrees { display: block; } .xmtheme.phone .xmtr
 .xmdrop { position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; max-width: 80vw; background: linear-gradient(180deg, #c62f2f, #8f1f1f); color: #fff; border: 3px solid #fff6e5; border-radius: 16px; padding: 8px 22px 10px; text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,.45); pointer-events: none; animation: xmDrop .45s cubic-bezier(.2,1.4,.4,1); }
 .xmd-t { font-family: Georgia, serif; font-weight: 900; letter-spacing: .1em; color: var(--xm-gold); font-size: clamp(.9rem, 1.6vw, 1.4rem); }
 .xmd-l { font-weight: 800; font-size: clamp(1rem, 1.9vw, 1.7rem); line-height: 1.3; } .xmd-l .xmico { width: 1.2em; height: 1.2em; vertical-align: -.25em; }
+.xmrk { width: 1.6em; text-align: center; color: var(--xm-gold); font-variant-numeric: tabular-nums; }
+.xmrs { min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; color: #fff; font-size: clamp(.95rem, 1.6vw, 1.4rem); }
+.xmrn { flex-basis: 9em; }

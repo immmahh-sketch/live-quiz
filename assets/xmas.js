@@ -268,6 +268,7 @@ function xmInterlude() {
   if (!G.quiz.questions[G.qIndex]?.xcut || ci?.last === G.qIndex) { // (not between two of the dark questions)
     if (XC.ELF_AT.includes(qn) && !x.elfDone[qn]) { x.elfDone[qn] = true; x.queue.push({ kind: 'elf' }); }
     if (XC.TABLE_AT.includes(qn) && !x.tableDone[qn]) { x.tableDone[qn] = true; x.queue.push({ kind: 'table' }); }
+    else if (XC.BOARD_EVERY && qn % XC.BOARD_EVERY === 0 && !(x.boardDone = x.boardDone || {})[qn] && !XC.TABLE_AT.includes(qn)) { x.boardDone[qn] = true; x.queue.push({ kind: 'board' }); } // a points scoreboard every 10 questions (the plates screens at 20, 40, 60 and 80 show points too)
   }
   if (ci && x.cutOn && !x.lightsDone && G.qIndex === ci.last) return xmOpen({ kind: 'lights' }); // the lights flicker back on
   if (x.cutOn) return false; // nothing else butts in on the dark
@@ -302,7 +303,7 @@ function xmOpen(e) {
     x.screen = { id, kind: 'ketchup', step: 'done', t0: now, elig, have }; sound(elig.length ? 'fanfare' : 'trombone');
   } else if (e.kind === 'uncle') { x.screen = { id, kind: 'uncle', step: 'done', t0: now, res: xmUncle() }; sound('caught'); }
   else if (e.kind === 'monopoly') { x.screen = { id, kind: 'monopoly', step: 'done', t0: now, res: xmMonopoly() }; sound('gong'); }
-  else if (e.kind === 'table') { x.screen = { id, kind: 'table', step: 'done', t0: now }; sound('ding'); }
+  else if (e.kind === 'table' || e.kind === 'board') { x.screen = { id, kind: e.kind, step: 'done', t0: now, qn: qNum(G.qIndex) }; sound('ding'); }
   else if (e.kind === 'cut') { x.screen = { id, kind: 'cut', step: 'dark', t0: now }; x.cutOn = true; x.nv = true; x.phonesOff = false; x.torchOn = false; }
   else if (e.kind === 'lights') { x.screen = { id, kind: 'lights', step: 'done', t0: now }; xmLightsOn(); xmArm(() => { if (x.screen?.id === id) xmScreenNext(); }, 4500); }
   else return false;
@@ -578,11 +579,11 @@ function xmState(s) {
 }
 
 // ---------------------------------------------------------------- the host screen
-const xmRowHtml = (pid, fin) => {
+const xmRowHtml = (pid, fin, rank) => {
   const n = xmCountAll(pid), f = fin?.[pid];
-  return `<div class="xmrow ${f?.full ? 'full' : ''}"><span class="xmrn">${esc(pem(pid))} ${esc(pname(pid))}</span><span class="xmris">${XM.ITEMS.map((i) => `<i class="xmi ${xmHas(pid, i.k) ? 'on' : ''}" title="${esc(i.name)}">${XM.ico(i)}</i>`).join('')}</span><b class="xmrc">${n}/${XM.ITEMS.length}</b>${f ? `<b class="xmrd ${f.delta < 0 ? 'neg' : 'pos'}">${f.delta > 0 ? '+' : ''}${f.delta.toLocaleString('en-GB')}</b>` : ''}</div>`;
+  return `<div class="xmrow ${f?.full ? 'full' : ''}">${rank ? `<b class="xmrk">${rank}</b>` : ''}<span class="xmrn">${esc(pem(pid))} ${esc(pname(pid))}</span><b class="xmrs">${(G.players[pid]?.score || 0).toLocaleString('en-GB')}</b><span class="xmris">${XM.ITEMS.map((i) => `<i class="xmi ${xmHas(pid, i.k) ? 'on' : ''}" title="${esc(i.name)}">${XM.ico(i)}</i>`).join('')}</span><b class="xmrc">${n}/${XM.ITEMS.length}</b>${f ? `<b class="xmrd ${f.delta < 0 ? 'neg' : 'pos'}">${f.delta > 0 ? '+' : ''}${f.delta.toLocaleString('en-GB')}</b>` : ''}</div>`;
 };
-const xmTableHtml = (fin) => `<div class="xmtable ${xmPlayers().length > 10 ? 'two' : ''}">${xmPlayers().sort((a, b) => xmCountAll(b) - xmCountAll(a) || G.players[b].score - G.players[a].score).map((p) => xmRowHtml(p, fin)).join('')}</div>`;
+const xmTableHtml = (fin, byScore) => `<div class="xmtable ${xmPlayers().length > 10 ? 'two' : ''}">${xmPlayers().sort((a, b) => byScore ? G.players[b].score - G.players[a].score || xmCountAll(b) - xmCountAll(a) : xmCountAll(b) - xmCountAll(a) || G.players[b].score - G.players[a].score).map((p, i) => xmRowHtml(p, fin, byScore ? i + 1 : 0)).join('')}</div>`;
 let xmCountT = null;
 function xmRenderScreen() {
   const sc = G.xm.screen, cl = xmClock();
@@ -617,6 +618,7 @@ function xmRenderScreen() {
   }
   if (sc.kind === 'uncle') return wrap(`<div class="xmbig">🧔 UNCLE KEITH IS UP TO NO GOOD</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   if (sc.kind === 'monopoly') return wrap(`<div class="xmbig">🎲 THE BOARD-GAME ROW</div><p class="xmline">Somebody flips the board over and the top two players' scores get swapped…</p><p class="xmline big">${esc(sc.res?.line || '')}</p>`, next('Continue ▶'));
+  if (sc.kind === 'board') return wrap(`<div class="xmbig">🏆 THE SCOREBOARD</div><p class="xmline small">After ${sc.qn} questions: points, and how many of the ${XM.ITEMS.length} items each player has on their plate</p>${xmTableHtml(null, true)}`, next('Carry on ▶'));
   if (sc.kind === 'table') return wrap(`<div class="xmbig">🍽 WHO HAS WHAT ON THEIR PLATE</div><p class="xmline small">${XM.ITEMS.map((i) => `${XM.ico(i)} ${i.name} · ${xmLeft(i.k)} left`).join(' &nbsp;·&nbsp; ')}</p>${xmTableHtml()}`, next('Carry on ▶'));
   if (sc.kind === 'final') {
     const fin = G.xm.final || {}, full = xmPlayers().filter((p) => fin[p]?.full);

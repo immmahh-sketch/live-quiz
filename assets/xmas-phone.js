@@ -38,6 +38,7 @@ function xmPhoneAfter(s) {
 }
 // ---------------------------------------------------------------- the lobby: pick your character, in the order players joined
 const fmtMs = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const xpOrd = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 function xpPickOff() { document.getElementById('xppick')?.remove(); document.getElementById('xppicked')?.remove(); clearInterval(XP.pickT); XP.pickT = null; XP.pickKey = ''; }
 /** The lobby: tap the family character you want. First come, first served: when somebody has a character, it is gone. The host starts a countdown; at nought anyone who has not chosen is given one. */
 function xpPick(s) {
@@ -229,6 +230,9 @@ function xpScreen(s) {
     if (sc.step === 'pick' && iWin) body = `<div class="xpbig">🏆 YOUR TEAM WON!</div><div class="xpmsg">Be first: tap an item and it comes off <b>every</b> player on the other team's plate. The number is how many of them have it.</div>${secs()}<div class="xpitems">${(sc.items || []).map((o) => `<button class="xpitem" data-n="${o.k}" ${o.n ? '' : 'style="opacity:.35"'}>${XPM.ico(XPM.item(o.k))}<small>${o.n}</small></button>`).join('')}</div>`;
     else if (sc.step === 'pick') body = `<div class="xpbig">🏆 BLOCKBUSTERS</div><div class="xpmsg">${iLose ? 'The other team is choosing an item to take off <b>your whole team</b>…' : 'The winning team is choosing an item to take off the losing team…'}</div>${secs()}`;
     else body = `<div class="xpbig">${sc.ok ? '💥 GONE!' : 'NOTHING TO TAKE'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+  } else if (sc.kind === 'board') {
+    const ps = [...(s.xm.players || [])].sort((a, b) => b.score - a.score || xpCount(s, b.pid) - xpCount(s, a.pid)), me = ps.findIndex((p) => p.pid === P.pid);
+    body = `<div class="xpbig">🏆 SCOREBOARD</div><div class="xpmsg">${me >= 0 ? `You are ${xpOrd(me + 1)} with ${ps[me].score.toLocaleString('en-GB')} points and ${xpCount(s)} of ${XPM.ITEMS.length} items on your plate.` : ''}</div><div class="xpmini">${ps.slice(0, 10).map((p, i) => `<div class="r"><b>${i + 1}</b><span>${esc(p.emoji || '🙂')}</span><span class="n">${esc(p.name)}${p.pid === P.pid ? ' (you)' : ''}</span><b>${p.score.toLocaleString('en-GB')}</b><span>🍽 ${xpCount(s, p.pid)}/${XPM.ITEMS.length}</span></div>`).join('')}</div>${close}`;
   } else if (sc.kind === 'ketchup') {
     const nine = XPM.dishes().filter((i) => xpHave(s).has(i.k)).length, full = nine === XPM.dishes().length, have = xpHave(s).has('ketchup'), nm = (l) => (l || []).map((p) => esc(xpNm(s, p))).join(', ');
     body = `<div class="xpbig">🍅 KETCHUP QUESTION NEXT</div><div class="xpmsg">${have ? 'You already have the ketchup!' : full ? 'You have all nine items: get the next question right and the ketchup is yours!' : `You have ${nine} of 9 items, so you cannot win the ketchup this time. Answer for points anyway.`}</div>${(sc.elig || []).length ? `<div class="xpsmall">In the running: ${nm(sc.elig)}</div>` : '<div class="xpsmall">Nobody has a full plate yet.</div>'}${xpMiniHtml(s)}${close}`;

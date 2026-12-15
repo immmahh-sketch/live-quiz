@@ -116,7 +116,7 @@
   // ELF_AT / TABLE_AT: the question numbers (counting only questions, not slides) after which the elf appears / the plates scoreboard shows.
   // The power cut is set by the quiz itself: its questions carry xcut (the four in the dark) and the three before them flicker.
   const CFG = { PINCH_EVERY: 5, DARK_QS: 4, FLICKER_QS: 3, PICK_CD_MS: 180000, PINCH_MS: 30000, ELF_SPOT_MS: 14000, ELF_CHOOSE_MS: 25000, MAUREEN_HEAD_START_MS: 3000, MISSING: -2000, FULL: 5000, HIDE_Q: 6, WAKE_RARE: 300, COUSIN_WRONG: 100,
-    ELF_AT: [12, 23, 45, 52, 69, 74, 82], TABLE_AT: [20, 40, 60, 80], WRONG_RUN: 3, CUT_TIME: 60, CUT_MULT: 2 };
+    ELF_AT: [12, 23, 45, 52, 69, 74, 82], TABLE_AT: [20, 40, 60, 80], BOARD_EVERY: 10, WRONG_RUN: 3, CUT_TIME: 60, CUT_MULT: 2 };
   const quota = (rar) => (RARITY[rar] || RARITY[1]).quota;
 
   window.LQ = window.LQ || {};
