@@ -272,8 +272,11 @@ function xmInterlude() {
   if (ci && x.cutOn && !x.lightsDone && G.qIndex === ci.last) return xmOpen({ kind: 'lights' }); // the lights flicker back on
   if (x.cutOn) return false; // nothing else butts in on the dark
   if (ci && !x.cutIntroDone && xmNextQIndex(G.qIndex) === ci.first) return xmOpen({ kind: 'cut' }); // the power goes
-  if (!x.queue.length) return false;
-  return xmOpen(x.queue.shift());
+  if (x.queue.length) return xmOpen(x.queue.shift());
+  // a ketchup question is next: first, who has a full plate and so can win it
+  const nq = xmNextQIndex(G.qIndex); x.ketchupShown = x.ketchupShown || {};
+  if (nq >= 0 && xmDish(G.quiz.questions[nq]) === 'ketchup' && !x.ketchupShown[nq]) { x.ketchupShown[nq] = true; return xmOpen({ kind: 'ketchup' }); }
+  return false;
 }
 function xmOpen(e) {
   const x = G.xm, now = Date.now(), id = uid('s');
@@ -294,6 +297,9 @@ function xmOpen(e) {
     xmArm(() => { if (x.screen?.id === id && x.screen.step === 'pick') xmNominateAuto(); }, XC.PINCH_MS);
     const b = e.win.find((p) => xmRealBots().includes(p)); if (b) setTimeout(() => { if (x.screen?.id === id && x.screen.step === 'pick') xmNominateAuto(); }, rnd(2500, 6000));
     sound('whoosh');
+  } else if (e.kind === 'ketchup') {
+    const elig = xmPlayers().filter((p) => xmFull9(p) && !xmHas(p, 'ketchup')), have = xmPlayers().filter((p) => xmHas(p, 'ketchup'));
+    x.screen = { id, kind: 'ketchup', step: 'done', t0: now, elig, have }; sound(elig.length ? 'fanfare' : 'trombone');
   } else if (e.kind === 'uncle') { x.screen = { id, kind: 'uncle', step: 'done', t0: now, res: xmUncle() }; sound('caught'); }
   else if (e.kind === 'monopoly') { x.screen = { id, kind: 'monopoly', step: 'done', t0: now, res: xmMonopoly() }; sound('gong'); }
   else if (e.kind === 'table') { x.screen = { id, kind: 'table', step: 'done', t0: now }; sound('ding'); }
@@ -549,6 +555,7 @@ function xmPublicScreen() {
   const now = Date.now(), out = { id: sc.id, kind: sc.kind, step: sc.step, by: sc.by || null, spotter: sc.spotter || null, ms: sc.until ? Math.max(0, sc.until - now) : 0, age: sc.t0 ? now - sc.t0 : 0, first: !!sc.first, line: sc.res?.line || '', ok: sc.res?.ok ?? null, a: sc.a || null, b: sc.b || null, title: sc.title || '', sub: sc.sub || '' };
   if (sc.step === 'pick' && ['pinch', 'elf'].includes(sc.kind)) out.opts = xmPinchOptions(sc.by, sc);
   if (sc.kind === 'target' && sc.step === 'pick') out.targets = xmPlayers().filter((p) => p !== sc.by && xmItemsOf(p).length);
+  if (sc.kind === 'ketchup') { out.elig = sc.elig; out.have = sc.have; }
   if (sc.kind === 'nominate') { out.win = sc.win; out.lose = sc.lose; out.items = XM.dishes().map((i) => ({ k: i.k, n: sc.lose.filter((v) => xmHas(v, i.k)).length })); out.k = sc.k || null; }
   return out;
 }
@@ -598,6 +605,10 @@ function xmRenderScreen() {
     if (sc.step === 'spot') return wrap(`<div class="xmelfrun">${elfPic('run')}</div><div class="xmbig">SPOT THE ELF!</div><p class="xmline">He is hiding on your phone! The first to tap him takes an item from someone's plate.</p>${secs(sc.until - Date.now())}`, next('Skip ▶'));
     if (sc.step === 'pick') return wrap(`<div class="xmelfwave">${elfPic('wave')}</div><div class="xmbig">${esc(pname(sc.spotter))} SPOTTED HIM!</div><p class="xmline">${esc(pem(sc.spotter))} ${esc(pname(sc.spotter))} is choosing an item to take…</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Choose for them ▶'));
     return wrap(`<div class="xmelfwave">${elfPic(sc.res?.ok ? 'cheeky' : 'sad')}</div><div class="xmbig">${sc.res?.ok ? 'THE ELF HAS STRUCK!' : 'THE ELF IS DISAPPOINTED'}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
+  }
+  if (sc.kind === 'ketchup') {
+    const names = (l) => l.map((p) => `${esc(pem(p))} ${esc(pname(p))}`).join(', ');
+    return wrap(`<div class="xmbig">🍅 THE KETCHUP QUESTION IS NEXT</div><p class="xmline">Only a plate with all nine other items can win the ketchup. Everyone with a full plate who gets the next question right wins it.</p>${sc.elig.length ? `<p class="xmline big">In the running: ${names(sc.elig)}</p>` : '<p class="xmline big">Nobody has a full plate yet, so nobody can win it this time. Answer for points!</p>'}${sc.have.length ? `<p class="xmline small">Already won it: ${names(sc.have)}</p>` : ''}${xmTableHtml()}`, next('Ketchup question ▶'));
   }
   if (sc.kind === 'uncle') return wrap(`<div class="xmbig">🧔 UNCLE KEITH IS UP TO NO GOOD</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   if (sc.kind === 'monopoly') return wrap(`<div class="xmbig">🎲 THE BOARD-GAME ROW</div><p class="xmline">Somebody flips the board over and the top two players' scores get swapped…</p><p class="xmline big">${esc(sc.res?.line || '')}</p>`, next('Continue ▶'));
