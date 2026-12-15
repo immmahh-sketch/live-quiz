@@ -37,7 +37,7 @@
 <script src="assets/traitors.js"></script>
 <script src="assets/xmas-theme.js?v=20261215a"></script>
 <script src="assets/xmas-elf.js?v=20261215b"></script>
-<script src="assets/xmas.js?v=20261216c"></script>
+<script src="assets/xmas.js?v=20261216d"></script>
 <script src="assets/xmas-cut.js?v=20261216b"></script>
 <script src="assets/team.js"></script>
 <script src="assets/taskmaster.js"></script>
@@ -882,6 +882,7 @@ function onCtrl({ pid, cmd }) {
 // ------------------------------------------------------------------ game flow
 function primaryAction() {
   clearTimeout(autoT);
+  if (typeof xmClearBanners === 'function') xmClearBanners(); // Next clears any pop-up sitting over the screen
   if (G.paused) togglePause(false, true);
   if (typeof xmOn === 'function' && xmOn() && G.xm.screen && G.phase !== 'lobby' && xmScreenNext()) return; // a Christmas Day surprise on screen
   if (trOn() && G.tr.screen && G.phase !== 'lobby' && trScreenNext()) return;

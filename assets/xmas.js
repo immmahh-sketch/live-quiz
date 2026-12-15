@@ -457,6 +457,11 @@ function xmFlashShow() {
   el.innerHTML = `<div class="xmf-icon">${f.icon}</div><div class="xmf-name">${esc(f.name)}</div><div class="xmf-text">${esc(f.text)}</div>`;
   document.body.appendChild(el);
 }
+/** Next clears every pop-up that is sitting over the screen: a power being played, the doorbell, a power card. */
+function xmClearBanners() {
+  if (G?.xm?.flash && !G.xm.flash.cleared) { G.xm.flash.cleared = true; persist(); xmPush(); }
+  for (const id of ['xmflash', 'xmbell', 'cardflash']) document.getElementById(id)?.remove();
+}
 function xmFlashClear() { const f = G.xm?.flash; if (f) f.cleared = true; const el = document.getElementById('xmflash'); if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 700); } persist(); xmPush(); }
 function onXm(m) {
   if (!xmOn() || !G.players[m.pid]) return;
