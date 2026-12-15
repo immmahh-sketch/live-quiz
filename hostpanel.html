@@ -51,7 +51,7 @@
 </style>
 </head>
 <body class="hostpanel">
-<div class="hp-top"><span class="hp-dot" id="hpDot"></span><h1>🗡 Host panel</h1><span class="hp-status" id="hpStatus">Looking for your live game…</span><button id="hpSound" type="button" title="A short beep when a hold or a stunt comes up">🔔 Sound on</button></div>
+<div class="hp-top"><span class="hp-dot" id="hpDot"></span><h1>🗡 Host panel</h1><span class="hp-status" id="hpStatus">Looking for your live game…</span><button id="hpKey" type="button" title="Change the host password on this device">🔑</button><button id="hpSound" type="button" title="A short beep when a hold or a stunt comes up">🔔 Sound on</button></div>
 <div id="hpAlerts"></div>
 <div id="hpCtl" style="padding:10px 14px 0"></div>
 <div id="hpMain"><p class="hp-muted">Looking for your live game… Start it with ▶ Host in the builder, and open the lobby.</p></div>
@@ -78,6 +78,7 @@ function beep(n) { if (!soundOn) return; try { ac = ac || new AudioContext(); ac
 function setSoundBtn() { $('#hpSound').textContent = soundOn ? '🔔 Sound on' : '🔕 Sound off'; }
 $('#hpSound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('lq_hp_sound', soundOn ? '1' : '0'); } catch {} setSoundBtn(); if (soundOn) beep(1); };
 setSoundBtn();
+$('#hpKey').onclick = () => { LQ.setHostPassword(''); askPassword('Type the host password.'); };
 let titleT = null, titleMsg = '';
 function titleFlash(msg) { if (msg === titleMsg) return; titleMsg = msg; clearInterval(titleT); if (!msg) { document.title = 'Host panel'; return; } let on = false; titleT = setInterval(() => { on = !on; document.title = on ? msg : 'Host panel'; }, 700); document.title = msg; }
 
@@ -90,11 +91,24 @@ const confirmIt = (t, m, ok) => new Promise((res) => {
 const ask = async (m = {}) => { if (!ch || !code || !pw()) return; try { await ch.send({ type: 'broadcast', event: 'trctl', payload: { m: await LQ.seal(pw(), code, { ...m, ts: Date.now() }) } }); } catch {} };
 
 // ---- finding the live game, then listening to it
+/** Asks for the host password on this page (the same one as the quiz builder), checks it with the server, and keeps it on this device. */
+function askPassword(why) {
+  setStatus('Host password needed', 'bad');
+  $('#hpMain').innerHTML = `<div class="hp-card"><b>Host password</b><div class="small">${esc(why || 'Type the host password. It is the same one you use for the quiz builder, and it is kept on this device.')}</div>
+    <form id="hpPwForm" autocomplete="off" style="display:grid;gap:8px;margin-top:10px"><input id="hpPw" type="password" placeholder="Host password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="font:inherit;font-size:1.1rem;padding:12px;border-radius:10px;border:2px solid rgba(244,233,208,.3);background:#1b1013;color:#f4e9d0">
+    <button class="hp-btn" type="submit" id="hpPwGo" style="justify-content:center;font-size:1.05rem">Continue</button><div id="hpPwErr" style="color:#ff8f8f;font-weight:700;min-height:1.2em"></div></form></div>`;
+  const f = $('#hpPwForm'), inp = $('#hpPw'), err = $('#hpPwErr'), go = $('#hpPwGo'); setTimeout(() => inp.focus(), 50);
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const v = inp.value; if (!v) return; go.disabled = true; err.textContent = '';
+    try { await api('list', {}, { password: v }); LQ.setHostPassword(v); $('#hpMain').innerHTML = '<p class="hp-muted">Looking for your live game…</p>'; findGame(); }
+    catch (x) { err.textContent = /wrong|password|401/i.test(String(x.message)) ? 'That password is not right.' : 'Could not check it: ' + x.message; go.disabled = false; inp.select(); }
+  };
+}
 async function findGame() {
-  if (!pw()) { $('#hpMain').innerHTML = `<div class="hp-card"><b>Host password needed</b><div class="small">Open the quiz builder in this app first and sign in, then reopen this window. It uses the same password.</div></div>`; setStatus('No host password on this computer', 'bad'); return; }
+  if (!pw()) { askPassword(); return; }
   let found = '';
   try { const r = await api('list'); const qs = r.quizzes || []; found = (want ? qs.find((x) => x.id === want) : qs.find((x) => x.live && x.traitors) || qs.find((x) => x.live))?.live || ''; }
-  catch (e) { setStatus('Could not reach the server: ' + e.message, 'bad'); return; }
+  catch (e) { if (/wrong password|401/i.test(String(e.message))) { LQ.setHostPassword(''); askPassword('That password was not accepted. Type the host password again.'); return; } setStatus('Could not reach the server: ' + e.message, 'bad'); return; }
   if (found && found !== code) connect(found);
   else if (!found && code) { code = ''; setStatus('The game has ended or has not started. Waiting…', ''); }
   else if (!found && !code) setStatus('Waiting for you to open the lobby (▶ Host in the builder)…', '');
