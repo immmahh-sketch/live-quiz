@@ -68,26 +68,50 @@ async function fetchQs(topic, type, n, diff, extra = {}) {
     const ask = { topic, title: topic, brief: '', usedPictures: [], count: Math.min(n - out.length, ['potato', 'koth', 'blockbusters', 'chase', 'wipeout', 'race', 'unique'].includes(type) ? 1 : 6), difficulty: diff || 'mixed', useBank: true, bankOnly: true, types: [type], avoid: used.slice(-300), ...extra };
     let res; try { res = await api('generate', { ...ask, quizId: QUIZ_ID }); } catch (e) { console.log(`  ${topic} ${type}: ${e.message}`); break; }
     if (!res.questions?.length) break;
-    for (const q of res.questions) { if (used.includes(q.text)) continue; q.time = timeFor(q); used.push(q.text); out.push(q); }
+    for (const q of res.questions) { const key = GAME_TYPES.includes(q.type) ? 'g:' + (q.id || JSON.stringify(q.rows || q.pairs || q.text || '').slice(0, 400)) : GENERIC.includes(q.kind || q.type) ? 'k:' + norm(q.phrase || (q.track ? q.track + ' ' + q.artist : '') || (q.answers || [])[0] || q.smash || q.id) : q.text; if (used.includes(key)) continue; if (isBanned(q)) { dupes++; used.push(key); console.log('  skipped (in a warm-up):', String(q.text).slice(0, 70)); continue; } q.time = timeFor(q); used.push(key); out.push(q); }
   }
   return out;
 }
 let QUIZ_ID = arg('--id', null);
+// ---- nothing that has been in a warm-up (or the Christmas warm-ups' boards) may be asked tonight: every string in those quizzes goes on a banned list
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const banned = new Set(); let bannedFrom = [];
+if (!FAKE) {
+  const list = (await api('list', {})).quizzes || [];
+  const warm = list.filter((q) => /warm-?up|earn points before|box clever|bridge of lies/i.test(q.title) && q.id !== QUIZ_ID);
+  const walk = (n) => { if (typeof n === 'string') { const t = norm(n); if (t.length >= 12) banned.add(t); } else if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') Object.values(n).forEach(walk); };
+  for (const w of warm) { try { const g = await api('get', { id: w.id }); walk(g.quiz?.questions || g.questions || []); bannedFrom.push(w.title); } catch (e) { console.log('could not read warm-up', w.title, e.message); } }
+  console.log(`Warm-up check: ${bannedFrom.length} quizzes read, ${banned.size} strings banned`);
+}
+const GAME_TYPES = ['potato', 'koth', 'blockbusters', 'chase', 'race', 'unique', 'wipeout', 'smash'];
+// picture, dingbat, tune and wheel questions share generic wording ("Picture Reveal: who is this?"), so they are matched on their answer instead
+const GENERIC = ['reveal', 'dingbat', 'tune', 'wheel', 'smash', 'catchphrase'];
+const isBanned = (q) => {
+  if (!banned.size || GAME_TYPES.includes(q.type)) return false;
+  if (GENERIC.includes(q.kind || q.type)) { const k = norm(q.phrase || (q.track ? q.track + ' ' + q.artist : '') || (q.answers || [])[0] || q.smash || ''); return k.length >= 8 && banned.has(k); }
+  const t = norm(q.text); if (t.length >= 12 && banned.has(t)) return true; const ans = [q.answers?.[0], q.options?.find?.((o) => o.id === q.correct)?.text, q.answer].filter(Boolean).map(norm); return false && ans.length; };
+let dupes = 0;
 if (!FAKE && !QUIZ_ID && has('--save')) { const r = await api('save', { quiz: LQ.quizForSave(LQ.normalizeQuiz({ title: TITLE, settings, rounds: [], questions: [] })) }); QUIZ_ID = r.quiz.id; console.log('Draft created', QUIZ_ID); }
 
 const short = [];
 const pools = {}; // dish -> questions
 for (const a of askList) {
   const [k] = a.key.split('|'); pools[k] = pools[k] || [];
-  const got = await fetchQs(a.topic, a.type, a.n, a.diff);
+  // the picture, dingbat and tune stock is not filed under "Christmas films" and the like: try the topic, then looser ones
+  const topics = a.type === 'reveal' || a.type === 'dingbat' ? ['General knowledge', a.topic] : a.type === 'tune' ? [a.topic, 'Christmas music', 'Christmas', 'Music', 'Pop music'] : [a.topic];
+  const got = []; for (const t of topics) { if (got.length >= a.n) break; got.push(...await fetchQs(t, a.type, a.n - got.length, a.diff)); }
   // short of one type: top up with plain multiple choice from the same category
   if (got.length < a.n) { short.push(`${a.topic} ${a.type}: ${got.length}/${a.n}`); got.push(...await fetchQs(a.topic, 'choice', a.n - got.length, a.diff)); }
+  if (got.length < a.n) got.push(...await fetchQs('General knowledge', 'choice', a.n - got.length, a.diff)); // the topic is used up: general knowledge fills the gap
   got.forEach((q) => { q.xi = k; q.category = q.category || a.topic; });
   pools[k].push(...got); console.log(`  ${a.topic} · ${a.type}: ${got.length}/${a.n}`);
 }
+// a few spares (one multiple-choice per dish) for any special slot the bank cannot fill
+const spares = [];
+for (const [k, d] of Object.entries(DISH)) { const r = await fetchQs(d.topic || d.cat, 'choice', 1, X.RARITY[X.item(k).rar].diff); r.forEach((q) => { q.xi = k; q.category = d.cat; }); spares.push(...r); }
 // the special questions
 const sp = {};
-async function special(name, topic, type, n = 1, extra = {}) { const r = await fetchQs(topic, type, n, 'medium', extra); if (r.length < n) short.push(`${name}: ${r.length}/${n}`); return r; }
+async function special(name, topic, type, n = 1, extra = {}) { const r = []; for (const t of [topic, 'General knowledge', 'Sport', 'Music', 'Entertainment', 'History']) { if (r.length >= n) break; r.push(...await fetchQs(t, type, n - r.length, 'medium', extra)); } if (r.length < n) short.push(`${name}: ${r.length}/${n}`); return r; }
 const games = { potato: await special('Hot Potato', 'General knowledge', 'potato'), koth: await special('King of the Hill', 'General knowledge', 'koth'), blockbusters: await special('Blockbusters', 'General knowledge', 'blockbusters'), chase: await special('The Chase', 'General knowledge', 'chase', 2),
   race: await special('The Race', 'General knowledge', 'race'), unique: await special('Only One', 'Christmas', 'unique'), smash: await special('Answer Smash', 'Christmas', 'smash', 5), cut: await special('Power cut', 'General knowledge', 'choice', 4, { difficulty: 'medium' }),
   wipeStuffing: await special('Wipeout', 'History', 'wipeout'), wipeSprouts: await special('Wipeout', 'Food and drink', 'wipeout') };
@@ -118,6 +142,7 @@ for (let n = 1; n <= TOTAL; n++) {
   else if (sp_?.startsWith('wipeout')) { q = (sp_.endsWith('stuffing') ? games.wipeStuffing : games.wipeSprouts)[0]; if (q) q.xi = sp_.split(':')[1]; }
   else if (sp_ === 'ketchup') { const kd = ketchups[ki++]; q = { ...LQ.newQuestion('club', settings), id: uid('q'), text: kd.text, answers: kd.answers.slice(), pct: kd.pct, why: kd.why, handMade: true, category: 'The 1% question', difficulty: 'hard', media: { kind: 'none' }, partial: false, xi: 'ketchup', time: 60 }; }
   else { q = nextItem(lastDish, lastType, wantByDish); lastDish = q?.xi || lastDish; lastType = q ? (q.kind || q.type) : lastType; }
+  if (!q && sp_ && sp_ !== 'ketchup') { q = nextItem(lastDish, lastType, wantByDish) || spares.shift() || null; if (q) short.push(`#${n} ${sp_} filled with an item question`); }
   if (!q) { short.push('no question for #' + n); continue; }
   q.id = q.id || uid('q'); seq.push([n, q]);
 }
@@ -153,6 +178,7 @@ console.log(`\n${quiz.rounds.length} rounds, ${quiz.questions.length} items (${r
 console.log('elf after', XC.ELF_AT.map((x) => x + ':' + (at[x] ? (at[x].kind || at[x].type) : 'MISSING')).join(' '), '| plates after', XC.TABLE_AT.join(','));
 console.log('power cut:', Object.entries(at).filter(([, q]) => q.xcut).map(([i]) => i).join(','), '| chases at', Object.entries(at).filter(([, q]) => q.type === 'chase').map(([i]) => i).join(','));
 const out = path.join(here, FAKE ? 'xmas2-fake.json' : 'xmas2-last.json'); fs.writeFileSync(out, JSON.stringify(LQ.quizForSave(quiz), null, 1));
+console.log(`warm-up duplicates skipped: ${dupes}`);
 if (short.length) console.log('SHORT:', short.join('; '));
 if (bad.length) console.log('NOT PLAYABLE:', bad.join('\n  '));
 if (has('--save') && !FAKE) { const r = await api('save', { quiz: LQ.quizForSave(quiz) }); console.log('SAVED', r.quiz?.id || JSON.stringify(r).slice(0, 200)); } else console.log('(nothing saved)');
