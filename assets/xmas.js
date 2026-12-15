@@ -268,7 +268,7 @@ function xmInterlude() {
   if (!G.quiz.questions[G.qIndex]?.xcut || ci?.last === G.qIndex) { // (not between two of the dark questions)
     if (XC.ELF_AT.includes(qn) && !x.elfDone[qn]) { x.elfDone[qn] = true; x.queue.push({ kind: 'elf' }); }
     if (XC.TABLE_AT.includes(qn) && !x.tableDone[qn]) { x.tableDone[qn] = true; x.queue.push({ kind: 'table' }); }
-    else if (XC.BOARD_EVERY && qn % XC.BOARD_EVERY === 0 && !(x.boardDone = x.boardDone || {})[qn] && !XC.TABLE_AT.includes(qn)) { x.boardDone[qn] = true; x.queue.push({ kind: 'board' }); } // a points scoreboard every 10 questions (the plates screens at 20, 40, 60 and 80 show points too)
+    else if (XC.BOARD_EVERY && qn > 0 && qn % XC.BOARD_EVERY === 0 && !(x.boardDone = x.boardDone || {})[qn] && !XC.TABLE_AT.includes(qn)) { x.boardDone[qn] = true; x.queue.push({ kind: 'board' }); } // a points scoreboard every 10 questions (the plates screens at 20, 40, 60 and 80 show points too)
   }
   if (ci && x.cutOn && !x.lightsDone && G.qIndex === ci.last) return xmOpen({ kind: 'lights' }); // the lights flicker back on
   if (x.cutOn) return false; // nothing else butts in on the dark
