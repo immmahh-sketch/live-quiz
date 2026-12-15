@@ -289,7 +289,7 @@ function xmOpen(e) {
     sound('whoosh');
   } else if (e.kind === 'elf') {
     x.elfN = (x.elfN || 0) + 1; // Auntie Maureen's head start is for the first visit only
-    x.screen = { id, kind: 'elf', step: 'spot', t0: now, until: now + XC.ELF_SPOT_MS, spotter: null, by: null, res: null, first: x.elfN === 1 };
+    x.screen = { id, kind: 'elf', step: 'spot', t0: now, until: now + XC.ELF_SPOT_MS, spotter: null, by: null, res: null, first: x.elfN === 1 }; sound('elfspot'); setTimeout(() => { if (x.screen?.id === id) sound('elfrun'); }, 900);
     xmArm(() => { if (x.screen?.id === id && x.screen.step === 'spot') xmElfSpotEnd(); }, XC.ELF_SPOT_MS);
     for (const pid of xmRealBots()) if (chance(0.3)) setTimeout(() => { if (x.screen?.id === id && x.screen.step === 'spot') xmElfTap(pid); }, rnd(2500, XC.ELF_SPOT_MS - 1500));
     sound('whoosh');
@@ -330,7 +330,7 @@ function xmPinchDo(by, victim, k) {
   clearTimeout(xmTimer);
   sc.res = xmSteal(by, victim, k); sc.step = 'done';
   if (sc.res.ok) { sc.hit = { victim, k, by: G.xm.chars[by] === 'dog' ? null : by }; }
-  sound(sc.res.ok ? 'caught' : 'whoosh'); persist(); render(); broadcastState(); xmPush();
+  sound(sc.kind === 'elf' ? (sc.res.ok ? 'elfwin' : 'elfsad') : sc.res.ok ? 'caught' : 'whoosh'); persist(); render(); broadcastState(); xmPush();
 }
 /** The taker dithered: pick for them. */
 function xmPickAuto() {
@@ -387,7 +387,7 @@ function xmMonopoly() {
 function xmElfTap(pid) {
   const sc = G.xm.screen; if (!sc || sc.kind !== 'elf' || sc.step !== 'spot' || sc.spotter || !G.players[pid]) return;
   clearTimeout(xmTimer);
-  sc.spotter = pid; sc.by = pid; sc.until = Date.now() + XC.PINCH_MS; sound('ding');
+  sc.spotter = pid; sc.by = pid; sc.until = Date.now() + XC.PINCH_MS; sound('elftap');
   if (!xmPinchOptions(pid, sc).length) { sc.step = 'done'; sc.res = { ok: false, line: `${pname(pid)} spotted the elf first, but there is nothing on any dish they can take.` }; persist(); render(); broadcastState(); xmPush(); return; }
   sc.step = 'pick'; const id = sc.id; xmArm(() => { if (G.xm.screen?.id === id && G.xm.screen.step === 'pick') xmPickAuto(); }, XC.PINCH_MS);
   if (xmRealBots().includes(pid)) setTimeout(() => { if (G.xm.screen?.id === id && G.xm.screen.step === 'pick') xmPickAuto(); }, rnd(2000, 5000));
@@ -395,7 +395,7 @@ function xmElfTap(pid) {
 }
 function xmElfSpotEnd() {
   const sc = G.xm.screen; if (!sc || sc.kind !== 'elf' || sc.step !== 'spot' || sc.spotter) return;
-  clearTimeout(xmTimer); sc.res = { ok: false, line: 'Nobody spotted the elf, so he slipped away with nothing this time.' }; sc.step = 'done'; persist(); render(); broadcastState(); xmPush();
+  clearTimeout(xmTimer); sc.res = { ok: false, line: 'Nobody spotted the elf, so he slipped away with nothing this time.' }; sc.step = 'done'; sound('elfsad'); persist(); render(); broadcastState(); xmPush();
 }
 /** The host presses Next on one of these screens. */
 function xmScreenNext() {
@@ -671,7 +671,7 @@ function xmDecorate() {
 function xmElfWave() {
   document.getElementById('xmelf')?.remove();
   const el = document.createElement('div'); el.id = 'xmelf'; el.className = 'xmelf ' + partyPick(['run', 'peek', 'peek-r']); el.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml(el.className.includes('run') ? 'run' : 'peek') : '🧝';
-  document.body.appendChild(el); setTimeout(() => el.remove(), 7000);
+  document.body.appendChild(el); sound(el.className.includes('run') ? 'elfrun' : 'elfpeek'); setTimeout(() => el.remove(), 7000);
 }
 function xmBellShow() {
   const el = document.createElement('div'); el.className = 'xmbell'; el.innerHTML = '<div class="xmbell-i">🔔</div><div class="xmbell-t">DING DONG!</div><div class="xmbell-s">Auntie Maureen is at the door with a bonus: DOUBLE POINTS on this question!</div>';

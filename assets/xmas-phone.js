@@ -38,6 +38,15 @@ function xmPhoneAfter(s) {
 }
 // ---------------------------------------------------------------- the lobby: pick your character, in the order players joined
 const fmtMs = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+/** The elf's sound effects (assets/xmas-sfx.js) on this phone: its own audio context, woken by any tap on the page. */
+function xpSfx(name) {
+  try {
+    const ctx = P.actx || (P.actx = new (window.AudioContext || window.webkitAudioContext)()); if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (!P.xsfx) { P.xsfx = ctx.createGain(); P.xsfx.gain.value = 0.9; P.xsfx.connect(ctx.destination); }
+    if (typeof XMSFX !== 'undefined') XMSFX.render(ctx, P.xsfx, name);
+  } catch {}
+}
+addEventListener('pointerdown', () => { try { const c = P.actx || (P.actx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume().catch(() => {}); } catch {} }, { passive: true });
 const xpOrd = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 function xpPickOff() { document.getElementById('xppick')?.remove(); document.getElementById('xppicked')?.remove(); clearInterval(XP.pickT); XP.pickT = null; XP.pickKey = ''; }
 /** The lobby: tap the family character you want. First come, first served: when somebody has a character, it is gone. The host starts a countdown; at nought anyone who has not chosen is given one. */
@@ -141,7 +150,7 @@ function xpEvents(s) {
   if (XP.flashN === undefined) XP.flashN = x.flash?.n ?? 0;
   else if (x.flash && x.flash.n !== XP.flashN) { XP.flashN = x.flash.n; if ((s.now || Date.now()) - x.flash.at < 9000) partyFlash({ icon: x.flash.icon, text: `${x.flash.name}: ${x.flash.text}` }); }
   if (XP.waveN === undefined) XP.waveN = x.wave ?? 0;
-  else if (x.wave !== XP.waveN) { XP.waveN = x.wave; const e = document.createElement('div'); e.className = 'xpmini-elf'; e.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml('peek') : '🧝'; e.style.right = (8 + Math.random() * 60) + 'vw'; document.body.appendChild(e); setTimeout(() => e.remove(), 4000); }
+  else if (x.wave !== XP.waveN) { XP.waveN = x.wave; const e = document.createElement('div'); e.className = 'xpmini-elf'; e.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml('peek') : '🧝'; e.style.right = (8 + Math.random() * 60) + 'vw'; document.body.appendChild(e); xpSfx('peek'); setTimeout(() => e.remove(), 4000); }
   const bk = x.bell ? s.q?.id || 'q' : '';
   if (bk && bk !== XP.bellFor) { XP.bellFor = bk; partyFlash({ icon: '🔔', text: 'Ding dong! Auntie Maureen is at the door: DOUBLE POINTS on this question!' }); }
   if (!bk) XP.bellFor = '';
@@ -212,6 +221,10 @@ function xpScreen(s) {
   let body = '', spot = false;
   const secs = () => `<div class="xpsmall">⏱ <b id="xpCount">${Math.ceil((sc.ms || 0) / 1000)}</b>s</div>`;
   XP.countEnd = Date.now() + (sc.ms || 0);
+  if (sc.kind === 'elf') {
+    if (sc.step === 'spot' && XP.sfxSpot !== sc.id) { XP.sfxSpot = sc.id; xpSfx('spot'); }
+    if (sc.step === 'done' && XP.sfxDone !== sc.id) { XP.sfxDone = sc.id; if (sc.spotter === P.pid) xpSfx(sc.ok ? 'win' : 'sad'); }
+  }
   const mineRow = () => { const have = XPM.ITEMS.filter((i) => xpHave(s).has(i.k)); return `<div class="xpsmall xpmine">You already have: ${have.length ? have.map((i) => XPM.ico(i)).join(' ') : 'nothing yet'}<br>An item marked 💥 is one you already have: taking it smashes their copy instead.</div>`; };
   const optBtns = () => { const groups = {}; for (const o of sc.opts || []) (groups[o.pid] = groups[o.pid] || []).push(o); return Object.entries(groups).map(([pid, os]) => `<div class="xpli" style="margin:4px 0"><span class="nm">${esc(xpNm(s, pid))}</span>${os.map((o) => `<button class="xpitem ${o.have ? 'have' : ''}" data-p="${pid}|${o.k}">${XPM.ico(XPM.item(o.k))}${o.have ? '<small>💥</small>' : ''}</button>`).join('')}</div>`).join(''); };
   if (sc.kind === 'pinch' || (sc.kind === 'elf' && sc.step !== 'spot')) {
@@ -261,8 +274,8 @@ function xpElf(s, sc) {
     const cur = P.state?.xm?.screen; if (!cur || cur.id !== sc.id || cur.step !== 'spot') return;
     const b = document.createElement('button'); b.id = 'xpelf'; b.className = 'xpelf'; b.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml('wave') : '🧝';
     b.style.left = (8 + Math.random() * 70) + 'vw'; b.style.top = (22 + Math.random() * 58) + 'vh';
-    b.onclick = () => { send('xm', { pid: P.pid, op: 'elf' }); b.remove(); if (navigator.vibrate) try { navigator.vibrate(80); } catch {} };
-    document.body.appendChild(b);
+    b.onclick = () => { send('xm', { pid: P.pid, op: 'elf' }); xpSfx('tap'); b.remove(); if (navigator.vibrate) try { navigator.vibrate(80); } catch {} };
+    document.body.appendChild(b); xpSfx('pop');
   }, wait);
 }
 /** The first time: who you are in the family. */

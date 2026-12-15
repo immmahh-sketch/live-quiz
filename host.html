@@ -35,9 +35,10 @@
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
 <script src="assets/traitors.js"></script>
+<script src="assets/xmas-sfx.js?v=20261216g"></script>
 <script src="assets/xmas-theme.js?v=20261215a"></script>
 <script src="assets/xmas-elf.js?v=20261215b"></script>
-<script src="assets/xmas.js?v=20261216f"></script>
+<script src="assets/xmas.js?v=20261216g"></script>
 <script src="assets/xmas-cut.js?v=20261216b"></script>
 <script src="assets/team.js"></script>
 <script src="assets/taskmaster.js"></script>
@@ -1066,9 +1067,10 @@ LQ.soundStream = () => {
   } catch { return null; }
 };
 function sound(kind) {
-  if (!musicOn() && kind !== 'spot' && kind !== 'spotwin') return; // a spot prize alarm is heard even with the music off
+  if (!musicOn() && kind !== 'spot' && kind !== 'spotwin' && !kind.startsWith('elf')) return; // a spot prize alarm and the elf's sound effects are heard even with the music off
   try {
     sfx = sfx || new (window.AudioContext || window.webkitAudioContext)(); const ac = sfx, t = ac.currentTime, out = sfxBus(ac);
+    if (kind.startsWith('elf')) { if (sfx.state === 'suspended') sfx.resume().catch(() => {}); if (typeof XMSFX !== 'undefined') XMSFX.render(ac, out, kind.slice(3)); return; } // the elf: assets/xmas-sfx.js
     if (kind === 'spot' || kind === 'spotwin') {
       // spot: an alarm made of bright bell tings, two notes alternating, about four seconds. spotwin: a rising run of tings and a long bell.
       const ting = (f, at, len, vol) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.76;
