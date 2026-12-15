@@ -2,7 +2,8 @@
  * He is an "elf on the shelf": red felt jacket, white collar and cuffs, black belt, a floppy red hat with a bobble, rosy cheeks, big eyes. He is drawn in SVG so he can move
  * (legs running, arms waving) and change his face: xmElfHtml('run' | 'wave' | 'peek' | 'cheeky' | 'sad' | 'shock'). Each pose has its own expression.
  * XMELF.poses can still hold drawn pictures (assets/xmas-elf/<pose><n>.png) which then take over from the SVG. */
-const XMELF = { poses: {}, ver: '1' };
+// The elf as pictures (made with Gemini, 15 Dec 2026): each pose is one or two frames that take turns; the SVG below is the fallback for a pose with none.
+const XMELF = { ver: '1', poses: { run: ['assets/xmas-elf/run1.png', 'assets/xmas-elf/run2.png'], wave: ['assets/xmas-elf/wave1.png', 'assets/xmas-elf/wave2.png'], peek: ['assets/xmas-elf/peek.png'], cheeky: ['assets/xmas-elf/cheeky.png'], sad: ['assets/xmas-elf/sad.png'], shock: ['assets/xmas-elf/shock.png'] } };
 (function () {
   const RED = '#d6282f', RED2 = '#a51b22', WH = '#fffaf0', SKIN = '#ffd9b8', SKIN2 = '#f1b88e', BLK = '#2b2425', GOLD = '#f2c14e', CHEEK = '#ff8f8f';
   // arms and legs are drawn pointing straight down from their joint; the angle swings them. brows: up | flat | sad | cheeky. mouth: smile | grin | open | frown | smirk | oh.

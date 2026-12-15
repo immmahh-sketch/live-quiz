@@ -222,7 +222,7 @@ function xmCollect(q, k, byPlayer) {
       if (arm[pid] === 'insure' && !rights.includes(pid) && G.players[pid] && !xmHas(pid, k) && !x.spilled[pid]) take(pid, `Insurance paid out: the ${item.name} is yours even though you missed it!`);
       if (arm[pid] === 'wake' && byPlayer[pid]?.points > 0) { byPlayer[pid].points *= 2; partyNote(byPlayer[pid], '👴 Wake Up! Double points'); }
     }
-    for (const [pid, r] of Object.entries(byPlayer)) if (G.players[pid] && r.answered && !r.correct && x.chars[pid] === 'cousin') { r.points += XC.COUSIN_WRONG; partyNote(r, `🧠 Well, actually… +${XC.COUSIN_WRONG}`); }
+    for (const [pid, r] of Object.entries(byPlayer)) if (G.players[pid] && r.answered && !r.correct && x.chars[pid] === 'cousin' && !xmHas(pid, k)) { r.points += XC.COUSIN_WRONG; partyNote(r, `🧠 Well, actually… +${XC.COUSIN_WRONG}`); }
     x.spilled = {};
     for (const pid of Object.keys(x.shield)) { x.shield[pid]--; if (x.shield[pid] <= 0) delete x.shield[pid]; }
     x.done++;

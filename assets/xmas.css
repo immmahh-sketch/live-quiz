@@ -266,3 +266,21 @@ body.xmtrees-on .xmtheme.phone .xmtrees { display: block; } .xmtheme.phone .xmtr
 .xpelf .xmelfpic.svg { font-size: 3.6rem; width: 1em; height: 1.3em; }
 .xpmini-elf .xmelfpic.svg { font-size: 3.2rem; }
 .xmelfrun, .xmelfwave { animation: none; }
+
+/* the elf as Gemini pictures (frames in assets/xmas-elf/): a picture pose is 1em wide and a little taller; each pose gets its own movement */
+.xmelfpic:not(.svg) { width: .9em; height: 1.2em; vertical-align: bottom; transform-origin: 50% 100%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+.xmelfpic.pose-run img { animation-duration: .36s !important; }
+.xmelfpic.pose-run { animation: elfHop .36s ease-in-out infinite alternate; }
+@keyframes elfHop { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-8%) rotate(3deg); } }
+.xmelfpic.pose-wave { animation: elfBob 1.1s ease-in-out infinite alternate; }
+.xmelfpic.pose-cheeky { animation: elfSway 1.2s ease-in-out infinite alternate; }
+.xmelfpic.pose-sad { animation: elfDroop 2s ease-in-out infinite alternate; }
+.xmelfpic.pose-shock { animation: elfJump .5s ease-out infinite alternate; }
+.xmelfpic.pose-peek { animation: elfPeekPic 1.3s ease-in-out infinite alternate; }
+@keyframes elfDroop { from { transform: rotate(-2deg) scaleY(1); } to { transform: rotate(2deg) scaleY(.97); } }
+@keyframes elfPeekPic { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-3%); } }
+.xmelf.peek .xmelfpic, .xmelf.peek-r .xmelfpic { width: 1.1em; height: .8em; } .xmelf.peek .xmelfpic img, .xmelf.peek-r .xmelfpic img { object-position: 50% 100%; }
+.xmelf.peek, .xmelf.peek-r { bottom: 0; animation: xmPeek3 5.2s ease-in-out forwards; }
+@keyframes xmPeek3 { 0% { transform: translateY(105%); } 18%, 80% { transform: translateY(0); } 100% { transform: translateY(105%); } }
+.xmelf.peek .xmelfpic, .xmelf.peek-r .xmelfpic { width: 1.1em; height: 1.45em; }
+.xmelfrun .xmelfpic:not(.svg), .xmelfwave .xmelfpic:not(.svg) { font-size: clamp(7rem, 22vw, 17rem); }
