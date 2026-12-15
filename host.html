@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
-<link rel="stylesheet" href="assets/xmas.css">
+<link rel="stylesheet" href="assets/xmas.css?v=20261215a">
 </head>
 <body class="host">
 <div class="stage" id="stage"><div class="stage-main"><span class="spinner"></span></div></div>
@@ -35,7 +35,10 @@
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
 <script src="assets/traitors.js"></script>
-<script src="assets/xmas.js"></script>
+<script src="assets/xmas-theme.js?v=20261215a"></script>
+<script src="assets/xmas-elf.js?v=20261215a"></script>
+<script src="assets/xmas.js?v=20261215a"></script>
+<script src="assets/xmas-cut.js?v=20261215a"></script>
 <script src="assets/team.js"></script>
 <script src="assets/taskmaster.js"></script>
 <script>
@@ -1957,7 +1960,10 @@ function kothStepDone() {
   if (g.step === 'ready') return kothCount(); // self-play: nobody pressed Ready, so it goes by itself
   if (g.step === 'count') { if (g.n > 1) { g.n--; stepTo(g, 'count', 1000); sound('beep'); persist(); renderKoth(); broadcastState(); return; } sound('go'); return kothH2h(g.pair); }
   if (g.step === 'h2h') { stepTo(g, 'noBuzz', 3500); sound('wrong'); persist(); renderKoth(); broadcastState(); return; }
-  if (g.step === 'noBuzz') return kothOutOfRounds() || kothCount(); // same two again, straight into the 3-2-1
+  if (g.step === 'noBuzz') { // Christmas Day: nobody answered, so both come off the hill and fastest fingers picks two new challengers (it does not count as a win)
+    if (typeof xmOn === 'function' && xmOn()) { g.king = null; g.carry = []; g.pair = []; return kothOutOfRounds() || kothFff(); }
+    return kothOutOfRounds() || kothCount(); // same two again, straight into the 3-2-1
+  }
   if (g.step === 'answer') { stepTo(g, 'claxon', 2500); sound('claxon'); persist(); renderKoth(); broadcastState(); return; }
   if (g.step === 'claxon') {
     stepTo(g, 'judge', 0); persist(); renderKoth(); broadcastState();
@@ -1978,12 +1984,29 @@ function kothOutOfRounds() {
 }
 function kothJudge(ok) {
   const g = G.q.koth; if (!g || g.step !== 'judge') return;
-  const buzzer = g.h2h.buzz, other = g.pair.find((x) => x !== buzzer), q = question();
+  const buzzer = g.h2h.buzz, other = g.pair.find((x) => x !== buzzer), q = question(), xm = typeof xmOn === 'function' && xmOn();
   if (ok) {
     g.pts[buzzer] = (g.pts[buzzer] || 0) + 1; g.king = buzzer; g.result = { pid: buzzer, ok: true, out: other };
+    if (xm) { // Christmas Day: the winner takes an item off the loser's plate (or smashes a copy of one they already have); three head-to-heads decide the round
+      g.decided = (g.decided || 0) + 1; sound('ding');
+      if (xmKothPick(buzzer, other)) { g.step = 'xmpick'; g.until = 0; persist(); render(); broadcastState(); return; }
+      return kothAfterPick();
+    }
     if (g.pts[buzzer] >= (q.target || 3)) { g.winner = buzzer; stepTo(g, 'won', 7000); sound('fanfare'); confetti(); persist(); renderKoth(); broadcastState(); return; }
     sound('ding');
-  } else { g.king = other; g.result = { pid: buzzer, ok: false, out: buzzer }; sound('trombone'); }
+  } else { g.king = other; g.result = { pid: buzzer, ok: false, out: buzzer }; sound('trombone'); if (xm) { g.decided = (g.decided || 0) + 1; return kothAfterPick(); } }
+  stepTo(g, 'result', 3000); persist(); renderKoth(); broadcastState();
+}
+/** Christmas Day: after a head-to-head (and any item taken): three head-to-heads won by anyone end the round; the most hill points wins it, a tie goes to whoever is on the hill. */
+function kothAfterPick() {
+  const g = G.q.koth; if (!g) return;
+  const need = +question().h2hWins || 3;
+  if ((g.decided || 0) >= need) {
+    const best = Math.max(0, ...Object.values(g.pts)), top = Object.keys(g.pts).filter((p) => g.pts[p] === best && best > 0);
+    const w = top.length ? (top.includes(g.king) ? g.king : top[0]) : null;
+    if (w) { g.winner = w; stepTo(g, 'won', 7000); sound('fanfare'); confetti(); } else { stepTo(g, 'timeup', 7000); sound('trombone'); }
+    persist(); renderKoth(); broadcastState(); return;
+  }
   stepTo(g, 'result', 3000); persist(); renderKoth(); broadcastState();
 }
 function botKothFff() {
@@ -2735,6 +2758,7 @@ function applyBrand() {
   const b = LQ.setBrand(G?.quiz?.settings?.brand);
   const t = b.own ? b.name : "Let's Quiz! — Host";
   if (document.title !== t) document.title = t;
+  if (typeof XMTheme !== 'undefined') XMTheme.on(b.id === 'xmas'); // the Christmas look (snow, lights, trees)
   const ic = document.querySelector('link[rel="icon"]'); if (ic) ic.href = b.own ? `assets/brand/${b.id}-64.png` : 'assets/brand/icon-64.png';
 }
 const BHB = () => LQ.brand().id === 'bhb';
@@ -3117,12 +3141,12 @@ function renderLobby() {
     <div class="stage-main"><div class="lobby">
       <div class="center"><div class="qr" id="qr"></div><p class="joinurl mt">${BHB() ? 'Scan with your phone camera, or open <b>BHB Training</b> on your phone' : `Scan, or go to <b>${esc(shortPlayUrl())}</b>`}</p></div>
       <div class="center"><div style="opacity:.8;font-weight:800;font-size:1.3rem">and enter the code</div><div class="code">${G.code}</div>
-        <div class="players" id="players"></div>
+        ${typeof xmLobbyBar === 'function' ? xmLobbyBar() : ''}<div class="players" id="players"></div>
         </div>
     </div></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="builder">${TV ? '🏠 Home' : PREVIEW ? 'Close preview' : 'Back to builder'}</button><button class="btn btn-ghost ${musicOn() ? 'on' : ''}" data-act="music" title="Background music while the clock runs (M)">${musicOn() ? '🎵 Music: on' : '🔇 Music: off'}</button><button class="btn btn-ghost ${G.auto ? 'on' : ''}" data-act="auto" title="Self-play: the screen moves on by itself and players can press Start and Next on their phones, so nobody has to sit at this screen">${G.auto ? '🎮 Runs itself: on' : '🎮 Runs itself: off'}</button>${TV ? '' : `<button class="btn btn-ghost ${G.solo ? 'on' : ''}" data-act="solo" title="Test by yourself: adds three bots and opens a player panel here so you can answer on this screen">${G.solo ? '🧪 Testing solo: on' : '🧪 Test by myself'}</button>`}<button class="btn btn-ghost" data-act="bots" ${(G.bots?.length || 0) >= MAX_BOTS ? 'disabled' : ''} title="Test mode: add simulated players who answer on their own (three, then five at a time, up to ${MAX_BOTS})">${(G.bots?.length || 0) >= MAX_BOTS ? `🤖 ${G.bots.length} bots (the most)` : G.bots?.length ? `🤖 ${G.bots.length} bots · add 5` : '🤖 Add test bots'}</button>${(G.bots?.length || 0) < MAX_BOTS ? `<button class="btn btn-ghost" data-act="bots20" title="Fill up to ${MAX_BOTS} bots to see a big game">🤖×${MAX_BOTS}</button>` : ''}${window.QuizCam?.on ? '<button class="btn btn-ghost" data-act="camlinks" title="Which camera on the call belongs to which player (matched by name; fix any here)">🎥 Cameras${camAskCount()}</button>' : ''}${!DEMO && !PREVIEW ? `<button class="btn btn-ghost ${G.bonuses?.length ? 'on' : ''}" data-act="bonus" title="Give a player bonus points before the first question, like the warm-up's top scorer">🎁 Bonus points${G.bonuses?.length ? ' · ' + G.bonuses.length : ''}</button>` : ''}<button class="btn btn-primary btn-lg" data-act="primary" id="startBtn">Start ▶</button>`)}`;
   new QRCode($('#qr'), { text: url, width: 380, height: 380, correctLevel: QRCode.CorrectLevel.M });
-  renderLobbyPlayers(); bind();
+  renderLobbyPlayers(); if (typeof xmLobbyPaint === 'function') xmLobbyPaint(); bind();
 }
 // ------------------------------------------------------------------ bonus points
 /** Before the first question: points for a player, like the warm-up's top scorer. The warm-up scoreboard is read so

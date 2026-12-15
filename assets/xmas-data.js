@@ -6,12 +6,12 @@
   const ITEMS = [
     // rar: 1 common (every right answer collects), 2 uncommon (the quickest 60% of right answers), 3 rare (the quickest 35%), 4 the ketchup
     { k: 'turkey', name: 'Turkey', icon: '🦃', cat: 'Christmas', rar: 1, n: 13 },
-    { k: 'potatoes', name: 'Roast potatoes', icon: '🥔', cat: 'TV & Film', rar: 1, n: 11 },
-    { k: 'pigs', name: 'Pigs in blankets', icon: '🌭', cat: 'Music', rar: 1, n: 11 },
+    { k: 'potatoes', name: 'Roast potatoes', icon: '🥔', cat: 'Christmas films', rar: 1, n: 11 },
+    { k: 'pigs', name: 'Pigs in blankets', icon: '🌭', cat: 'Christmas music', rar: 1, n: 11 },
     { k: 'stuffing', name: 'Stuffing', icon: '🍞', cat: 'History', rar: 2, n: 8 },
     { k: 'parsnips', name: 'Carrots & parsnips', icon: '🥕', cat: 'Geography', rar: 2, n: 8 },
     { k: 'sprouts', name: 'Brussels sprouts', icon: '🥦', cat: 'Food & Drink', rar: 2, n: 8 },
-    { k: 'gravy', name: 'Gravy', icon: '🥣', cat: 'Celebrities', rar: 3, n: 6 },
+    { k: 'gravy', name: 'Gravy', icon: '🥣', cat: 'Christmas TV', rar: 3, n: 6 },
     { k: 'cranberry', name: 'Cranberry sauce', icon: '🍒', cat: 'Sport', rar: 3, n: 5 },
     { k: 'yorkie', name: 'Yorkshire pudding', icon: '🥧', cat: 'Science', rar: 3, n: 5 },
     { k: 'ketchup', name: 'Tomato ketchup', icon: '🍅', cat: 'The 1% question', rar: 4, n: 3, ketchup: true },
@@ -78,11 +78,12 @@
   };
   ITEMS.forEach((i) => { i.svg = SVGS[i.k] || ''; });
   const ico = (i) => (i && i.svg ? `<span class="xmico">${i.svg}</span>` : (i ? i.icon : ''));
-  const RARITY = { 1: { label: 'Common', stars: '⭐', share: 1, diff: 'easy' }, 2: { label: 'Uncommon', stars: '⭐⭐', share: 0.6, diff: 'medium' }, 3: { label: 'Rare', stars: '⭐⭐⭐', share: 0.35, diff: 'hard' }, 4: { label: 'The 1% question', stars: '🍅', share: 1, diff: 'hard' } };
+  // quota: how many of the fastest right answers (who lack the item) collect it. Common 4, uncommon 2, rare 1; the ketchup goes to everyone who gets its question right.
+  const RARITY = { 1: { label: 'Common', stars: '⭐', quota: 4, diff: 'easy', how: 'the fastest 4 right answers collect it' }, 2: { label: 'Uncommon', stars: '⭐⭐', quota: 2, diff: 'medium', how: 'the fastest 2 right answers collect it' }, 3: { label: 'Rare', stars: '⭐⭐⭐', quota: 1, diff: 'hard', how: 'only the fastest right answer collects it' }, 4: { label: 'The 1% question', stars: '🍅', quota: 999, diff: 'hard', how: 'everyone who gets it right collects it' } };
 
   // The family. quirk: always on. power: used once, between questions. need: what the phone must ask for ('item' = a missing common item, 'target' = a player, 'steal' = a player and an item, none = just press it).
   const CHARS = [
-    { k: 'nan', icon: '👵', name: 'Nan', quirk: 'Not on my watch: the first time anyone tries to steal from you or swap with you, it fails.', power: 'Handbag Surprise', how: 'Pull any one missing common item (turkey, potatoes or pigs in blankets) out of your handbag.', need: 'item' },
+    { k: 'nan', icon: '👵', name: 'Nan', quirk: 'Not on my watch: the first time anyone tries to steal from you or swap with you, it fails.', power: 'Handbag Surprise', how: 'Pull any one missing uncommon item (stuffing, carrots & parsnips or Brussels sprouts) out of your handbag.', need: 'item' },
     { k: 'grandad', icon: '👴', name: 'Grandad', quirk: 'Wakes up for the good stuff: +300 points every time you collect a rare item.', power: 'Wake Up!', how: 'On the next item question your points double, and if you get it right you collect the item even if you were not quick enough.', need: '' },
     { k: 'teen', icon: '🧒', name: 'The Teenager', quirk: 'Headphones in: the elf cannot touch your dish.', power: 'Hide in Your Room', how: 'Nobody can steal from you or swap with you for the next six item questions.', need: '' },
     { k: 'dog', icon: '🐕', name: 'The Dog', quirk: 'Under the table: when you steal, nobody is told who did it.', power: 'Snatch the Sausage', how: 'Steal any one item from anybody, right now.', need: 'steal' },
@@ -112,11 +113,14 @@
     { text: 'If you write out every whole number from 1 to 100, how many times does the digit 1 appear?', answers: ['21', 'twenty-one', 'twenty one'], why: 'Ten times as the last digit (1, 11, … 91), ten times as the first digit of 10 to 19, and once in 100: 21.', pct: 12 },
   ];
 
-  const CFG = { PINCH_EVERY: 5, DARK_QS: 4, PICK_MS: 20000, PINCH_MS: 30000, ELF_SPOT_MS: 14000, ELF_CHOOSE_MS: 25000, MAUREEN_HEAD_START_MS: 3000, MISSING: -2000, FULL: 5000, HIDE_Q: 6, WAKE_RARE: 300, COUSIN_WRONG: 100 };
-  const share = (rar) => (RARITY[rar] || RARITY[1]).share;
+  // ELF_AT / TABLE_AT: the question numbers (counting only questions, not slides) after which the elf appears / the plates scoreboard shows.
+  // The power cut is set by the quiz itself: its questions carry xcut (the four in the dark) and the three before them flicker.
+  const CFG = { PINCH_EVERY: 5, DARK_QS: 4, FLICKER_QS: 3, PICK_CD_MS: 180000, PINCH_MS: 30000, ELF_SPOT_MS: 14000, ELF_CHOOSE_MS: 25000, MAUREEN_HEAD_START_MS: 3000, MISSING: -2000, FULL: 5000, HIDE_Q: 6, WAKE_RARE: 300, COUSIN_WRONG: 100,
+    ELF_AT: [12, 23, 45, 52, 69, 74, 82], TABLE_AT: [20, 40, 60, 80], WRONG_RUN: 3, CUT_TIME: 60, CUT_MULT: 2 };
+  const quota = (rar) => (RARITY[rar] || RARITY[1]).quota;
 
   window.LQ = window.LQ || {};
-  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, share, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
+  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, quota, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
   /** The clock for a share of the night gone (0 to 1): 07:00 to midnight, and the scene it falls in. */
   LQ.XMAS.clock = (p) => {
     p = Math.max(0, Math.min(1, p || 0));

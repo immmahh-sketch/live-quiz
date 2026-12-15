@@ -18,7 +18,7 @@ const LQHostCtl = (() => {
       .hc-grid .hc-btn { font-size: .85rem; padding: 10px 6px; opacity: .85; }
       .hc-btn { font: 800 .95rem system-ui, sans-serif; padding: 12px 8px; border-radius: 11px; border: 1px solid rgba(244,233,208,.25); background: rgba(244,233,208,.1); color: #f4e9d0; cursor: pointer; }
       .hc-btn.on { background: #8a1c26; border-color: #e8c46a; }
-      .hc-btn.end { color: #ff9a9a; }
+      .hc-btn.end { color: #ff9a9a; } .hc-btn.warn { background: #7a4a00; border-color: #ffd60a; }
       .hc-btn:disabled { opacity: .4; cursor: default; }
       .hc-msg { margin-top: 8px; font-size: .85rem; color: #ffd60a; min-height: 1.1em; }`;
     document.head.appendChild(s);
@@ -47,8 +47,12 @@ const LQHostCtl = (() => {
     const nextBtn = over ? `<div class="hc-msg" style="font-size:1rem">The quiz is over. The final scores are on the big screen.</div>`
       : lobby ? `<button class="hc-next" type="button" data-c="next" ${b.players ? '' : 'disabled'}>▶ Start the quiz<small>${b.players ? b.players + ' player' + (b.players === 1 ? '' : 's') + ' in the lobby' : 'Waiting for the first player to join'}</small></button>`
       : `<button class="hc-next" type="button" data-c="next">Next ▶${b.primary && !/^next/i.test(b.primary) ? `<small>${esc(b.primary)}</small>` : ''}</button>`;
+    // Christmas Day (and any quiz that has its own buttons): extra buttons from the host screen, shown above the usual ones
+    const xmb = Array.isArray(b.xm) ? b.xm : [], xbtn = (x) => `<button class="hc-btn ${x.on ? 'on' : ''} ${x.cls || ''}" type="button" data-c="${esc(x.id)}" ${x.dis ? 'disabled' : ''}>${esc(x.t)}</button>`;
+    const xmHtml = xmb.length ? `<div class="hc-main">${xmb.filter((x) => x.big).map(xbtn).join('')}</div><div class="hc-grid">${xmb.filter((x) => !x.big).map(xbtn).join('')}</div>` : '';
     const html = `<div class="hc">
       ${nextBtn}
+      ${xmHtml}
       ${big ? `<div class="hc-main">${big}</div>` : ''}
       ${rest ? `<div class="hc-grid">${rest}</div>` : ''}<div class="hc-msg"></div></div>`;
     const say = (t) => { shown = t; const m = box.querySelector('.hc-msg'); if (m) m.textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { shown = ''; const m2 = box.querySelector('.hc-msg'); if (m2) m2.textContent = ''; }, 6000); };

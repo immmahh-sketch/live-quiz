@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>The Christmas Day Quiz: how to play</title>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/brand/icon-64.png">
+<link rel="stylesheet" href="assets/xmas.css?v=20261215a">
+<style>
+  :root { --g: #0f3d2e; --g2: #1b5a43; --r: #c62f2f; --gold: #f2c14e; --cream: #fff6e5; --ink: #2b1a14; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: #fbf3e4; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 18px 60px; }
+  header { background: radial-gradient(900px 400px at 50% -20%, #2a7d5a, var(--g) 70%); color: var(--cream); text-align: center; padding: 34px 18px 30px; position: relative; overflow: hidden; }
+  header .lights { position: absolute; left: 0; right: 0; top: 0; height: 18px; background: repeating-linear-gradient(90deg, #ff3b3b 0 22px, #ffd23f 22px 44px, #3bd16f 44px 66px, #3b9dff 66px 88px); opacity: .85; mask: radial-gradient(circle at 11px 9px, #000 6px, transparent 7px) 0 0 / 22px 18px repeat-x; -webkit-mask: radial-gradient(circle at 11px 9px, #000 6px, transparent 7px) 0 0 / 22px 18px repeat-x; }
+  header h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2.1rem, 7vw, 3.6rem); margin: 18px 0 6px; color: var(--gold); text-shadow: 0 3px 0 rgba(0,0,0,.3); line-height: 1.05; }
+  header p { margin: 4px auto; max-width: 36em; font-weight: 700; font-size: 1.08rem; }
+  .when { display: inline-block; margin-top: 12px; background: var(--r); border: 2px solid var(--gold); border-radius: 14px; padding: 8px 16px; font-weight: 900; }
+  .elfhead { font-size: 5.4rem; height: 7.4rem; display: flex; justify-content: center; }
+  h2 { font-family: Georgia, serif; font-size: 1.7rem; color: var(--g); margin: 36px 0 8px; border-bottom: 3px solid var(--gold); padding-bottom: 4px; }
+  h3 { margin: 20px 0 4px; color: var(--r); font-size: 1.12rem; }
+  p { margin: 0 0 12px; } ul { margin: 6px 0 14px; padding-left: 22px; } li { margin: 4px 0; }
+  .card { background: #fff; border: 2px solid #eadcc2; border-radius: 16px; padding: 14px 16px; margin: 12px 0; box-shadow: 0 4px 14px rgba(60,20,10,.08); }
+  .call { background: var(--g); color: var(--cream); border-radius: 16px; padding: 14px 16px; margin: 14px 0; font-weight: 700; } .call b { color: var(--gold); }
+  .steps { counter-reset: s; list-style: none; padding: 0; } .steps li { counter-increment: s; position: relative; padding: 10px 12px 10px 52px; background: #fff; border: 2px solid #eadcc2; border-radius: 14px; margin: 8px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 12px; top: 8px; width: 30px; height: 30px; border-radius: 50%; background: var(--r); color: #fff; font-weight: 900; display: grid; place-items: center; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; border: 2px solid #eadcc2; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: middle; } th { background: var(--g); color: var(--cream); font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; }
+  tr + tr td { border-top: 1px solid #f0e4cc; } td.ic { width: 54px; font-size: 1.9rem; text-align: center; } td .xmico { font-size: 2.1rem; }
+  .stars { white-space: nowrap; font-weight: 800; }
+  .items { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; margin: 12px 0; } .item { display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid #eadcc2; border-radius: 14px; padding: 8px 12px; } .item .ic { flex: 0 0 50px; font-size: 2.3rem; text-align: center; line-height: 1; } .item .ic .xmico { width: 1.2em; height: 1.2em; } .item .cat { display: inline-block; margin-left: 4px; font-size: .8rem; background: #f3e6cc; border-radius: 999px; padding: 1px 9px; font-weight: 800; color: #6b5547; }
+  .chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 12px 0; }
+  .char { background: #fff; border: 2px solid #eadcc2; border-radius: 16px; padding: 12px 14px; } .char .t { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.1rem; color: var(--g); } .char .t span { font-size: 2.2rem; }
+  .char p { margin: 6px 0 0; font-size: .92rem; } .char p b { color: var(--r); }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .tip { background: #fdf1c9; border-left: 6px solid var(--gold); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-weight: 700; }
+  footer { text-align: center; padding: 28px 18px; color: #6b5547; font-size: .9rem; }
+  @media print { header { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .card, .char, table, .steps li, .call { break-inside: avoid; } body { background: #fff; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="lights"></div>
+  <div class="elfhead" id="elfhead"></div>
+  <h1>The Christmas Day Quiz</h1>
+  <p>One long Christmas Day, from stockings at 7am to midnight. Get the questions right to build your Christmas dinner, and keep an eye on your plate: someone will be after it.</p>
+  <div class="when">Saturday 19 December · log in from 7pm · quiz starts 7:30pm · online</div>
+</header>
+<div class="wrap">
+
+<h2>How to join</h2>
+<ol class="steps">
+  <li>On your phone, go to <b>letsquiz.uk/play</b>.</li>
+  <li>Type the <b>game code</b> shown on the big screen and put in your name.</li>
+  <li>Join the <b>video call</b> so everyone can see you, and <b>keep the quiz page open on your phone</b> for the whole night. That is where you answer.</li>
+  <li>Tap a <b>family character</b> as soon as you are in. It is first come, first served (see below).</li>
+</ol>
+<div class="tip">Charge your phone, turn the screen timeout off if you can, and keep the sound up on the video call.</div>
+
+<h2>The big idea: build your Christmas dinner</h2>
+<p>Every question belongs to a category, and every category is one item for your Christmas dinner plate. Get the question right and the item goes on <b>your plate</b>. The item up for grabs is shown in a small box at the top of your phone and on the big screen, with a smaller <b>"Coming next"</b> reminder of what the following question is worth, so you can get ready.</p>
+<p>Speed matters. Common items go to the <b>fastest 4</b> right answers who do not have it yet, uncommon items to the <b>fastest 2</b>, and rare items only to the <b>fastest 1</b>. You also get your normal points for every right answer, quicker is better.</p>
+<div id="items" class="items"></div>
+<h3>🍅 The tomato ketchup</h3>
+<p>The ketchup is won on the special <b>ketchup questions</b>, which are very hard. <b>Everyone who gets one right wins the ketchup</b>, not just the quickest. And it is safe: the ketchup can never be stolen, swapped or blown up.</p>
+
+<h2>Choose your family character</h2>
+<p>Before the quiz starts you tap the family member you want to be. <b>First to tap gets it</b>, and once it is taken it is gone. Everyone can read what each character does before choosing. There is a countdown on the big screen: when it runs out, anyone who has not chosen is given a character at random. Each character has a <b>quirk</b> that always works, and one <b>power</b> you can use once, between questions. Tap the 🍽 button on your phone to see your character and use your power.</p>
+<div class="chars" id="chars"></div>
+
+<h2>Things that can happen to your plate</h2>
+<div class="card"><h3>🤚 The Pinch</h3><p>Every few questions, the quickest right answer gets to <b>pinch</b>: they pick any item from another player's plate and it comes to them. If they already have that item, they <b>smash the other copy</b> instead, so it comes off the other player's plate and nobody gains. Pinchers have 30 seconds to choose.</p></div>
+<div class="card"><h3>🧝 The Elf</h3><p>The elf pops up on a screen now and then. When you see him on your phone, <b>be the first to tap him</b>: you get to take an item from someone's plate, just like a pinch. If nobody spots him, he runs off with nothing.</p></div>
+<div class="card"><h3>🧔 Uncle Keith, 🎲 the board-game row and 🔔 the doorbell</h3><p><b>Uncle Keith</b> takes an item from the fullest plate and slips it to someone with an emptier one. <b>The board-game row</b> swaps the scores of the top two players. When the <b>doorbell</b> rings, the next question is worth <b>double points</b>.</p></div>
+<div class="card"><h3>😱 Three wrong in a row</h3><p>Get <b>three questions wrong in a row</b> and one random item falls off your plate (not the ketchup). A right answer starts the count again.</p></div>
+
+<h2>The party games</h2>
+<p>Between the questions there are group games. They all feed your plate:</p>
+<div class="games">
+  <div class="card"><h3>💣 Hot Potato</h3><p>Pass the bomb on by answering right. If the bomb goes off while you are holding it, a random item is <b>blown up</b> on your plate, as well as the usual points penalty.</p></div>
+  <div class="card"><h3>🏁 The Race</h3><p>Race through the questions. The winner gets to <b>pick an item from anyone's plate</b>.</p></div>
+  <div class="card"><h3>🌀 Wipeout</h3><p>Pick the right answers and dodge the wrong ones. Anyone who is <b>not wiped out</b> by the end wins the menu item for that round.</p></div>
+  <div class="card"><h3>👑 King of the Hill</h3><p>The two fastest right answers on a fastest-fingers question get on the hill. In the head-to-head, first to buzz and answer correctly <b>takes an item off their opponent</b> (or smashes a copy if they already have it) and kicks them off the hill. If nobody answers, both come off and two new challengers are picked. <b>Three head-to-heads won by anyone</b> ends the round.</p></div>
+  <div class="card"><h3>🧱 Blockbusters</h3><p>Two teams. The winning team <b>names one item</b>, and every player on the losing team loses that item from their plate.</p></div>
+  <div class="card"><h3>😈 The Chaser</h3><p>The leader is the Chaser. If the Chaser loses, a random item comes off <b>their</b> plate. If the Chaser wins, they choose a player and a random item comes off <b>that</b> player's plate.</p></div>
+</div>
+
+<h2>Scores and the plates</h2>
+<ul>
+  <li>Every right answer scores points, with a bonus for speed, as in any quiz. Some rounds are worth <b>double</b>.</li>
+  <li>A scoreboard of <b>who has what on their plate</b> comes up a few times during the night.</li>
+  <li>At the end of the night, <b>every item missing from your plate costs you 2,000 points</b> (Mum only loses 1,500). A <b>full plate</b> with all ten items, ketchup included, pays <b>5,000 points</b> instead.</li>
+  <li>The final podium is points after all that, so an empty plate can cost you the win, and a full one can win it.</li>
+</ul>
+<div class="tip">Tips: keep an eye on the item up for grabs. Save your power for when it hurts most. Remember the ketchup can never be taken, so win it early. And keep answering: three wrong in a row will cost you.</div>
+
+</div>
+<footer>See you on Saturday. Happy Christmas! 🎄</footer>
+<script src="assets/xmas-data.js"></script>
+<script src="assets/xmas-elf.js?v=20261215a"></script>
+<script>
+  const X = LQ.XMAS, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.getElementById('elfhead').innerHTML = xmElfHtml('wave');
+  document.getElementById('items').innerHTML = X.ITEMS.map((i) => { const R = X.RARITY[i.rar]; return `<div class="item"><div class="ic">${X.ico(i)}</div><div class="tx"><b>${esc(i.name)}</b> <span class="cat">${i.ketchup ? 'ketchup questions' : esc(i.cat)}</span><br><span class="stars">${R.stars} ${esc(R.label)}</span> · ${esc(R.how)}</div></div>`; }).join('');
+  document.getElementById('chars').innerHTML = X.CHARS.map((c) => `<div class="char"><div class="t"><span>${c.icon}</span>${esc(c.name)}</div><p><b>Quirk:</b> ${esc(c.quirk)}</p><p><b>Power (once):</b> ${esc(c.power)}. ${esc(c.how)}</p></div>`).join('');
+</script>
+</body>
+</html>

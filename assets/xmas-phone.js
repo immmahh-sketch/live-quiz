@@ -24,24 +24,28 @@ function xpPlateHtml(s, pid = P.pid, fresh = [], lost = []) {
   const ring = xpDishes.map((i, n) => { const a = (-90 + n * 360 / xpDishes.length) * Math.PI / 180; return slot(i, (50 + 37 * Math.cos(a)).toFixed(1), (50 + 37 * Math.sin(a)).toFixed(1)); }).join('');
   const k = XPM.item('ketchup');
   return `<div class="xpplate"><div class="xprim"></div>${slot(XPM.item('turkey'), 50, 50, true)}${ring}</div>
-    <div class="xpketchup"><span class="k ${have.has('ketchup') ? 'got' : ''} ${fresh.includes('ketchup') ? 'new' : ''}">${XPM.ico(k)}</span><span>${have.has('ketchup') ? 'Ketchup: yours!' : 'Ketchup: only for a full dish, and only a 1% question wins it'}</span></div>`;
+    <div class="xpketchup"><span class="k ${have.has('ketchup') ? 'got' : ''} ${fresh.includes('ketchup') ? 'new' : ''}">${XPM.ico(k)}</span><span>${have.has('ketchup') ? 'Ketchup: yours!' : 'Ketchup: win it on a ketchup question. It can never be stolen'}</span></div>`;
 }
 const xpMiniHtml = (s, skipMe) => `<div class="xpmini">${(s.xm.players || []).filter((p) => !(skipMe && p.pid === P.pid)).sort((a, b) => xpCount(s, b.pid) - xpCount(s, a.pid)).map((p) => `<div class="r"><span>${esc(p.emoji || '🙂')}</span><span class="n">${esc(p.name)}${p.pid === P.pid ? ' (you)' : ''}</span><span class="is">${XPM.ITEMS.map((i) => `<i class="${xpHave(s, p.pid).has(i.k) ? 'on' : ''}">${XPM.ico(i)}</i>`).join('')}</span><b>${xpCount(s, p.pid)}</b></div>`).join('')}</div>`;
 
 // ---------------------------------------------------------------- every state
 function xmPhoneAfter(s) {
   const x = s.xm;
-  if (!x || P.view || P.teamRole === 'act') { document.body.classList.remove('xpchip-on'); for (const id of ['xpbtn', 'xpchip', 'xpsheet', 'xpfull', 'xpgain', 'xpelf', 'xppick', 'xppicked']) document.getElementById(id)?.remove(); XP.prev = null; return; }
-  xpPick(s); xpWatchPlate(s); xpButton(s); xpChip(s); xpScreen(s); xpEvents(s); xpDark(s);
+  if (!x || P.view || P.teamRole === 'act') { document.body.classList.remove('xpchip-on'); for (const id of ['xpbtn', 'xpchip', 'xpsheet', 'xpfull', 'xpgain', 'xpelf', 'xppick', 'xppicked']) document.getElementById(id)?.remove(); XP.prev = null; xpCutOff(); return; }
+  if (typeof XMTheme !== 'undefined') { if (LQ.brand().id !== 'xmas') LQ.setBrand('xmas'); XMTheme.on(true, { phone: true, trees: ['lobby', 'final'].includes(s.phase) }); } // the Christmas look
+  xpPick(s); xpWatchPlate(s); xpButton(s); xpChip(s); xpScreen(s); xpEvents(s); xpCut(s);
   const sh = document.getElementById('xpsheet'); if (sh && sh.dataset.key !== xpSheetKey(s)) xpSheet(true);
 }
 // ---------------------------------------------------------------- the lobby: pick your character, in the order players joined
-const xpOrd = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+const fmtMs = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 function xpPickOff() { document.getElementById('xppick')?.remove(); document.getElementById('xppicked')?.remove(); clearInterval(XP.pickT); XP.pickT = null; XP.pickKey = ''; }
+/** The lobby: tap the family character you want. First come, first served: when somebody has a character, it is gone. The host starts a countdown; at nought anyone who has not chosen is given one. */
 function xpPick(s) {
   const x = s.xm, pk = x.pick, me = x.chars?.[P.pid];
   if (s.phase !== 'lobby' || !pk) return xpPickOff();
   const waiting = (x.players || []).map((p) => p.pid).filter((p) => !x.chars?.[p]);
+  XP.pickEnd = Date.now() + (pk.ms || 0); XP.pickRun = !!pk.running;
+  const clock = () => (pk.running ? `⏱ <b id="xpPickT">${fmtMs(XP.pickEnd - Date.now())}</b> left to choose` : 'The host will start a countdown soon');
   if (me) { // chosen (or dealt): a small reminder while the others finish
     document.getElementById('xppick')?.remove(); clearInterval(XP.pickT); XP.pickT = null; XP.pickKey = '';
     const c = XPM.char(me); if (!c) return;
@@ -51,23 +55,20 @@ function xpPick(s) {
     return;
   }
   document.getElementById('xppicked')?.remove();
-  const myTurn = pk.turn === P.pid, ahead = waiting.indexOf(P.pid);
-  XP.pickEnd = Date.now() + pk.ms;
-  const key = [pk.turn, myTurn, pk.avail.join(), JSON.stringify(x.chars), XP.pickSel].join('|');
+  const key = [pk.avail.join(), JSON.stringify(pk.taken || {}), XP.pickSel, pk.running].join('|');
   let el = document.getElementById('xppick');
   if (el && XP.pickKey === key) return;
-  XP.pickKey = key; if (!pk.avail.includes(XP.pickSel) || !myTurn) XP.pickSel = null;
-  const taker = (k) => { const pid = Object.keys(x.chars || {}).find((p) => x.chars[p] === k); return pid ? xpNm(s, pid) : ''; };
-  const cards = XPM.CHARS.map((c) => { const on = pk.avail.includes(c.k), sel = XP.pickSel === c.k;
-    return `<button class="xppc ${on ? '' : 'taken'} ${on && myTurn ? 'can' : ''} ${sel ? 'sel' : ''}" data-c="${c.k}"><span class="ic">${c.icon}</span><span class="tx"><b>${esc(c.name)}</b><small>${esc(c.quirk)}</small><small><i>Power:</i> ${esc(c.power)}. ${esc(c.how)}</small></span>${on ? '' : `<em>${esc(taker(c.k) || 'Taken')} has this one</em>`}</button>`; }).join('');
-  const head = myTurn ? `<div class="xppt mine">Your pick! <b id="xpPickT">${Math.ceil(pk.ms / 1000)}</b> s</div>` : `<div class="xppt">You pick ${xpOrd(ahead + 1)}. ${esc(xpNm(s, pk.turn))} is choosing now…</div>`;
-  const html = `<div class="xpin"><div class="xpbig">Who are you?</div><div class="xpsmall">Pick your family character for Christmas Day. Players choose in the order they joined, so the later you arrive, the less there is to choose from.</div>${head}<div class="xppl">${cards}</div>${myTurn ? `<button class="xpgo" data-ok ${XP.pickSel ? '' : 'disabled'}>${XP.pickSel ? "I'll be " + esc(XPM.char(XP.pickSel).name) : 'Tap a character'}</button>` : ''}</div>`;
+  XP.pickKey = key; if (!pk.avail.includes(XP.pickSel)) XP.pickSel = null;
+  const taker = (k) => { const pid = Object.keys(pk.taken || {}).find((p) => pk.taken[p] === k); return pid ? xpNm(s, pid) : ''; };
+  const cards = XPM.CHARS.map((c) => { const on = pk.avail.includes(c.k), sel = XP.pickSel === c.k, who = taker(c.k);
+    return `<button class="xppc ${on ? 'can' : 'taken'} ${sel ? 'sel' : ''}" data-c="${c.k}"><span class="ic">${c.icon}</span><span class="tx"><b>${esc(c.name)}</b><small>${esc(c.quirk)}</small><small><i>Power:</i> ${esc(c.power)}. ${esc(c.how)}</small></span>${on ? (who ? '<em>Back on offer!</em>' : '') : `<em>${esc(who || 'Taken')} has this one</em>`}</button>`; }).join('');
+  const html = `<div class="xpin"><div class="xpbig">Who are you?</div><div class="xpsmall">Pick your family character for Christmas Day. Read them all, then tap the one you want: <b>first come, first served</b>. Once somebody has a character, it is gone.</div><div class="xppt ${pk.running ? 'mine' : ''}" id="xpPickC">${clock()}</div><div class="xppl">${cards}</div><button class="xpgo" data-ok ${XP.pickSel ? '' : 'disabled'}>${XP.pickSel ? "I'll be " + esc(XPM.char(XP.pickSel).name) : 'Tap a character'}</button></div>`;
   const scroll = el?.querySelector('.xpin')?.scrollTop || 0;
   if (!el) { el = document.createElement('div'); el.id = 'xppick'; el.className = 'xpfull xppick'; document.body.appendChild(el); }
   el.innerHTML = html; const inn = el.querySelector('.xpin'); if (inn) inn.scrollTop = scroll;
   el.querySelectorAll('.xppc.can').forEach((b) => b.onclick = () => { XP.pickSel = b.dataset.c; XP.pickKey = ''; xpPick(P.state); });
-  el.querySelector('[data-ok]')?.addEventListener('click', (e) => { if (!XP.pickSel) return; e.target.disabled = true; xpMark(); send('xm', { pid: P.pid, op: 'pick', k: XP.pickSel }); });
-  clearInterval(XP.pickT); XP.pickT = setInterval(() => { const t = document.getElementById('xpPickT'); if (t) t.textContent = Math.max(0, Math.ceil((XP.pickEnd - Date.now()) / 1000)); }, 500);
+  el.querySelector('[data-ok]')?.addEventListener('click', (e) => { if (!XP.pickSel) return; e.target.disabled = true; xpMark(); send('xm', { pid: P.pid, op: 'pick', k: XP.pickSel }); setTimeout(() => { XP.pickKey = ''; if (P.state && !P.state.xm?.chars?.[P.pid]) { XP.pickSel = null; xpPick(P.state); } }, 1500); });
+  clearInterval(XP.pickT); XP.pickT = setInterval(() => { const t = document.getElementById('xpPickT'); if (t) t.textContent = fmtMs(XP.pickEnd - Date.now()); }, 500);
 }
 /** My dish changed: items won pop on (a full-screen moment), items lost shake off. */
 function xpWatchPlate(s) {
@@ -103,42 +104,43 @@ function xpButton(s) {
   b.innerHTML = `🍽 <b>${xpCount(s)}/${XPM.ITEMS.length}</b><small>${can && me ? 'Power ready!' : 'Your dish'}</small>`;
 }
 function xpChip(s) {
-  const x = s.xm, k = x.cur, show = k && ['typecard', 'countdown', 'question'].includes(s.phase) && !x.screen;
+  const x = s.xm, k = x.cur, show = k && ['typecard', 'countdown', 'question'].includes(s.phase) && !x.screen && !x.cutOn;
+  const nk = x.next && !x.screen && !x.cutOn && ['countdown', 'question', 'reveal', 'scoreboard'].includes(s.phase) ? XPM.item(x.next) : null;
   let el = document.getElementById('xpchip');
-  document.body.classList.toggle('xpchip-on', !!show);
-  if (!show) { el?.remove(); return; }
-  const it = XPM.item(k), R = XPM.RARITY[it.rar], left = x.left?.[k] ?? 0, have = xpHave(s).has(k);
-  let html;
-  if (it.ketchup) { const full = XPM.dishes().every((i) => xpHave(s).has(i.k)), n = XPM.dishes().filter((i) => xpHave(s).has(i.k)).length; html = `${XPM.ico(XPM.item('ketchup'))} <b>THE KETCHUP QUESTION</b><small>${have ? 'You already have it!' : full ? "You've a full dish: get this right and the ketchup is yours!" : `You need all nine items first (you have ${n}). Answer for points anyway.`}</small>`; }
-  else html = `${XPM.ico(it)} <b>Win the ${esc(it.name)}</b><small>${esc(it.cat)} · ${R.stars} ${R.label}${it.rar > 1 ? ' · only the quickest right answers collect' : ''} · ${left} chance${left === 1 ? '' : 's'} left${have ? ' · you already have it' : ''}</small>`;
+  document.body.classList.toggle('xpchip-on', !!(show || nk));
+  if (!show && !nk) { el?.remove(); return; }
+  let html = '', ket = false;
+  if (show) {
+    const it = XPM.item(k), R = XPM.RARITY[it.rar], left = x.left?.[k] ?? 0, have = xpHave(s).has(k); ket = !!it.ketchup;
+    if (it.ketchup) html = `${XPM.ico(it)} <b>THE KETCHUP QUESTION</b><small>${have ? 'You already have it!' : 'Everyone who gets this right wins the ketchup. It can never be stolen.'}</small>`;
+    else html = `${XPM.ico(it)} <b>Win the ${esc(it.name)}</b><small>${esc(it.cat)} · ${R.stars} ${R.label} · ${esc(R.how)} · ${left} chance${left === 1 ? '' : 's'} left${have ? ' · you already have it' : ''}</small>`;
+  }
+  if (nk) html += `<small class="xpnext">Coming next: ${XPM.ico(nk)} ${esc(nk.name)} ${XPM.RARITY[nk.rar].stars}${xpHave(s).has(nk.k) ? ' · you have it' : ''}</small>`;
   if (!el) { el = document.createElement('div'); el.id = 'xpchip'; document.body.appendChild(el); }
-  el.className = 'xpchip' + (it.ketchup ? ' ketchup' : ''); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+  el.className = 'xpchip' + (ket ? ' ketchup' : '') + (show ? '' : ' only-next'); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
 }
 /** The doorbell, the family's powers being played, the elf waving. */
-/** The power cut on a phone: the screen goes black, the question is hidden, and a torch beam lights the answers only. */
-const XP_ANS = '.ans-grid, #textForm, #olist, #slist, #mchoices, #pinboard';
-function xpDarkOff() { document.getElementById('xptorch')?.remove(); document.body.classList.remove('xp-blackout'); clearInterval(XP.torchT); XP.torchT = null; }
-function xpDark(s) {
-  const on = !!(s.xm.dark && s.phase === 'question' && s.q && !P.view && !P.answered?.[s.q.id]);
-  if (!on) return xpDarkOff();
-  const place = () => {
-    const el = document.getElementById('app')?.querySelector(XP_ANS); // no answers on screen (already answered, or a waiting screen): lights back on
-    if (!el) return xpDarkOff();
-    let t = document.getElementById('xptorch'); if (!t) { t = document.createElement('div'); t.id = 'xptorch'; document.body.appendChild(t); }
-    document.body.classList.add('xp-blackout');
-    const r = el.getBoundingClientRect();
-    t.style.setProperty('--tx', (r.left + r.width / 2) + 'px'); t.style.setProperty('--ty', (r.top + r.height / 2) + 'px');
-    t.style.setProperty('--rx', Math.max(r.width * 0.7, 150) + 'px'); t.style.setProperty('--ry', Math.max(r.height * 0.7, 110) + 'px');
-  };
-  place();
-  if (!XP.torchT) XP.torchT = setInterval(place, 400);
+/** The power cut on a phone. Phones off (a host panel button): black, with a small flashing "keep your phones on" in the corner. In each dark question: the question is hidden and the four answer buttons are plain dark grey boxes, so you have to read the answers off the big screen. */
+function xpCutOff() { document.getElementById('xpblack')?.remove(); document.getElementById('xpcutbadge')?.remove(); document.body.classList.remove('xp-off', 'xp-cutq'); }
+function xpBlink() { const el = document.createElement('div'); el.className = 'xpblink'; document.body.appendChild(el); setTimeout(() => el.remove(), 1000); if (navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch {} }
+function xpCut(s) {
+  const x = s.xm;
+  if (XP.blinkN === undefined) XP.blinkN = x.blink?.n ?? 0;
+  else if (x.blink && x.blink.n !== XP.blinkN) { XP.blinkN = x.blink.n; xpBlink(); }
+  const off = !!x.phonesOff && !P.view, cutq = !!(x.cutq && s.phase === 'question' && !P.view);
+  let badge = document.getElementById('xpcutbadge');
+  if ((x.cutOn || off) && !P.view) { if (!badge) { badge = document.createElement('div'); badge.id = 'xpcutbadge'; badge.className = 'xpcutbadge'; badge.innerHTML = '<span>🔦</span><b>Power cut</b><small>keep your phones on!</small>'; document.body.appendChild(badge); } } else badge?.remove();
+  let bl = document.getElementById('xpblack');
+  if (off) { if (!bl) { bl = document.createElement('div'); bl.id = 'xpblack'; bl.className = 'xpblack'; document.body.appendChild(bl); } } else bl?.remove();
+  document.body.classList.toggle('xp-off', off);
+  document.body.classList.toggle('xp-cutq', cutq && !off);
 }
 function xpEvents(s) {
   const x = s.xm;
   if (XP.flashN === undefined) XP.flashN = x.flash?.n ?? 0;
   else if (x.flash && x.flash.n !== XP.flashN) { XP.flashN = x.flash.n; if ((s.now || Date.now()) - x.flash.at < 9000) partyFlash({ icon: x.flash.icon, text: `${x.flash.name}: ${x.flash.text}` }); }
   if (XP.waveN === undefined) XP.waveN = x.wave ?? 0;
-  else if (x.wave !== XP.waveN) { XP.waveN = x.wave; const e = document.createElement('div'); e.className = 'xpmini-elf'; e.textContent = '🧝'; e.style.right = (8 + Math.random() * 60) + 'vw'; document.body.appendChild(e); setTimeout(() => e.remove(), 4000); }
+  else if (x.wave !== XP.waveN) { XP.waveN = x.wave; const e = document.createElement('div'); e.className = 'xpmini-elf'; e.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml('peek') : '🧝'; e.style.right = (8 + Math.random() * 60) + 'vw'; document.body.appendChild(e); setTimeout(() => e.remove(), 4000); }
   const bk = x.bell ? s.q?.id || 'q' : '';
   if (bk && bk !== XP.bellFor) { XP.bellFor = bk; partyFlash({ icon: '🔔', text: 'Ding dong! Auntie Maureen is at the door: DOUBLE POINTS on this question!' }); }
   if (!bk) XP.bellFor = '';
@@ -152,7 +154,7 @@ function xpSheet(refresh) {
   const x = s.xm, have = xpHave(s), me = XPM.char(x.chars?.[P.pid]), el = old || document.createElement('div');
   el.id = 'xpsheet'; el.className = 'xpsheet'; el.dataset.key = xpSheetKey(s);
   const miss = XPM.ITEMS.filter((i) => !have.has(i.k));
-  const list = miss.length ? miss.map((i) => { const R = XPM.RARITY[i.rar], left = x.left?.[i.k] ?? 0; return `<div class="xpli"><span class="ic">${XPM.ico(i)}</span><span class="nm">${esc(i.name)}<br><small>${esc(i.cat)}</small></span><span class="st">${R.stars}<br>${i.ketchup ? 'needs all 9' : `${left} chance${left === 1 ? '' : 's'} left`}</span></div>`; }).join('') : '<div class="xpli">🎄 Nothing missing: a full dish!</div>';
+  const list = miss.length ? miss.map((i) => { const R = XPM.RARITY[i.rar], left = x.left?.[i.k] ?? 0; return `<div class="xpli"><span class="ic">${XPM.ico(i)}</span><span class="nm">${esc(i.name)}<br><small>${esc(i.cat)}</small></span><span class="st">${R.stars}<br>${i.ketchup ? 'ketchup questions' : `${left} chance${left === 1 ? '' : 's'} left`}</span></div>`; }).join('') : '<div class="xpli">🎄 Nothing missing: a full dish!</div>';
   const used = x.used?.[P.pid], pwHtml = me ? `<div class="xpchar"><div class="t"><span class="ic">${me.icon}</span><div><b>You are ${esc(me.name)}</b></div></div>
       <p><b>Quirk:</b> ${esc(me.quirk)}</p><p><b>Power:</b> ${esc(me.power)}. ${esc(me.how)}</p>${xpArmed(s)}
       ${used ? '<p class="xpsmall">✅ Power used.</p>' : `<div id="xpPw"></div>`}</div>` : '';
@@ -178,9 +180,9 @@ function xpPowerUi(el, s, me) {
   const why = can ? '' : '<p class="xpsmall">Powers are used between questions: wait for the answer or the scores.</p>';
   const draw = () => {
     let h = why;
-    if (me.need === 'item') { const miss = XPM.ITEMS.filter((i) => i.rar === 1 && !xpHave(s).has(i.k)); h += miss.length ? `<div class="xpitems">${miss.map((i) => `<button class="xpitem ${st.k === i.k ? 'sel' : ''}" data-k="${i.k}" ${can ? '' : 'disabled'}>${XPM.ico(i)}</button>`).join('')}</div>` : '<p class="xpsmall">You have every common item already.</p>'; }
+    if (me.need === 'item') { const miss = XPM.ITEMS.filter((i) => i.rar === 2 && !xpHave(s).has(i.k)); h += miss.length ? `<div class="xpitems">${miss.map((i) => `<button class="xpitem ${st.k === i.k ? 'sel' : ''}" data-k="${i.k}" ${can ? '' : 'disabled'}>${XPM.ico(i)}</button>`).join('')}</div>` : '<p class="xpsmall">You have every uncommon item already.</p>'; }
     if (me.need === 'target' || me.need === 'steal') h += `<div class="xpwho">${others.map((p) => `<button data-t="${p.pid}" class="${st.target === p.pid ? 'sel' : ''}" ${can ? '' : 'disabled'}>${esc(p.emoji || '🙂')} ${esc(p.name)}</button>`).join('')}</div>`;
-    if (me.need === 'steal' && st.target) { const ks = (s.xm.plates?.[st.target] || []).filter((k) => !xpHave(s).has(k)); h += ks.length ? `<div class="xpitems">${ks.map((k) => `<button class="xpitem ${st.k === k ? 'sel' : ''}" data-k="${k}" ${can ? '' : 'disabled'}>${XPM.ico(XPM.item(k))}</button>`).join('')}</div>` : '<p class="xpsmall">They have nothing you are missing.</p>'; }
+    if (me.need === 'steal' && st.target) { const ks = (s.xm.plates?.[st.target] || []).filter((k) => k !== 'ketchup'); h += ks.length ? `<div class="xpitems">${ks.map((k) => `<button class="xpitem ${st.k === k ? 'sel' : ''}" data-k="${k}" ${can ? '' : 'disabled'}>${XPM.ico(XPM.item(k))}${xpHave(s).has(k) ? '<small>💥</small>' : ''}</button>`).join('')}</div><p class="xpsmall">💥 = you already have it, so you smash their copy.</p>` : '<p class="xpsmall">They have nothing you can take.</p>'; }
     const ready = can && (me.need === '' || (me.need === 'item' && st.k) || (me.need === 'target' && st.target) || (me.need === 'steal' && st.target && st.k));
     h += `<button class="xpgo" data-go ${ready ? '' : 'disabled'}>Use ${esc(me.power)}</button>`;
     box.innerHTML = h;
@@ -195,6 +197,7 @@ function xpPowerUi(el, s, me) {
 function xpScreen(s) {
   const sc = s.xm.screen;
   let el = document.getElementById('xpfull');
+  if (sc && ['cut', 'lights'].includes(sc.kind)) { el?.remove(); XP.screenKey = ''; return; }
   if (!sc) { if (el) { el.remove(); } XP.screenKey = ''; XP.hidden = ''; clearInterval(XP.tick); document.getElementById('xpelf')?.remove(); if (!xpSeen() && s.phase !== 'lobby' && s.xm.chars?.[P.pid]) xpCharCard(s); return; }
   document.getElementById('xpgain')?.remove(); document.getElementById('xpsheet')?.remove(); document.getElementById('xpchar')?.remove();
   if (XP.hidden === sc.id) { el?.remove(); return; }
@@ -208,22 +211,27 @@ function xpScreen(s) {
   let body = '', spot = false;
   const secs = () => `<div class="xpsmall">⏱ <b id="xpCount">${Math.ceil((sc.ms || 0) / 1000)}</b>s</div>`;
   XP.countEnd = Date.now() + (sc.ms || 0);
-  if (sc.kind === 'pinch') {
-    if (sc.step === 'pick' && sc.by === P.pid) {
-      const groups = {}; for (const o of sc.opts || []) (groups[o.pid] = groups[o.pid] || []).push(o.k);
-      body = `<div class="xpbig">🤚 PINCH!</div><div class="xpmsg">You were the quickest finger! Nick an item from somebody's dish.</div>${secs()}` + Object.entries(groups).map(([pid, ks]) => `<div class="xpli" style="margin:4px 0"><span class="nm">${esc(xpNm(s, pid))}</span>${ks.map((k) => `<button class="xpitem" data-p="${pid}|${k}">${XPM.ico(XPM.item(k))}</button>`).join('')}</div>`).join('');
-    } else if (sc.step === 'pick') body = `<div class="xpbig">🤚 PINCH!</div><div class="xpmsg">${esc(xpNm(s, sc.by))} was the quickest finger and is choosing what to nick…</div>${secs()}${xpMiniHtml(s)}`;
-    else body = `<div class="xpbig">${sc.ok ? '🤚 GOTCHA!' : '🛡 FOILED!'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+  const mineRow = () => { const have = XPM.ITEMS.filter((i) => xpHave(s).has(i.k)); return `<div class="xpsmall xpmine">You already have: ${have.length ? have.map((i) => XPM.ico(i)).join(' ') : 'nothing yet'}<br>An item marked 💥 is one you already have: taking it smashes their copy instead.</div>`; };
+  const optBtns = () => { const groups = {}; for (const o of sc.opts || []) (groups[o.pid] = groups[o.pid] || []).push(o); return Object.entries(groups).map(([pid, os]) => `<div class="xpli" style="margin:4px 0"><span class="nm">${esc(xpNm(s, pid))}</span>${os.map((o) => `<button class="xpitem ${o.have ? 'have' : ''}" data-p="${pid}|${o.k}">${XPM.ico(XPM.item(o.k))}${o.have ? '<small>💥</small>' : ''}</button>`).join('')}</div>`).join(''); };
+  if (sc.kind === 'pinch' || (sc.kind === 'elf' && sc.step !== 'spot')) {
+    const big = sc.kind === 'elf' ? '🧝 YOU SPOTTED HIM!' : `🤚 ${esc(sc.title || 'PINCH!')}`;
+    if (sc.step === 'pick' && sc.by === P.pid) body = `<div class="xpbig">${big}</div><div class="xpmsg">${esc(sc.sub || (sc.kind === 'elf' ? 'Quick: take an item off somebody\'s plate!' : 'You were the quickest finger! Take an item off somebody\'s plate.'))}</div>${secs()}${mineRow()}${optBtns()}`;
+    else if (sc.step === 'pick') body = `<div class="xpbig">${sc.kind === 'elf' ? '🧝 SPOTTED!' : '🤚 ' + esc(sc.title || 'PINCH!')}</div><div class="xpmsg">${esc(xpNm(s, sc.by))} ${sc.kind === 'elf' ? 'spotted the elf first and' : 'won the right to take an item and'} is choosing…</div>${secs()}${xpMiniHtml(s)}`;
+    else body = `<div class="xpbig">${sc.kind === 'elf' ? '🧝 ' + (sc.ok ? 'THE ELF HAS STRUCK!' : 'NOTHING HAPPENED') : sc.ok ? '🤚 GOTCHA!' : '🛡 FOILED!'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
   } else if (sc.kind === 'elf') {
-    if (sc.step === 'spot') { spot = true; body = `<div class="xpbig">🧝 SPOT THE ELF!</div><div class="xpmsg">He's hiding somewhere on your screen. Tap him first and you choose two players: he swaps one item from each of their dishes!</div>${secs()}`; }
-    else if (sc.step === 'choose' && sc.spotter === P.pid) {
-      const a = XP.sel.a, b = XP.sel.b, ps = s.xm.players || [];
-      body = `<div class="xpbig">🧝 YOU SPOTTED HIM!</div><div class="xpmsg">Pick two players. The elf swaps one item from each dish, not the whole dish.</div>${secs()}<div class="xpwho">${ps.map((p) => `<button data-s="${p.pid}" class="${a === p.pid || b === p.pid ? 'sel' : ''}">${esc(p.emoji || '🙂')} ${esc(p.name)}${p.pid === P.pid ? ' (you)' : ''}</button>`).join('')}</div><button class="xpgo" data-swap ${a && b ? '' : 'disabled'}>Swap them!</button>`;
-    } else if (sc.step === 'choose') body = `<div class="xpbig">🧝 SPOTTED!</div><div class="xpmsg">${esc(xpNm(s, sc.spotter))} spotted the elf first and is choosing two players for the elf to swap an item between…</div>${secs()}`;
-    else body = `<div class="xpbig">🧝 ${sc.ok ? 'THE ELF HAS STRUCK!' : 'NOTHING HAPPENED'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+    spot = true; body = `<div class="xpbig">🧝 SPOT THE ELF!</div><div class="xpmsg">He's hiding somewhere on your screen. Tap him first and you take an item off somebody's plate!</div>${secs()}`;
+  } else if (sc.kind === 'target') {
+    if (sc.step === 'pick' && sc.by === P.pid) body = `<div class="xpbig">😈 THE CHASER WON!</div><div class="xpmsg">Choose a player. A random item comes off their plate.</div>${secs()}<div class="xpwho">${(sc.targets || []).map((p) => `<button data-tg="${p}">${esc(xpPl(s, p)?.emoji || '🙂')} ${esc(xpNm(s, p))}</button>`).join('')}</div>`;
+    else if (sc.step === 'pick') body = `<div class="xpbig">😈 THE CHASER WON!</div><div class="xpmsg">${esc(xpNm(s, sc.by))} is choosing whose plate to raid…</div>${secs()}`;
+    else body = `<div class="xpbig">😈 ${sc.ok ? 'OFF THE PLATE!' : 'FOILED!'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+  } else if (sc.kind === 'nominate') {
+    const iWin = (sc.win || []).includes(P.pid), iLose = (sc.lose || []).includes(P.pid);
+    if (sc.step === 'pick' && iWin) body = `<div class="xpbig">🏆 YOUR TEAM WON!</div><div class="xpmsg">Be first: tap an item and it comes off <b>every</b> player on the other team's plate. The number is how many of them have it.</div>${secs()}<div class="xpitems">${(sc.items || []).map((o) => `<button class="xpitem" data-n="${o.k}" ${o.n ? '' : 'style="opacity:.35"'}>${XPM.ico(XPM.item(o.k))}<small>${o.n}</small></button>`).join('')}</div>`;
+    else if (sc.step === 'pick') body = `<div class="xpbig">🏆 BLOCKBUSTERS</div><div class="xpmsg">${iLose ? 'The other team is choosing an item to take off <b>your whole team</b>…' : 'The winning team is choosing an item to take off the losing team…'}</div>${secs()}`;
+    else body = `<div class="xpbig">${sc.ok ? '💥 GONE!' : 'NOTHING TO TAKE'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
   } else if (sc.kind === 'uncle') body = `<div class="xpbig">🧔 UNCLE KEITH</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
   else if (sc.kind === 'monopoly') body = `<div class="xpbig">🎲 THE BOARD-GAME ROW</div><div class="xpmsg">${esc(sc.line)}</div>${close}`;
-  else if (sc.kind === 'table') body = `<div class="xpbig">🍽 THE DINNER TABLE</div>${xpPlateHtml(s, P.pid, fr, lo)}${xpMiniHtml(s)}${close}`;
+  else if (sc.kind === 'table') body = `<div class="xpbig">🍽 WHO HAS WHAT</div>${xpPlateHtml(s, P.pid, fr, lo)}${xpMiniHtml(s)}${close}`;
   else if (sc.kind === 'final') {
     const f = s.xm.final?.[P.pid];
     body = `<div class="xpbig">🎄 THE DINNER IS SERVED</div>${xpPlateHtml(s, P.pid, fr, lo)}<div class="xpmsg">${f ? (f.full ? `A FULL DISH! +${f.delta.toLocaleString('en-GB')} points` : `${f.missing} item${f.missing === 1 ? '' : 's'} missing: ${f.delta.toLocaleString('en-GB')} points`) : ''}</div>${xpMiniHtml(s)}${close}`;
@@ -231,8 +239,8 @@ function xpScreen(s) {
   el.className = 'xpfull'; el.innerHTML = `<div class="xpin">${body}</div>`;
   el.querySelector('[data-hide]')?.addEventListener('click', () => { XP.hidden = sc.id; el.remove(); });
   el.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { const [pid, k] = b.dataset.p.split('|'); send('xm', { pid: P.pid, op: 'pinch', target: pid, k }); b.disabled = true; });
-  el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const id = b.dataset.s; if (XP.sel.a === id) XP.sel.a = null; else if (XP.sel.b === id) XP.sel.b = null; else if (!XP.sel.a) XP.sel.a = id; else if (!XP.sel.b) XP.sel.b = id; else { XP.sel.a = XP.sel.b; XP.sel.b = id; } XP.screenKey = ''; xpScreen(P.state); });
-  el.querySelector('[data-swap]')?.addEventListener('click', () => { send('xm', { pid: P.pid, op: 'swap', a: XP.sel.a, b: XP.sel.b }); XP.sel = {}; });
+  el.querySelectorAll('[data-tg]').forEach((b) => b.onclick = () => { send('xm', { pid: P.pid, op: 'target', target: b.dataset.tg }); el.querySelectorAll('[data-tg]').forEach((x) => x.disabled = true); });
+  el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { send('xm', { pid: P.pid, op: 'nominate', k: b.dataset.n }); el.querySelectorAll('[data-n]').forEach((x) => x.disabled = true); });
   clearInterval(XP.tick); XP.tick = setInterval(() => { const c = document.getElementById('xpCount'); if (c) c.textContent = Math.max(0, Math.ceil((XP.countEnd - Date.now()) / 1000)); }, 500);
   if (spot) xpElf(s, sc);
   else document.getElementById('xpelf')?.remove();
@@ -244,7 +252,7 @@ function xpElf(s, sc) {
   document.getElementById('xpelf')?.remove();
   setTimeout(() => {
     const cur = P.state?.xm?.screen; if (!cur || cur.id !== sc.id || cur.step !== 'spot') return;
-    const b = document.createElement('button'); b.id = 'xpelf'; b.className = 'xpelf'; b.textContent = '🧝';
+    const b = document.createElement('button'); b.id = 'xpelf'; b.className = 'xpelf'; b.innerHTML = typeof xmElfHtml === 'function' ? xmElfHtml('wave') : '🧝';
     b.style.left = (8 + Math.random() * 70) + 'vw'; b.style.top = (22 + Math.random() * 58) + 'vh';
     b.onclick = () => { send('xm', { pid: P.pid, op: 'elf' }); b.remove(); if (navigator.vibrate) try { navigator.vibrate(80); } catch {} };
     document.body.appendChild(b);
