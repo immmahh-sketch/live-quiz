@@ -27,9 +27,10 @@ window.QuizCam = (() => {
   // ---------- who is talking: the numbers ----------
   const TICK = 100;            // ms between level readings
   const MIN_DB = -50;          // never speech below this (dBFS)
-  const OVER_FLOOR = 12;       // dB above a person's own background noise
+  const OVER_FLOOR = 16;       // dB above a person's own background noise (was 12: picked up rustling and movement, not just speech)
   const FLOOR_FRAMES = 80;     // background = quietest reading of the last 8 s
-  const START = [2, 3];        // speech starts after 2 of the last 3 readings (about 0.2 s; was 3 of 4)
+  const START = [4, 6];        // speech starts after 4 of the last 6 readings (about 0.4-0.6 s of it; was 2 of 3 — long enough that a
+                                // short rustle or bump doesn't count, short enough that a real word still does
   const HANG = 700;            // still talking through pauses this long (was 1.2 s: the next speaker waited)
   const HOST_TAKE = 400;       // the host takes the tile after this much talking
   const HOST_HOLD = 600;       // and keeps it until quiet this long (was 1.5 s: a player answering the host waited)
