@@ -597,7 +597,9 @@ body.player:has(.app.turn-wait) { background: #ffe6c2; }
 .badge-closest { background: #ffd54a; color: var(--stage); border-radius: 999px; padding: 4px 14px; font-weight: 900; }
 
 /* ---------- player app ---------- */
-.app { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); gap: 12px; }
+/* --bars-2 (play.js syncTopBars) is the real bottom edge of whichever fixed banner (the call bar, the Christmas item
+   chip) sits lower right now, or 0 when neither is showing — so this always clears them exactly. */
+.app { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: calc(14px + max(var(--bars-2, 0px), env(safe-area-inset-top))) 16px calc(24px + env(safe-area-inset-bottom)); gap: 12px; }
 .app-top { display: flex; align-items: center; justify-content: space-between; font-weight: 900; color: var(--ink-2); }
 .app-top .score { background: var(--brand); color: #fff; border-radius: 999px; padding: 4px 12px; }
 .ptimer { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
@@ -1405,7 +1407,6 @@ body.oncall.ptr-idle, body.oncall.ptr-idle * { cursor: none !important; }
 .callbar button { flex: none; border: 0; border-radius: 99px; padding: 4px 10px; font: inherit; font-weight: 800; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
 .callbar button.on { background: #26c281; }
 .callbar button.go { background: #ffd60a; color: #1b1544; }
-body.hascallbar .app { padding-top: calc(48px + env(safe-area-inset-top)); }
 /* push to talk (play.html): held, never tapped, so no selection, magnifier or long-press menu */
 .callbar .ptt { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 6px 12px; background: rgba(255,255,255,.2); }
 .callbar .ptt.talking { background: #e21b3c; transform: scale(1.06); }
@@ -1861,9 +1862,9 @@ body.host .cnclue { font-size: clamp(1.1rem, 2.4vw, 2rem); }
 .trp-chatline b { display: block; font-size: .72rem; opacity: .7; }
 
 /* Team mode: the Team button, the team sheet, and a teammate's answer on the waiting screen */
-.teambtn { position: fixed; z-index: 44; top: calc(54px + env(safe-area-inset-top)); right: 8px; border: 0; border-radius: 99px; padding: 6px 12px; font: 800 .8rem 'Nunito', system-ui, sans-serif; background: #5b3df5; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }
-/* the "be seen and heard" call banner (z-index 60) would otherwise sit on top of this */
-body.hascallbar .teambtn { top: calc(102px + env(safe-area-inset-top)); }
+/* --bars-2 (play.js syncTopBars): the real bottom edge of whichever banner (call bar, Christmas item chip - which is
+   nearly full-width and can run to several lines) sits lower right now, 0 when neither shows, so this always clears them */
+.teambtn { position: fixed; z-index: 44; top: calc(54px + max(var(--bars-2, 0px), env(safe-area-inset-top))); right: 8px; border: 0; border-radius: 99px; padding: 6px 12px; font: 800 .8rem 'Nunito', system-ui, sans-serif; background: #5b3df5; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }
 .teamdot { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px; background: #ff3b30; color: #fff; font-style: normal; text-align: center; animation: cbPulse 1s ease-in-out infinite; }
 .team-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,8,30,.72); }
 .team-in { position: relative; width: min(420px, 100%); max-height: 92vh; overflow: auto; background: var(--paper, #fff); color: var(--ink, #1b1544); border-radius: 20px; padding: 20px 18px; text-align: center; }

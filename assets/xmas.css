@@ -62,9 +62,8 @@
 .xpbtn small { font-size: .62rem; font-weight: 800; opacity: .9; }
 .xpbtn.pow { animation: xpBob 2s infinite; }
 @keyframes xpBob { 50% { transform: translateY(-3px); } }
-.xpchip { position: fixed; top: calc(4px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 44; width: max-content; max-width: 94vw; background: var(--xm-green); color: var(--xm-cream); border: 2px solid var(--xm-gold); border-radius: 14px; padding: 5px 12px; font-weight: 800; font-size: .86rem; text-align: center; line-height: 1.25; box-shadow: 0 6px 16px rgba(0,0,0,.3); pointer-events: none; }
-/* the "be seen and heard" call banner (style.css .callbar) sits on top of everything (z-index 60) and would otherwise cover this */
-body.hascallbar .xpchip { top: calc(52px + env(safe-area-inset-top)); }
+/* --bars-1 (play.js syncTopBars) is the real bottom edge of the call bar, 0 when it isn't shown */
+.xpchip { position: fixed; top: calc(4px + max(var(--bars-1, 0px), env(safe-area-inset-top))); left: 50%; transform: translateX(-50%); z-index: 44; width: max-content; max-width: 94vw; background: var(--xm-green); color: var(--xm-cream); border: 2px solid var(--xm-gold); border-radius: 14px; padding: 5px 12px; font-weight: 800; font-size: .86rem; text-align: center; line-height: 1.25; box-shadow: 0 6px 16px rgba(0,0,0,.3); pointer-events: none; }
 .xpchip b { color: var(--xm-gold); } .xpchip small { display: block; font-size: .72rem; opacity: .9; font-weight: 700; }
 .xpchip.ketchup { background: #a31f1f; border-color: #fff; } .xpchip.ketchup b { color: #fff; }
 .xpsheet, .xpfull, .xpgain { position: fixed; inset: 0; z-index: 56; display: flex; align-items: flex-end; justify-content: center; background: rgba(8,30,22,.6); }
@@ -116,8 +115,6 @@ body.hascallbar .xpchip { top: calc(52px + env(safe-area-inset-top)); }
 .xpmsg { font-weight: 800; font-size: 1rem; margin: 8px 0; line-height: 1.35; }
 .xpsmall { font-size: .8rem; opacity: .85; margin: 4px 0; }
 .xpdark { position: fixed; inset: 0; z-index: 43; pointer-events: none; background: rgba(5,4,3,.55); }
-
-body.xpchip-on #app { margin-top: 52px; }
 
 /* The power cut on a phone: black everywhere except a swaying torch beam on the answers; the question stays hidden. */
 @property --xpsw { syntax: '<length>'; inherits: true; initial-value: 0px; }

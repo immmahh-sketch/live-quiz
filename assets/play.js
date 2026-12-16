@@ -303,7 +303,22 @@ function render() {
   else if (s.phase === 'final') { app.innerHTML = top + top2 + finalHtml(s, r) + (bootQ.get('room') === '1' ? '<div style="padding:12px 16px"><button class="btn btn-primary btn-lg btn-block" id="roomAgain">🔁 Play again</button></div>' : ''); if ($('#roomAgain')) $('#roomAgain').onclick = () => (window.top || window).location.reload(); if (typeof bxVoiceFinal === 'function' && s.bx) bxVoiceFinal(s); const b = $('#warmBoard'), me = b?.querySelector('.me'); if (b && me) b.scrollTop = Math.max(0, me.offsetTop - b.offsetTop - b.clientHeight / 2); }
   if (s.reveal) syncReveal(s);
   if (s.roster && s.potato) syncPotRing(s);
+  syncTopBars();
 }
+/** Where the fixed banners at the very top (the call bar, the Christmas item chip) actually end right now, in real
+ *  viewport pixels — as CSS variables, so #app and anything else near the top can clear them exactly instead of a
+ *  fixed guess at their height that breaks the moment the text in one of them wraps onto another line.
+ *  --bars-1 is just below the call bar (its own height already includes the safe-area inset, so nothing here adds
+ *  it again); --bars-2 is just below whichever of the call bar or the chip sits lower. Both are 0 when neither
+ *  shows, which is exactly what every consumer's own calc() needs to fall back to its ordinary position. */
+function syncTopBars() {
+  const cb = $('#callBar'), chip = $('#xpchip');
+  const b1 = cb ? Math.ceil(cb.getBoundingClientRect().bottom) : 0;
+  const b2 = Math.max(b1, chip ? Math.ceil(chip.getBoundingClientRect().bottom) : 0);
+  document.documentElement.style.setProperty('--bars-1', b1 + 'px');
+  document.documentElement.style.setProperty('--bars-2', b2 + 'px');
+}
+window.addEventListener('resize', syncTopBars); // a rotated phone, or a banner's text re-wrapping, changes these without a new state arriving
 /** With bots in the game, a button in the corner asks the host to hurry them up: they answer, take their turns and
  *  finish there and then, so nobody sits through their thinking time. One press per question is enough for everyone. */
 /** The host's video call has a name nobody owns yet and this player isn't matched to a face: let them tap their own name. */
