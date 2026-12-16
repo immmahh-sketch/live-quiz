@@ -626,6 +626,7 @@ function renderList() {
   $$('[data-hostpanel]').forEach((b) => b.onclick = () => { window.open('host.html?quiz=' + b.dataset.hostpanel, '_blank'); panelWin(b.dataset.hostpanel); });
   $$('[data-trwin]').forEach((b) => b.onclick = () => panelWin(b.dataset.trwin));
   $$('[data-playme]').forEach((b) => b.onclick = () => { location.href = 'warmup.html?q=' + b.dataset.playme; });
+  $$('[data-testscreen]').forEach((b) => b.onclick = () => testOneScreenFor(b.dataset.testscreen));
   $$('[data-share]').forEach((b) => b.onclick = () => shareModal(b.dataset.share, b.dataset.shared === '1'));
   $$('[data-board]').forEach((b) => b.onclick = () => warmupBoardModal(b.dataset.board));
   $$('[data-traitors]').forEach((b) => b.onclick = () => traitorsPanel(b.dataset.traitors));
@@ -685,6 +686,7 @@ function quizCard(q) {
       ${q.traitors ? `<button class="btn btn-sm btn-primary" data-hostpanel="${q.id}" ${q.count ? '' : 'disabled'} title="Opens the host screen and, in a window of its own that is never shared, the Traitor panel: HOLD ON, the stunt prompts and the Traitor's activity. Put that window where you can see it.">▶ Host + 🗡 Traitor screen</button><button class="btn btn-sm" data-trwin="${q.id}" title="Just the Traitor panel window (if the host screen is already open)">🗡 Panel window</button><button class="btn btn-sm btn-primary" data-traitors="${q.id}" title="Pick the Traitor in secret: open this on your phone while the laptop runs the quiz">🗡 Traitors</button>` : ''}
       ${q.live && !q.traitors ? `<button class="btn btn-sm btn-primary" data-panel="${q.id}" title="This quiz is being hosted now: opens the host panel in a window of its own, which you can move, resize or make full screen">🖥 Host panel</button>` : ''}
       <button class="btn btn-sm" data-playme="${q.id}" ${q.count ? '' : 'disabled'} title="Play it yourself on this phone, warm-up style: one screen, bots, nothing saved">📱 Play</button>
+      <button class="btn btn-sm" data-testscreen="${q.id}" ${q.count ? '' : 'disabled'} title="Starts a test game (5 bots, plays itself, nothing saved) and opens this phone straight into one-screen mode joined to it — see exactly what a one-screen player sees">🧪 Test one screen</button>
       ${q.play ? `<button class="btn btn-sm" data-board="${q.id}" title="Every player's score, the link, and the tools for this game${q.play.playing || q.play.unfinished ? '. Green: playing right now. Grey: started a go and did not finish it' : ''}">🏆 Scoreboard${q.play.playing ? ` · 🟢 ${q.play.playing} playing` : ''}${q.play.unfinished ? ` · ⏸ ${q.play.unfinished} not finished` : ''}</button><button class="btn btn-sm btn-primary" data-lb="${q.id}" title="One click: a leaderboard picture and post text, ready for Facebook">📣 Post scores</button>` : ''}
       <button class="btn btn-sm ${q.share ? 'btn-primary' : 'btn-ghost'}" data-share="${q.id}" data-shared="${q.share ? 1 : 0}" ${q.count ? '' : 'disabled'} title="A link anyone can open to play this quiz on their phone, with no code">🔗 ${q.share ? 'Shared' : 'Link'}</button>
       <button class="btn btn-sm" data-open="${q.id}">Edit</button>
@@ -1170,8 +1172,13 @@ async function testOneScreen() {
   if (bad.length) { S.sel = bad[0].i; renderQList(); renderQForm(); return toast(`Question ${bad[0].i + 1} isn't finished: ${bad[0].p[0]}`, true); }
   await save();
   if (!S.quiz.id) return;
+  testOneScreenFor(S.quiz.id);
+}
+/** Same button, from a quiz's card in the list (already saved, so no validation needed here — host.html filters out
+ *  any unfinished questions itself, same as the ▶ Host button does). */
+function testOneScreenFor(id) {
   const code = LQ.newCode();
-  window.open(`host.html?quiz=${S.quiz.id}&test=1&bots=5&auto=1&code=${code}`, '_blank');
+  window.open(`host.html?quiz=${id}&test=1&bots=5&auto=1&code=${code}`, '_blank');
   window.open(`play.html?g=${code}&selftest=1`, '_blank');
   toast('🧪 Starting a test game with 5 bots, and opening your phone into it in one-screen mode…');
 }
