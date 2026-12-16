@@ -1410,6 +1410,12 @@ body.oncall.ptr-idle, body.oncall.ptr-idle * { cursor: none !important; }
 /* push to talk (play.html): held, never tapped, so no selection, magnifier or long-press menu */
 .callbar .ptt { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 6px 12px; background: rgba(255,255,255,.2); }
 .callbar .ptt.talking { background: #e21b3c; transform: scale(1.06); }
+/* One-screen mode: whoever's speaking, in a small tile of its own (assets/phonewatch.js) — --bars-cw (play.js
+   syncTopBars) is the call bar/chip stack it needs to clear, not including itself. */
+.pwatch { position: fixed; top: calc(8px + max(var(--bars-cw, 0px), env(safe-area-inset-top))); left: 8px; width: 68px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; z-index: 44; background: #0b0820; box-shadow: 0 6px 16px rgba(0,0,0,.35); opacity: 0; transform: scale(.9); transition: opacity .25s, transform .25s; pointer-events: none; }
+.pwatch.show { opacity: 1; transform: none; }
+.pwatch video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pwname { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font: 700 .6rem system-ui, sans-serif; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* King of the Hill head to head: the options, to read (host.html kothOpts, play.html kopts) */
 .khopts { margin-top: 10px; pointer-events: none; }
 .kopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }

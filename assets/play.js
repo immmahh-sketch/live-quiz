@@ -327,17 +327,20 @@ function render() {
   if (s.roster && s.potato) syncPotRing(s);
   syncTopBars();
 }
-/** Where the fixed banners at the very top (the call bar, the Christmas item chip) actually end right now, in real
- *  viewport pixels — as CSS variables, so #app and anything else near the top can clear them exactly instead of a
- *  fixed guess at their height that breaks the moment the text in one of them wraps onto another line.
- *  --bars-1 is just below the call bar (its own height already includes the safe-area inset, so nothing here adds
- *  it again); --bars-2 is just below whichever of the call bar or the chip sits lower. Both are 0 when neither
- *  shows, which is exactly what every consumer's own calc() needs to fall back to its ordinary position. */
+/** Where the fixed banners at the very top (the call bar, the Christmas item chip, one-screen mode's speaker tile)
+ *  actually end right now, in real viewport pixels — as CSS variables, so #app and anything else near the top can
+ *  clear them exactly instead of a fixed guess at their height that breaks the moment one of them changes shape.
+ *  --bars-1 is just below the call bar alone (its own height already includes the safe-area inset, so nothing here
+ *  adds it again) — what the chip itself clears. --bars-cw is just below the call bar or the chip, whichever sits
+ *  lower — what the speaker tile itself clears (it can't clear a value that includes its own position). --bars-2
+ *  is just below all three — what #app and the Team button clear. All 0 when nothing's showing. */
 function syncTopBars() {
-  const cb = $('#callBar'), chip = $('#xpchip');
+  const cb = $('#callBar'), chip = $('#xpchip'), watch = $('#pwatch');
   const b1 = cb ? Math.ceil(cb.getBoundingClientRect().bottom) : 0;
-  const b2 = Math.max(b1, chip ? Math.ceil(chip.getBoundingClientRect().bottom) : 0);
+  const bcw = Math.max(b1, chip ? Math.ceil(chip.getBoundingClientRect().bottom) : 0);
+  const b2 = Math.max(bcw, watch && watch.classList.contains('show') ? Math.ceil(watch.getBoundingClientRect().bottom) : 0);
   document.documentElement.style.setProperty('--bars-1', b1 + 'px');
+  document.documentElement.style.setProperty('--bars-cw', bcw + 'px');
   document.documentElement.style.setProperty('--bars-2', b2 + 'px');
 }
 window.addEventListener('resize', syncTopBars); // a rotated phone, or a banner's text re-wrapping, changes these without a new state arriving
@@ -410,6 +413,14 @@ function syncCallBar(s) {
   // Back after the page was closed or reloaded mid-call (an iPhone does that now and then): straight back on, no tap.
   let wasOn = ''; try { wasOn = localStorage.getItem('lq_call_on') || ''; } catch {}
   if (s?.call && PhoneCam.state === 'off' && wasOn && wasOn === P.code && !P.callAuto) { P.callAuto = true; PhoneCam.start({ room: s.call.room, pass: s.call.pass, name: teamMe(), pid: P.pid + (P.member ? '-' + DEVID.slice(-5) : ''), client: sb }); }
+  // One-screen mode: hear and see the room itself (assets/phonewatch.js), a separate receive-only connection to the
+  // same call room. On only while one-screen mode is chosen and the quiz screen is on the call.
+  if (window.PhoneWatch) {
+    if (P.oneScreen && s?.call && !P.view) {
+      if (!PhoneWatch.on) PhoneWatch.start({ room: s.call.room, pass: s.call.pass, selfKey: 'lqp-' + P.pid + (P.member ? '-' + DEVID.slice(-5) : '') });
+      PhoneWatch.setSpeaking(s.speaking);
+    } else if (PhoneWatch.on) PhoneWatch.stop();
+  }
   const want = !!s?.call || PhoneCam.state !== 'off';
   if (!want || !PhoneCam.supported()) { if (bar) bar.remove(); document.body.classList.remove('hascallbar'); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'callBar'; bar.className = 'callbar'; document.body.appendChild(bar); }

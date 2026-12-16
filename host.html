@@ -655,6 +655,10 @@ function stateForPlayers() {
   // the call phones can join, while this screen is on it (a fresh pass well before the old one runs out)
   const cq = camAskState(); if (cq) s.camq = cq;
   if (onCall()) { if (callPassExp - Date.now() < 2 * 3600e3 && !callPassP) callPassP = makeCallPass().then(() => { if (callPass) broadcastState(); }).catch(() => {}).finally(() => { callPassP = null; }); if (callPass) s.call = { room: QuizCall.room, pass: callPass }; }
+  // One-screen mode: whoever this screen's own camera corner is currently featuring, so a phone with no shared
+  // screen of its own can show the same face in its own tile (assets/phonewatch.js) — just the one id; the phone
+  // resolves it against the same call presence directory it already sees.
+  if (window.QuizCam) { const qc = QuizCam.state; s.speaking = (qc.visible && qc.featured) ? qc.featured : null; }
   const nowT = G.paused ? G.pausedAt : Date.now(); // a paused clock reads the same until it is picked up again
   if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.spot ? { spot: { prize: String(q.spot.prize || q.text || '') } } : {}), ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
   if (G.spots?.length) s.spotWins = G.spots.map((x) => ({ id: x.id, prize: x.prize, pid: x.pid, name: x.name, q: x.q }));
