@@ -1862,6 +1862,8 @@ body.host .cnclue { font-size: clamp(1.1rem, 2.4vw, 2rem); }
 
 /* Team mode: the Team button, the team sheet, and a teammate's answer on the waiting screen */
 .teambtn { position: fixed; z-index: 44; top: calc(54px + env(safe-area-inset-top)); right: 8px; border: 0; border-radius: 99px; padding: 6px 12px; font: 800 .8rem 'Nunito', system-ui, sans-serif; background: #5b3df5; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }
+/* the "be seen and heard" call banner (z-index 60) would otherwise sit on top of this */
+body.hascallbar .teambtn { top: calc(102px + env(safe-area-inset-top)); }
 .teamdot { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px; background: #ff3b30; color: #fff; font-style: normal; text-align: center; animation: cbPulse 1s ease-in-out infinite; }
 .team-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,8,30,.72); }
 .team-in { position: relative; width: min(420px, 100%); max-height: 92vh; overflow: auto; background: var(--paper, #fff); color: var(--ink, #1b1544); border-radius: 20px; padding: 20px 18px; text-align: center; }
