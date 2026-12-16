@@ -48,9 +48,10 @@ function xmTorchStart(root) {
   const xs = XMT.letters.map((l) => l.cx), ys = XMT.letters.map((l) => l.cy);
   XMT.bx0 = xs.length ? Math.min(...xs) : W * 0.1; XMT.bx1 = xs.length ? Math.max(...xs) : W * 0.9;
   XMT.by0 = ys.length ? Math.min(...ys) : H * 0.1; XMT.by1 = ys.length ? Math.max(...ys) : H * 0.9;
-  XMT.x = (XMT.bx0 + XMT.bx1) / 2; XMT.y = (XMT.by0 + XMT.by1) / 2; XMT.target = null; XMT.t0 = performance.now(); XMT.last = XMT.t0;
+  XMT.x = XMT.baseX = (XMT.bx0 + XMT.bx1) / 2; XMT.y = XMT.baseY = (XMT.by0 + XMT.by1) / 2; XMT.target = null; XMT.t0 = performance.now(); XMT.last = XMT.t0;
   XMT.qDeadline = XMT.t0 + 10000; XMT.aDeadline = XMT.t0 + 20000; XMT.manual = 0; XMT.wasManual = false;
   const R = Math.max(60, Math.min(W, H * 1.6) * 0.045) * 1.3, base = W * 0.32; // a third bigger reach than before, so there's still real remembering to do, just not an impossible amount
+  const bob = R * 1.9; // how far up and down the beam weaves off its own path — well past one line's height, so it crosses in and out of a line rather than riding along it
   const beam = root.querySelector('.xmbeam');
   const frame = (now) => {
     if (!document.body.contains(root)) return;
@@ -58,7 +59,7 @@ function xmTorchStart(root) {
     // the host panel's touchpad placed the beam itself within the last moment: hold it exactly there, untouched, instead of
     // auto-piloting — the instant it stops hearing from the touchpad, this picks up again exactly where it left off
     const manual = !!XMT.manual && now - XMT.manual < 350;
-    if (XMT.wasManual && !manual) XMT.target = null; // hand-back to autopilot: forget the old target, so it doesn't lurch back to it
+    if (XMT.wasManual && !manual) { XMT.target = null; XMT.baseX = XMT.x; XMT.baseY = XMT.y; XMT.handoffAt = now; } // hand-back to autopilot: carry on from wherever the host left it, not wherever the old path was heading
     XMT.wasManual = manual;
     if (!manual) {
       const qPend = XMT.letters.filter((l) => l.grp === 'q' && !l.ever), pend = qPend.length ? qPend : XMT.letters.filter((l) => l.grp === 'a' && !l.ever);
@@ -66,15 +67,25 @@ function xmTorchStart(root) {
       if (pend.length) {
         // behind on letters that still need showing: head for the nearest of them, going as fast as it takes to get them all in before the deadline
         const timeLeft = Math.max(((qPend.length ? XMT.qDeadline : XMT.aDeadline) - now) / 1000, 0.05);
-        speed = Math.max(base, xmChainLen(XMT.x, XMT.y, pend) / timeLeft);
-        let bi = 0, bd = Infinity; pend.forEach((l, i) => { const d = Math.hypot(l.cx - XMT.x, l.cy - XMT.y); if (d < bd) { bd = d; bi = i; } });
+        speed = Math.max(base, xmChainLen(XMT.baseX, XMT.baseY, pend) / timeLeft);
+        let bi = 0, bd = Infinity; pend.forEach((l, i) => { const d = Math.hypot(l.cx - XMT.baseX, l.cy - XMT.baseY); if (d < bd) { bd = d; bi = i; } });
         tx = pend[bi].cx; ty = pend[bi].cy;
       } else {
-        if (!XMT.target || Math.hypot(XMT.tx - XMT.x, XMT.ty - XMT.y) < 6) { XMT.tx = XMT.bx0 + Math.random() * (XMT.bx1 - XMT.bx0); XMT.ty = XMT.by0 + Math.random() * (XMT.by1 - XMT.by0); XMT.target = true; }
+        if (!XMT.target || Math.hypot(XMT.tx - XMT.baseX, XMT.ty - XMT.baseY) < 6) { XMT.tx = XMT.bx0 + Math.random() * (XMT.bx1 - XMT.bx0); XMT.ty = XMT.by0 + Math.random() * (XMT.by1 - XMT.by0); XMT.target = true; }
         tx = XMT.tx; ty = XMT.ty;
       }
-      const dx = tx - XMT.x, dy = ty - XMT.y, d = Math.hypot(dx, dy) || 1, step = Math.min(d, speed * dt);
-      XMT.x += dx / d * step + Math.sin(now / 130) * 0.9; XMT.y += dy / d * step + Math.cos(now / 170) * 0.9;
+      // the underlying path still heads straight for wherever it needs to be, at whatever speed the deadlines need —
+      // but what's actually shown and lit (below) is that path plus a wide up-and-down weave, so crossing from one
+      // word to the next never just glides smoothly along the line revealing everything on it on the way through.
+      // The weave eases out as it closes in on where it's actually heading, so it still lands precisely on the
+      // letter it needs rather than the wobble carrying it past, just within reach but not quite over it.
+      const dx = tx - XMT.baseX, dy = ty - XMT.baseY, d = Math.hypot(dx, dy) || 1, step = Math.min(d, speed * dt);
+      XMT.baseX += dx / d * step; XMT.baseY += dy / d * step;
+      // and it also eases IN again over the moment just after the host lets go of the touchpad, so the beam never
+      // visibly jumps away from right where their finger just was
+      const settle = Math.min(1, d / (R * 1.6)) * Math.min(1, (now - (XMT.handoffAt || 0)) / 300);
+      XMT.x = XMT.baseX + Math.sin(now / 1900) * 10 * settle;
+      XMT.y = Math.max(XMT.by0 - bob * 0.3, Math.min(XMT.by1 + bob * 0.3, XMT.baseY + (Math.sin(now / 460) * bob + Math.sin(now / 190 + 1.7) * bob * 0.35) * settle));
     }
     // light whatever the beam is over right now, and remember it for good (the deadlines above only care what's still uncovered;
     // the host panel sweeping by hand covers letters just the same as autopilot does)
