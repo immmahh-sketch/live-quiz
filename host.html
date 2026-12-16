@@ -2372,6 +2372,7 @@ async function endQuestion() {
   await scoreViewers();
   logQuestion();
   G.phase = 'reveal'; persist(); render(); broadcastState();
+  musicPrebuf(G.qIndex); // a head start buffering whatever question normally comes next, so its music is ready in time (see musicPrebuf)
 }
 // ------------------------------------------------------------------ the game report
 /** What a player's answer looked like, in words, for the report. */
@@ -2946,6 +2947,16 @@ function planFor(q) {
   if (!bucket) return { qid: q.id, loop: true };
   const [id, dur] = pick(MUSIC.countdown[bucket]);
   return { qid: q.id, id, dur, T };
+}
+// A fresh YouTube cue, especially seeked partway into the track, often needs more than the 3-2-1's ~3 seconds to buffer — that was the
+// usual cause of a silent or stuttering start. The normal case (no skip, no Christmas Day interlude in between) is predictable: the very
+// next real question after this one's reveal. Cue it here too, as soon as the reveal shows, for several extra seconds of head start.
+// If a skip, Back or an interlude sends the game somewhere else instead, musicPrepare at that question's own countdown overwrites this
+// harmlessly (musicStart only ever plays the plan whose qid matches the question actually being asked).
+function musicPrebuf(afterIdx) {
+  if (!musicOn()) return;
+  let i = afterIdx + 1; while (i < G.quiz.questions.length && isSlide(G.quiz.questions[i])) i++;
+  if (i < G.quiz.questions.length) musicPrepare(G.quiz.questions[i]).catch(() => {});
 }
 async function musicPrepare(q) {
   if (!musicOn()) return;
