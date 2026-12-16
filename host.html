@@ -695,9 +695,10 @@ function stateForPlayers() {
   if (G.phase === 'countdown' && G.raceIntro) s.raceIntro = { kind: G.raceIntro.kind || 'race', title: TYPES[question().type]?.label, icon: TYPES[question().type]?.icon, sub: introSub(question()), step: G.raceIntro.step, n: G.raceIntro.n, topic: raceTopic(question()), target: +question().target || 10, maxWrong: question().maxWrong ?? 10 };
   if (G.phase === 'typecard') s.typecard = { type: question().kind || question().type, n: qNum(G.qIndex), run: typeRun(G.qIndex), how: question().mode === 'live' ? 'task-live' : undefined, pts: question().type === 'potato' ? [question().perCorrect ?? 50, question().perWrong ?? 100, question().penalty ?? 300] : undefined, xm: typeof xmHowNote === 'function' ? xmHowNote(question().type) : '' };
   if (G.phase === 'round') { const r = roundOf(G.qIndex); s.round = { n: r.n, title: r.title, practice: !!r.practice, intro: r.intro || '', count: r.count }; }
-  if (G.phase === 'question' && G.q?.wheelRevealed !== undefined) s.wheel = { revealed: G.q.wheelRevealed, category: question().category, layout: G.q.view.layout };
-  // A warm-up has no shared screen, so the phone's board turns the letters: it gets the ones already turned, never the rest
-  if (s.wheel && G.warmup) { const rev = new Set(G.q.wheelRevealed); s.wheel.layout = LQ.wheelLayout(question().phrase).map((row) => row.map((t) => t.t === 'L' ? (rev.has(t.ch) ? t : { t: 'L' }) : t)); }
+  // The phone's own board turns its letters too, not just the shared screen's: G.q.view.layout is a one-off snapshot
+  // taken when the question started, every letter masked, so it never shows a letter revealed since. Rebuilt fresh
+  // here from the real phrase every time, with only the ones in wheelRevealed actually carrying their letter.
+  if (G.phase === 'question' && G.q?.wheelRevealed !== undefined) { const rev = new Set(G.q.wheelRevealed); s.wheel = { revealed: G.q.wheelRevealed, category: question().category, layout: LQ.wheelLayout(question().phrase).map((row) => row.map((t) => t.t === 'L' ? (rev.has(t.ch) ? t : { t: 'L' }) : t)) }; }
   if (G.phase === 'question' && G.q && question().type === 'highlow') s.hl = { asked: Object.keys(G.q.low || {}).length };
   if ((G.phase === 'reveal' || G.phase === 'scoreboard' || G.phase === 'final') && G.q?.results) {
     s.results = {}; s.qType = question()?.type;
