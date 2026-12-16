@@ -65,6 +65,12 @@ const quizId = new URLSearchParams(location.search).get('quiz');
 const WARM_TEST = /^TEST[A-Z0-9]+$/.test(WARMUP);
 const CAR_MODE = new URLSearchParams(location.search).get('car') === '1'; // car mode (CAR in front of the code): real people only, no bots
 const BOXES_ONLY = new URLSearchParams(location.search).get('boxes') === '1'; // the car app: Box Clever's boxes and nothing else (no Hot Potato or other mid-game rounds)
+// The builder's "🧪 Test one screen" button: a self-contained test game (bots, auto-advance, nothing saved) with a
+// real call room so the GM's own phone — opened by the same button, straight into one-screen mode — can be checked
+// end to end. The code comes from the builder itself (so its phone tab can join the right game immediately,
+// before this screen has even generated one) rather than the usual newCode() here.
+const TEST_MODE = new URLSearchParams(location.search).get('test') === '1';
+const TEST_FORCED_CODE = TEST_MODE ? (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) : '';
 const TEST_BOTS = 10; // a test live game (TEST in front of the code) plays against this many bots; a test warm-up keeps its three
 const SAVE_KEY = 'lq_live_' + quizId + (WARM_TEST ? '_test' : '');
 const stage = $('#stage');
@@ -310,12 +316,16 @@ const startsRound = (i) => {
   quiz.rounds = quiz.rounds.filter((r) => quiz.questions.some((q) => q.round === r.id));
   if (!quiz.questions.length) return fail(PREVIEW ? 'This question is not finished yet, so it cannot be previewed.' : 'This quiz has no finished questions to play.');
   const gc = quiz.settings?.gameCode, fixedCode = gc && gc.auto === false && /^[A-Z0-9]{4,10}$/.test(gc.code || '') && !PREVIEW && !DEMO ? gc.code : ''; // a code made in advance for this quiz, unless it is set to be made fresh each time
-  G = { code: fixedCode || newCode(), quizId, quiz, phase: 'lobby', qIndex: -1, players: {}, startedAt: null, q: null, bots: [], auto: autoWanted(), cfgBots: boxCfgBots(quiz) };
+  G = { code: TEST_FORCED_CODE || fixedCode || newCode(), quizId, quiz, phase: 'lobby', qIndex: -1, players: {}, startedAt: null, q: null, bots: [], auto: autoWanted(), cfgBots: boxCfgBots(quiz), test: TEST_MODE };
   persist();
   connect();
   if (!PREVIEW) setTimeout(warmBonusLoad, 0); // warm-up bonuses, given as each player joins
   if (PREVIEW) setTimeout(startPreview, 0); // once the whole script has run (no server call to wait for here)
   setTimeout(() => { if (musicOn()) loadYT().catch(() => {}); }, 0); // once the whole script has run, so the player code is ready
+  // The real call room (but not this screen's own camera corner): the self-test phone's PhoneWatch simulates the
+  // talking itself, but it still needs a real room to carry the GM's own camera/mic the way a real one-screen
+  // player's would, so that part of the test is genuine.
+  if (TEST_MODE && window.QuizCall) setTimeout(() => QuizCall.start(), 300);
   const nb = +new URLSearchParams(location.search).get('bots');
   if (nb > 0) setTimeout(() => addBots(Math.min(MAX_BOTS, nb)), 0);
   else if (G.cfgBots && quiz.settings.boxes.autoBots !== false && !PREVIEW && !DEMO) setTimeout(() => addBots(G.cfgBots.length), 0); // the bots this Box Clever game was made with join the lobby by themselves
@@ -729,6 +739,9 @@ function stateForPlayers() {
 function broadcastState() {
   if (typeof trFlushLetters === 'function') trFlushLetters(); // letters held while a clock ran go out once it has stopped
   if (typeof ilCuePush === 'function') ilCuePush(); // a stunt cue that has just become due goes to the host's phone
+  // The host panel (hostpanel.html) gets its own update on every real change too, not just a Traitors one — it needs
+  // the same button state (bar: hostBarState()) every other quiz's panel needs, even with Traitors switched off.
+  if (typeof trCtlPushSoon === 'function') trCtlPushSoon();
   send('state', stateForPlayers());
 }
 function answerText(q) {
@@ -2454,6 +2467,7 @@ async function finish() {
   if (typeof bxFinal === 'function') bxFinal(); // Box Clever: every player carries their team's pot
   if (typeof xmFinal === 'function') xmFinal(); // Christmas Day: missing items cost, a full dish pays
   trPayHidden(); // the Traitors' secret bonuses (assets/traitors.js)
+  trClearLive(); // this quiz no longer looks "already running" to the Host button
   clkFinal();
   G.phase = 'final'; persist(); render(); broadcastState(); if (!G.quiz.settings?.noScores) confetti();
   const rk = ranked();

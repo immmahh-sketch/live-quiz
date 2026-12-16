@@ -1297,6 +1297,8 @@ function youtubeId(url) {
       { id: 'call', icon: '📞', label: 'Launch the quiz call' }, { id: 'cam', icon: '🎥', label: 'Camera in the corner' }, { id: 'fs', icon: '⛶', label: 'Full screen' },
       { id: 'back', icon: '◀', label: 'Back one slide or question' }, { id: 'skip', icon: '⏭', label: 'Skip this question' }, { id: 'pause', icon: '⏸', label: 'Pause and resume' },
       { id: 'music', icon: '🎵', label: 'Music on and off' }, { id: 'hurry', icon: '🤖', label: 'Hurry the bots up' }, { id: 'brkplus', icon: '➕', label: 'Break: add a minute' }, { id: 'brkminus', icon: '➖', label: 'Break: take a minute off' },
+      // 'end' (End the quiz) isn't here: hostBar() in host.html puts it on screen unconditionally for every game
+      // (every call site supplies it), the same way "primary"/Next is — so there's nothing to opt in or out of.
     ],
     panel: [
       { id: 'skip', icon: '⏭', label: 'Skip this question', big: true }, { id: 'end', icon: '⏹', label: 'End the quiz', big: true }, { id: 'back', icon: '◀', label: 'Back' }, { id: 'music', icon: '🎵', label: 'Music on and off' },

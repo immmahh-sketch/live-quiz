@@ -8,10 +8,16 @@ const LASTGAME = BHB ? 'lq_last_' + BRAND.id : 'lq_last'; // the last live game 
 const joinLogo = () => BHB ? `<div class="joinlogo"><img src="${BRAND.logo}" alt="Black Horse Beamish"><h2>${esc(BRAND.tag)}</h2></div>` : `<div class="joinlogo"><img src="assets/brand/mark.png" alt=""><h2>${esc(BRAND.name)}</h2></div>`;
 const app = $('#app');
 const SLOT = new URLSearchParams(location.search).get('slot') || '';
+// The builder's "🧪 Test one screen" button opens this phone straight into one-screen mode, auto-joining the test
+// game it just started (bots and all) so the GM can see exactly what a one-screen player sees — no second phone
+// needed. SELFTEST also tells assets/phonewatch.js to simulate an intermittent "someone else is talking" caller,
+// since the bots never really join the call, there being nobody else to actually hear or see.
+const SELFTEST = new URLSearchParams(location.search).get('selftest') === '1';
 const DEVID = (() => { let d = store('lq_dev' + SLOT); if (!d) { d = 'd_' + Math.random().toString(36).slice(2, 10); store('lq_dev' + SLOT, d); } return d; })(); // this phone, for a Traitor's team of two phones // a second phone panel on the host page is its own player
 const saved = store('lq_player' + SLOT) || {};
 const P = { pid: /^p_[a-z0-9]{6,12}$/.test(saved.pid || '') ? saved.pid : uid('p'), name: saved.name || '', emoji: LQ.EMOJIS.includes(saved.emoji) ? saved.emoji : LQ.EMOJIS[Math.floor(Math.random() * LQ.EMOJIS.length)], code: '', race: null,
   state: null, receivedAt: 0, deadline: 0, viewKey: '', answered: {}, skipped: {}, sent: {}, low: {}, joined: false, hostSeen: 0, work: {}, member: false, me: '', owner: '', teamAns: {}, oneScreen: !!store('lq_one_screen') };
+if (SELFTEST) { P.oneScreen = true; store('lq_one_screen', true); if (!P.name) P.name = 'Test (you)'; P.autoJoin = true; }
 if (typeof teamRestore === 'function') teamRestore(); // a teammate's phone that reloads is still on the team
 let ch = null, sb = null, timerT = null, helloT = null, watchdogT = null;
 
@@ -392,9 +398,43 @@ function syncReveal(s) {
 // holding it never touches the game: a second finger can answer meanwhile.
 let callGoneAt = 0, talkPointer = null;
 const oneScreenBtn = () => `<button type="button" data-callact="onescreen" class="osbtn ${P.oneScreen ? 'on' : ''}" title="${P.oneScreen ? 'Playing on one screen — tap to switch back to a shared screen' : 'No shared screen? Play everything from here instead'}">🖥 ${P.oneScreen ? '1 screen' : 'No 2nd screen?'}</button>`;
+/** A live level meter for this phone's own mic — so anyone (not just one-screen testing) can see straight away that
+ *  the app is actually hearing them, separately from whether the track sending to the room is itself healthy. Reads
+ *  PhoneCam's own stream rather than asking for a second copy of the microphone. */
+const MicMeter = (() => {
+  let ctx = null, an = null, src = null, raf = null, data = null;
+  function stop() {
+    if (raf) cancelAnimationFrame(raf); raf = null;
+    try { src?.disconnect(); } catch {}
+    try { ctx?.close(); } catch {}
+    ctx = an = src = data = null;
+  }
+  function start(stream) {
+    if (ctx || !stream?.getAudioTracks().length) return;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      src = ctx.createMediaStreamSource(stream);
+      an = ctx.createAnalyser(); an.fftSize = 512;
+      src.connect(an);
+      data = new Uint8Array(an.fftSize);
+    } catch { stop(); return; }
+    const tick = () => {
+      if (!an) return;
+      an.getByteTimeDomainData(data);
+      let sum = 0; for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+      const level = Math.min(1, Math.sqrt(sum / data.length) * 4); // rms, scaled up so normal speech reads mid-bar
+      const bar = $('#micLvl');
+      if (bar) { bar.classList.toggle('hot', level > 0.08); const i = bar.querySelector('i'); if (i) i.style.transform = `scaleX(${level.toFixed(2)})`; }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  return { start, stop, get on() { return !!ctx; } };
+})();
 function callBarHtml() {
   const st = PhoneCam.state;
   if (st === 'live') return `<span class="cb-live">${PhoneCam.camOn ? '🔴' : '⚪'}</span><span class="cb-text">${PhoneCam.camOn ? 'Camera on in the room' : 'Camera off'}</span>
+    <div class="miclvl" id="micLvl" title="Your mic level — lights up once the app can hear you"><i></i></div>
     <button data-callact="cam" class="${PhoneCam.camOn ? 'on' : ''}" aria-pressed="${PhoneCam.camOn}">📹 ${PhoneCam.camOn ? 'On' : 'Off'}</button><button type="button" class="ptt" data-ptt aria-label="Hold to talk">🎤 Hold to talk</button>${oneScreenBtn()}`;
   if (st === 'joining') return `<span class="cb-text">Joining the call…</span>${oneScreenBtn()}`;
   if (st === 'error') return `<span class="cb-text">⚠️ ${esc(PhoneCam.error)}</span><button data-callact="start">Try again</button>${oneScreenBtn()}`;
@@ -417,11 +457,13 @@ function syncCallBar(s) {
   // same call room. On only while one-screen mode is chosen and the quiz screen is on the call.
   if (window.PhoneWatch) {
     if (P.oneScreen && s?.call && !P.view) {
-      if (!PhoneWatch.on) PhoneWatch.start({ room: s.call.room, pass: s.call.pass, selfKey: 'lqp-' + P.pid + (P.member ? '-' + DEVID.slice(-5) : '') });
+      if (!PhoneWatch.on) PhoneWatch.start({ room: s.call.room, pass: s.call.pass, selfKey: 'lqp-' + P.pid + (P.member ? '-' + DEVID.slice(-5) : ''), test: SELFTEST });
       PhoneWatch.setSpeaking(s.speaking);
       PhoneWatch.setMicOpen(PhoneCam.micOn); // a safety net alongside the push-to-talk handlers' own immediate call
     } else if (PhoneWatch.on) PhoneWatch.stop();
   }
+  if (PhoneCam.state === 'live' && PhoneCam.stream && !MicMeter.on) MicMeter.start(PhoneCam.stream);
+  else if (PhoneCam.state !== 'live' && MicMeter.on) MicMeter.stop();
   const want = !!s?.call || PhoneCam.state !== 'off';
   if (!want || !PhoneCam.supported()) { if (bar) bar.remove(); document.body.classList.remove('hascallbar'); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'callBar'; bar.className = 'callbar'; document.body.appendChild(bar); }

@@ -12,7 +12,7 @@
 window.PhoneWatch = (() => {
   'use strict';
   const RTC = LQ.SUPABASE_URL + '/functions/v1/gather-rtc';
-  const S = { on: false, room: '', pass: '', selfKey: '', supa: null, channel: null, people: new Map(), speaking: null, micOpen: false,
+  const S = { on: false, test: false, room: '', pass: '', selfKey: '', supa: null, channel: null, people: new Map(), speaking: null, micOpen: false,
     pc: null, sessionId: null, pulls: new Map(), byMid: new Map(), ice: null, retryTimer: null, failures: 0, queue: Promise.resolve() };
   let tile = null, video = null, nameEl = null;
 
@@ -143,16 +143,57 @@ window.PhoneWatch = (() => {
 
   /** The host's camera corner has featured someone new (or nobody): called on every state update. */
   function setSpeaking(id) {
+    if (S.test) return; // the test caller below decides its own tile, not the host's real camera corner
     id = id || null;
     if (id === S.speaking) return;
     S.speaking = id;
     sync();
   }
 
-  async function start({ room, pass, selfKey }) {
+  // ---------- the self-host "🧪 Test one screen" button: no real call to pull from (the bots never join one), so
+  // a short beeping chime stands in for "someone else is talking", on the same tile and the same mute switch as a
+  // real caller would use — enough to check the audio actually plays, and that holding push-to-talk cuts it off.
+  let testTimer = null, testCtx = null, testGain = null;
+  function testBeep() {
+    if (!testCtx) return;
+    const o = testCtx.createOscillator(), g = testCtx.createGain();
+    o.type = 'sine'; o.frequency.value = 500 + Math.random() * 200;
+    g.gain.value = 0; o.connect(g).connect(testGain);
+    const t = testCtx.currentTime;
+    g.gain.linearRampToValueAtTime(0.5, t + 0.04); g.gain.setValueAtTime(0.5, t + 0.16); g.gain.linearRampToValueAtTime(0, t + 0.26);
+    o.start(t); o.stop(t + 0.3);
+  }
+  function testCycle() {
+    if (!S.on || !S.test) return;
+    const talking = !tile.classList.contains('show');
+    if (talking) {
+      nameEl.textContent = '🔊 Test caller'; tile.classList.add('show'); syncTile();
+      const beeps = 2 + Math.floor(Math.random() * 3), every = 1000 + Math.random() * 500;
+      for (let i = 0; i < beeps; i++) setTimeout(testBeep, i * every);
+      testTimer = setTimeout(testCycle, beeps * every + 600);
+    } else {
+      tile.classList.remove('show'); syncTile();
+      testTimer = setTimeout(testCycle, 3000 + Math.random() * 4000);
+    }
+  }
+  function startTest() {
+    buildTile();
+    try { testCtx = new (window.AudioContext || window.webkitAudioContext)(); testGain = testCtx.createGain(); testGain.gain.value = S.micOpen ? 0 : 1; testGain.connect(testCtx.destination); }
+    catch { testCtx = null; testGain = null; }
+    testTimer = setTimeout(testCycle, 1200);
+  }
+  function stopTest() {
+    clearTimeout(testTimer); testTimer = null;
+    if (testCtx) try { testCtx.close(); } catch {}
+    testCtx = null; testGain = null;
+    removeTile();
+  }
+
+  async function start({ room, pass, selfKey, test }) {
     if (S.on) return;
-    Object.assign(S, { room, pass, selfKey: selfKey || '', failures: 0 });
+    Object.assign(S, { room, pass, selfKey: selfKey || '', failures: 0, test: !!test });
     S.on = true;
+    if (S.test) return startTest();
     try { S.ice = (await api('/ice')).iceServers || []; } catch { S.ice = []; }
     if (!S.on) return;
     S.supa = LQ.client();
@@ -162,6 +203,7 @@ window.PhoneWatch = (() => {
   function stop() {
     if (!S.on) return;
     S.on = false;
+    if (S.test) { stopTest(); S.test = false; return; }
     clearTimeout(S.retryTimer);
     resetPc();
     for (const p of S.people.values()) if (p.audio) { p.audio.pause(); p.audio.srcObject = null; }
@@ -176,7 +218,9 @@ window.PhoneWatch = (() => {
   function setMicOpen(open) {
     open = !!open; if (open === S.micOpen) return;
     S.micOpen = open;
+    if (S.test) { if (testGain) testGain.gain.value = open ? 0 : 1; return; }
     for (const p of S.people.values()) if (p.audio) p.audio.muted = open;
   }
-  return { start, stop, setSpeaking, setMicOpen, get on() { return S.on; }, get tileShowing() { return !!tile?.classList.contains('show'); } };
+  return { start, stop, setSpeaking, setMicOpen, get on() { return S.on; }, get tileShowing() { return !!tile?.classList.contains('show'); },
+    get testMuted() { return testGain ? testGain.gain.value === 0 : null; } };
 })();

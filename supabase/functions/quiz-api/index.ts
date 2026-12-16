@@ -2193,12 +2193,14 @@ Deno.serve(async (req) => {
     }
 
     if (action === "live_set") {
-      // The host screen tells the server which code it is running a quiz under, so the builder (on the host's phone) can find the game.
+      // The host screen tells the server which code it is running a quiz under (so the builder, including the Traitors
+      // phone panel and the Host button's "already running?" check, can find it) — or clears it with an empty code once the game ends.
       if (!UUID_RE.test(String(body.id))) return json({ error: "Bad quiz id." }, 400);
-      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); if (!code) return json({ error: "No code." }, 400);
+      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
       const q = (await rest(`quiz_quizzes?id=eq.${body.id}&select=id,settings`))?.[0];
       if (!q) return json({ error: "That quiz no longer exists." }, 404);
-      const settings = { ...(q.settings || {}), live: { code, at: new Date().toISOString() } };
+      const settings = { ...(q.settings || {}) };
+      if (code) settings.live = { code, at: new Date().toISOString() }; else delete settings.live;
       await rest(`quiz_quizzes?id=eq.${q.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ settings }) });
       return json({ ok: true });
     }

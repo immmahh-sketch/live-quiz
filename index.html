@@ -581,6 +581,9 @@ async function createFromKahoot(r, m) {
     openQuiz(saved.quiz.id);
   } catch (e) { toast(e.message, true); }
 }
+// The host's own panel window: never shared into the call, so it can sit anywhere on the quizmaster's screens. It
+// finds the live game by itself (used by both the list view's Traitors buttons and the editor's Host button).
+const panelWin = (id) => { const w = window.open('hostpanel.html?quiz=' + id, 'lqHostPanel', 'width=540,height=860'); if (!w) toast('Your browser blocked the panel window. Allow pop-ups for this site, then press the host panel button again.', true); else try { w.focus(); } catch {} return w; };
 function renderList() {
   history.replaceState(null, '', location.pathname);
   S.quiz = null; S.undo = [];
@@ -620,8 +623,6 @@ function renderList() {
   $$('[data-open]').forEach((b) => b.onclick = () => openQuiz(b.dataset.open));
   $$('[data-tnew]').forEach((b) => b.onclick = () => newFromTemplate(b.dataset.tnew));
   $$('[data-host]').forEach((b) => b.onclick = () => window.open('host.html?quiz=' + b.dataset.host, '_blank'));
-  // The host's own Traitor window: never shared into the call, so it can sit anywhere on the quizmaster's screens. It finds the live game by itself.
-  const panelWin = (id) => { const w = window.open('hostpanel.html?quiz=' + id, 'lqHostPanel', 'width=540,height=860'); if (!w) toast('Your browser blocked the panel window. Allow pop-ups for this site, then press the host panel button again.', true); else try { w.focus(); } catch {} return w; };
   $$('[data-hostpanel]').forEach((b) => b.onclick = () => { window.open('host.html?quiz=' + b.dataset.hostpanel, '_blank'); panelWin(b.dataset.hostpanel); });
   $$('[data-trwin]').forEach((b) => b.onclick = () => panelWin(b.dataset.trwin));
   $$('[data-playme]').forEach((b) => b.onclick = () => { location.href = 'warmup.html?q=' + b.dataset.playme; });
@@ -1066,7 +1067,7 @@ function renderEditor() {
   view.innerHTML = `
     <div class="edhead">
       <div class="row"><button class="btn btn-ghost btn-sm" id="back">← Quizzes</button><input type="text" id="title" value="${esc(q.title)}" class="grow" style="font-weight:900;font-size:1.2rem;max-width:560px" placeholder="Quiz title"><span id="saveState" class="muted small"></span></div>
-      <div class="row"><button class="btn btn-ghost btn-sm" id="planner">📋 Rounds</button><button class="btn btn-ghost btn-sm" id="overview" title="Every question and its answer, round by round, in one list — swap or edit any of them from here">🗒 All questions</button><button class="btn btn-ghost btn-sm" id="settings">⚙ Settings</button><button class="btn btn-ghost btn-sm" id="aiAdd">✨ Add with AI</button><button class="btn btn-ghost btn-sm" id="iljty" title="Plant stunts during the night and ask about them later; the prompts pop up on your host panel">🎬 Add &quot;I Literally Just Told You&quot;</button><button class="btn btn-ghost btn-sm" id="checkAll" title="Fact-check every question with AI">✔ Check all</button><button class="btn btn-ghost btn-sm" id="buildLog" title="How this quiz was written: what the writer was asked and what came back">📜 Build log</button><button class="btn btn-ghost btn-sm" id="keys" title="Keyboard shortcuts: Ctrl+S save · Ctrl+↑/↓ previous/next · Alt+↑/↓ move · Ctrl+D duplicate · Ctrl+Enter another like this · Ctrl+Z undo">⌨</button><div class="grow"></div><span id="edNote" class="ednote">${S.unconfirmed ? UNCONFIRMED : ''}</span>${q.settings.report && q.id ? `<a class="btn btn-ghost btn-sm" href="build.html?quiz=${encodeURIComponent(q.id)}" title="The one-click builder's report on this quiz">📋 Report</a>` : ''}<button class="btn btn-sm" id="save">Save</button><button class="btn btn-primary btn-sm" id="host">▶ Host live</button><button class="btn btn-sm" id="playMe" title="Play this quiz yourself on this phone, the way the warm-ups play: everything on one screen, with bots, nothing saved">📱 Play on my phone</button><button class="btn btn-sm" id="shareLink" title="A link anyone can open to play this quiz on their phone, with no code">🔗 Play link</button></div>
+      <div class="row"><button class="btn btn-ghost btn-sm" id="planner">📋 Rounds</button><button class="btn btn-ghost btn-sm" id="overview" title="Every question and its answer, round by round, in one list — swap or edit any of them from here">🗒 All questions</button><button class="btn btn-ghost btn-sm" id="settings">⚙ Settings</button><button class="btn btn-ghost btn-sm" id="aiAdd">✨ Add with AI</button><button class="btn btn-ghost btn-sm" id="iljty" title="Plant stunts during the night and ask about them later; the prompts pop up on your host panel">🎬 Add &quot;I Literally Just Told You&quot;</button><button class="btn btn-ghost btn-sm" id="checkAll" title="Fact-check every question with AI">✔ Check all</button><button class="btn btn-ghost btn-sm" id="buildLog" title="How this quiz was written: what the writer was asked and what came back">📜 Build log</button><button class="btn btn-ghost btn-sm" id="keys" title="Keyboard shortcuts: Ctrl+S save · Ctrl+↑/↓ previous/next · Alt+↑/↓ move · Ctrl+D duplicate · Ctrl+Enter another like this · Ctrl+Z undo">⌨</button><div class="grow"></div><span id="edNote" class="ednote">${S.unconfirmed ? UNCONFIRMED : ''}</span>${q.settings.report && q.id ? `<a class="btn btn-ghost btn-sm" href="build.html?quiz=${encodeURIComponent(q.id)}" title="The one-click builder's report on this quiz">📋 Report</a>` : ''}<button class="btn btn-sm" id="save">Save</button><button class="btn btn-primary btn-sm" id="host">▶ Host live</button><button class="btn btn-sm" id="testOneScreen" title="Starts a test game (5 bots, plays itself, nothing saved) and opens your phone straight into one-screen mode joined to it — see exactly what a one-screen player sees, with a test caller's voice and a mic level meter to check your own">🧪 Test one screen</button><button class="btn btn-sm" id="playMe" title="Play this quiz yourself on this phone, the way the warm-ups play: everything on one screen, with bots, nothing saved">📱 Play on my phone</button><button class="btn btn-sm" id="shareLink" title="A link anyone can open to play this quiz on their phone, with no code">🔗 Play link</button></div>
     </div>
     <div class="editor"><div class="card qlist" id="qlist"></div><div class="card" id="qform"></div></div>`;
   $('#back').onclick = async () => { if (S.dirty) await save(); loadList(); };
@@ -1081,6 +1082,7 @@ function renderEditor() {
   $('#checkAll').onclick = () => checkRounds(q.rounds.map((r) => r.id));
   $('#save').onclick = () => save(true);
   $('#host').onclick = hostNow;
+  $('#testOneScreen').onclick = testOneScreen;
   $('#playMe').onclick = playOnPhone;
   $('#shareLink').onclick = async () => { if (!S.quiz.questions.length) return toast('Add a question first.', true); await save(); if (S.quiz.id) shareModal(S.quiz.id, !!S.quiz.settings.share, (on) => { S.quiz.settings.share = on || undefined; }); };
   for (const ev of ['input', 'change', 'click']) $('#qform').addEventListener(ev, markEdited);
@@ -1139,7 +1141,39 @@ async function hostNow() {
   if (bad.length) { S.sel = bad[0].i; renderQList(); renderQForm(); return toast(`Question ${bad[0].i + 1} isn't finished: ${bad[0].p[0]}`, true); }
   await save();
   if (!S.quiz.id) return;
+  // If a host screen already seems to be running this quiz (another tab, another device, a Fire Stick that's still on), check
+  // before opening a second one — two host screens fighting over the same game confuses every player's phone.
+  let live = '';
+  try { const r = await api('list'); live = r.quizzes.find((q) => q.id === S.quiz.id)?.live || ''; } catch {}
+  if (live && !(await confirmBox('Launch the host screen?', `This quiz already looks like it's being hosted — game ${live}. Opening another host screen for it can make both fight over the same game. Launch anyway?`, 'Launch anyway'))) return;
+  const panel = await panelChoice();
   window.open('host.html?quiz=' + S.quiz.id, '_blank');
+  if (panel) panelWin(S.quiz.id);
+}
+/** Asks whether to control this game from a phone's host panel (buttons move there, and the host screen itself
+ *  goes bare) or keep the buttons on the host screen itself as usual. Used by hostNow(); the "▶ Host + Traitor
+ *  screen" card button skips the question and always opens the panel, since that one's already decided. */
+function panelChoice() {
+  return new Promise((res) => {
+    const m = modal(`<h3 style="margin-top:0">Launch the host panel?</h3><p class="muted">It opens in a window of its own — never shown to the players or the call — with buttons to move the quiz on, go back, end it, launch the call and more. Choose this and the host screen itself shows no buttons at all, just the quiz. Choose "No panel" and the host screen keeps all its own buttons, as usual.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn btn-ghost" data-no>No panel — keep the buttons on screen</button><button class="btn btn-primary" data-yes>Yes, launch the panel</button></div>`);
+    $('[data-no]', m).onclick = () => { m.remove(); res(false); };
+    $('[data-yes]', m).onclick = () => { m.remove(); res(true); };
+  });
+}
+/** The "🧪 Test one screen" button: a self-playing test game (5 bots, auto-advance, nothing saved) plus this phone
+ *  joined to it straight into one-screen mode — so the GM can see exactly what a one-screen player sees, hear a
+ *  simulated caller to check the audio, and watch the mic level meter to check their own voice is picked up,
+ *  without needing a second real phone or a Fire Stick for the other half of the test. */
+async function testOneScreen() {
+  const bad = S.quiz.questions.map((q, i) => ({ i, p: validate(q) })).filter((x) => x.p.length);
+  if (!S.quiz.questions.length) return toast('Add a question first.', true);
+  if (bad.length) { S.sel = bad[0].i; renderQList(); renderQForm(); return toast(`Question ${bad[0].i + 1} isn't finished: ${bad[0].p[0]}`, true); }
+  await save();
+  if (!S.quiz.id) return;
+  const code = LQ.newCode();
+  window.open(`host.html?quiz=${S.quiz.id}&test=1&bots=5&auto=1&code=${code}`, '_blank');
+  window.open(`play.html?g=${code}&selftest=1`, '_blank');
+  toast('🧪 Starting a test game with 5 bots, and opening your phone into it in one-screen mode…');
 }
 /** Shows question i in the form (clamped), leaving the planner. */
 function selectQ(i) {

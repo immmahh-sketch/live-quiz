@@ -113,10 +113,14 @@ function trEnsure() {
     streak: {}, shield: {}, notices: [], screen: null, hidden: 0, hiddenMate: 0, act: { steal: 0, power: 0, msg: 0 }, fake: {}, show: {}, hold: null, team: null, teams: {}, mate: null, prop: null, chat: [], recruit: null, recruitOffered: false, lists: {}, roster: [], needTwo: false, twoAtHalf: false, finalDone: false, banishedFinal: [], tableDone: false, votes: {}, list: null, twentyAdded: false, revealed: false, log: [], msgBreak: 0, msgs: 0, stealShown: false, banishedBefore: [] };
   persist();
 }
-/** The code of this live game, left on the quiz so the host's phone can find it (builder: 🗡 Traitors on the quiz's card). */
+/** The code of this live game, left on the quiz so the builder can find it: the Traitors/stunt phone panel, and the Host
+ *  button's "this quiz already looks like it's running" warning (any real game registers, not just Traitors ones). */
 /** The host's phone panel is wanted by Traitors games, and by any quiz with stunt prompts or its own panel buttons. */
 const panelWanted = () => trOn() || !!(G.quiz && (G.quiz.settings?.hostPanel || G.quiz.settings?.hostUi?.panel || (G.quiz.questions || []).some((q) => q.cue)));
-function trRegisterLive() { if (!panelWanted() || !G.quizId) return; api('live_set', { id: G.quizId, code: G.code }).catch(() => {}); }
+const liveRegWanted = () => !!G.quizId && !WARMUP && !PREVIEW && !DEMO && !G.test;
+function trRegisterLive() { if (!liveRegWanted()) return; api('live_set', { id: G.quizId, code: G.code }).catch(() => {}); }
+/** Clears the live flag once the game ends, so the Host button's warning doesn't keep firing on a finished game. */
+function trClearLive() { if (!liveRegWanted()) return; api('live_set', { id: G.quizId, code: '' }).catch(() => {}); }
 
 // ---------------------------------------------------------------- what the phones are told
 /** The public side of it, in every state broadcast: nothing here says who the Traitor is. */
