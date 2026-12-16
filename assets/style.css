@@ -137,6 +137,13 @@ textarea { min-height: 80px; resize: vertical; }
 .qtile .mv button { border: 0; background: transparent; cursor: pointer; padding: 0 4px; line-height: 1; color: var(--ink-3); font-size: .8rem; }
 .qtile .mv button:hover { color: var(--brand); }
 .roundhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 6px 6px; border-top: 2px solid var(--line); margin-top: 4px; }
+.ovround h3 { margin: 18px 0 8px; font-size: 1rem; border-top: 2px solid var(--line); padding-top: 10px; }
+.ovround:first-child h3 { border-top: 0; padding-top: 0; margin-top: 10px; }
+.ovrow { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--paper); margin-bottom: 6px; }
+.ovt { font-size: 1.1rem; text-align: center; }
+.ovtext { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; }
+.ovtext b { font-weight: 700; }
+.ovans { color: var(--ink-3); font-weight: 700; font-size: .85rem; }
 .roundhead:first-child { border-top: 0; margin-top: 0; }
 .roundhead .rt { font-weight: 900; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .roundhead .rt small { display: block; color: var(--brand); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }

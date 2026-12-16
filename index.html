@@ -1066,7 +1066,7 @@ function renderEditor() {
   view.innerHTML = `
     <div class="edhead">
       <div class="row"><button class="btn btn-ghost btn-sm" id="back">← Quizzes</button><input type="text" id="title" value="${esc(q.title)}" class="grow" style="font-weight:900;font-size:1.2rem;max-width:560px" placeholder="Quiz title"><span id="saveState" class="muted small"></span></div>
-      <div class="row"><button class="btn btn-ghost btn-sm" id="planner">📋 Rounds</button><button class="btn btn-ghost btn-sm" id="settings">⚙ Settings</button><button class="btn btn-ghost btn-sm" id="aiAdd">✨ Add with AI</button><button class="btn btn-ghost btn-sm" id="iljty" title="Plant stunts during the night and ask about them later; the prompts pop up on your host panel">🎬 Add &quot;I Literally Just Told You&quot;</button><button class="btn btn-ghost btn-sm" id="checkAll" title="Fact-check every question with AI">✔ Check all</button><button class="btn btn-ghost btn-sm" id="buildLog" title="How this quiz was written: what the writer was asked and what came back">📜 Build log</button><button class="btn btn-ghost btn-sm" id="keys" title="Keyboard shortcuts: Ctrl+S save · Ctrl+↑/↓ previous/next · Alt+↑/↓ move · Ctrl+D duplicate · Ctrl+Enter another like this · Ctrl+Z undo">⌨</button><div class="grow"></div><span id="edNote" class="ednote">${S.unconfirmed ? UNCONFIRMED : ''}</span>${q.settings.report && q.id ? `<a class="btn btn-ghost btn-sm" href="build.html?quiz=${encodeURIComponent(q.id)}" title="The one-click builder's report on this quiz">📋 Report</a>` : ''}<button class="btn btn-sm" id="save">Save</button><button class="btn btn-primary btn-sm" id="host">▶ Host live</button><button class="btn btn-sm" id="playMe" title="Play this quiz yourself on this phone, the way the warm-ups play: everything on one screen, with bots, nothing saved">📱 Play on my phone</button><button class="btn btn-sm" id="shareLink" title="A link anyone can open to play this quiz on their phone, with no code">🔗 Play link</button></div>
+      <div class="row"><button class="btn btn-ghost btn-sm" id="planner">📋 Rounds</button><button class="btn btn-ghost btn-sm" id="overview" title="Every question and its answer, round by round, in one list — swap or edit any of them from here">🗒 All questions</button><button class="btn btn-ghost btn-sm" id="settings">⚙ Settings</button><button class="btn btn-ghost btn-sm" id="aiAdd">✨ Add with AI</button><button class="btn btn-ghost btn-sm" id="iljty" title="Plant stunts during the night and ask about them later; the prompts pop up on your host panel">🎬 Add &quot;I Literally Just Told You&quot;</button><button class="btn btn-ghost btn-sm" id="checkAll" title="Fact-check every question with AI">✔ Check all</button><button class="btn btn-ghost btn-sm" id="buildLog" title="How this quiz was written: what the writer was asked and what came back">📜 Build log</button><button class="btn btn-ghost btn-sm" id="keys" title="Keyboard shortcuts: Ctrl+S save · Ctrl+↑/↓ previous/next · Alt+↑/↓ move · Ctrl+D duplicate · Ctrl+Enter another like this · Ctrl+Z undo">⌨</button><div class="grow"></div><span id="edNote" class="ednote">${S.unconfirmed ? UNCONFIRMED : ''}</span>${q.settings.report && q.id ? `<a class="btn btn-ghost btn-sm" href="build.html?quiz=${encodeURIComponent(q.id)}" title="The one-click builder's report on this quiz">📋 Report</a>` : ''}<button class="btn btn-sm" id="save">Save</button><button class="btn btn-primary btn-sm" id="host">▶ Host live</button><button class="btn btn-sm" id="playMe" title="Play this quiz yourself on this phone, the way the warm-ups play: everything on one screen, with bots, nothing saved">📱 Play on my phone</button><button class="btn btn-sm" id="shareLink" title="A link anyone can open to play this quiz on their phone, with no code">🔗 Play link</button></div>
     </div>
     <div class="editor"><div class="card qlist" id="qlist"></div><div class="card" id="qform"></div></div>`;
   $('#back').onclick = async () => { if (S.dirty) await save(); loadList(); };
@@ -1075,6 +1075,7 @@ function renderEditor() {
   $('#buildLog').onclick = buildLogModal;
   $('#keys').onclick = shortcutsModal;
   $('#planner').onclick = () => { S.planner = true; renderPlanner(); };
+  $('#overview').onclick = openOverview;
   $('#aiAdd').onclick = () => aiModal(false, cur()?.round || q.rounds[0].id);
   $('#iljty').onclick = () => LQNT.iljty();
   $('#checkAll').onclick = () => checkRounds(q.rounds.map((r) => r.id));
@@ -1234,6 +1235,66 @@ function renderQList() {
   $$('[data-ai]', ql).forEach((b) => b.onclick = () => aiModal(false, b.dataset.ai));
   $('#addRound').onclick = addRound;
   bindDrag(ql);
+  renderOverview(); // the "All questions" overview, if it is open, stays in step with every change here (no-ops when it is closed)
+}
+/** A short, honest one-liner of a question's right answer, for the "All questions" overview — not the full fact-check detail summaryOf() gives the AI. */
+function shortAnswerOf(q) {
+  if (q.type === 'choice') return esc(q.options.find((o) => o.id === q.correct)?.text || '?');
+  if (q.type === 'tf') return q.answer === false ? 'False' : 'True';
+  if (q.type === 'text' || q.type === 'club' || q.type === 'dingbat' || q.type === 'highlow' || q.type === 'tune') return esc((q.answers || []).filter((a) => String(a).trim())[0] || '?');
+  if (q.type === 'order') return esc(q.items.filter((i) => i.text.trim()).map((i) => i.text).join(' → '));
+  if (q.type === 'smash') return esc(q.smash || '?');
+  if (q.type === 'wheel') return esc(q.phrase || '?');
+  if (q.type === 'rhyme') return esc(`${q.answer1 || '?'} / ${q.answer2 || '?'}`);
+  if (q.type === 'nearest') return esc(`${q.answer ?? '?'}${q.unit ? ' ' + q.unit : ''}`);
+  if (q.type === 'sort') return `${q.categories.filter((c) => c.name.trim()).length} categories`;
+  if (q.type === 'match') return `${q.pairs.length} pairs`;
+  if (['potato', 'koth', 'chase', 'race', 'blockbusters'].includes(q.type)) return `${(q.bank || []).filter((b) => b.text.trim()).length} rows`;
+  if (q.type === 'wipeout') return `${(q.right || []).filter((i) => i.text.trim()).length} right, ${(q.wrong || []).filter((i) => i.text.trim()).length} wrong`;
+  if (q.type === 'twenty') return esc((q.answers || [])[0] || '?');
+  if (q.type === 'draw') return `${(q.words || []).filter((w) => String(w).trim()).length} words`;
+  if (q.type === 'pin') return q.place ? esc(q.place) : '(map target)';
+  if (q.type === 'cards') return `${LQ.cardsOf(q).length} cards`;
+  if (q.type === 'behind') return `${LQ.behindOf(q).length} rows`;
+  if (q.type === 'unique' || q.type === 'survey' || q.type === 'whosaid' || q.type === 'about') return '(no single right answer)';
+  return '';
+}
+/** One row of the "All questions" overview: the question, its answer, and Swap/Edit. */
+function overviewRowHtml(q, i) {
+  const T = TYPES[q.kind || q.type] || { icon: '❓', label: q.type };
+  const ans = shortAnswerOf(q);
+  return `<div class="ovrow" data-ovi="${i}">
+    <span class="ovt" title="${esc(T.label)}">${T.icon}</span>
+    <span class="ovtext"><b>${esc(q.text) || '<span class="muted">Untitled question</span>'}</b>${ans ? `<br><span class="ovans">✔ ${ans}</span>` : ''}</span>
+    <span class="row" style="gap:4px"><button class="btn btn-ghost btn-sm" data-ovedit="${i}">Edit</button>${HAND_MADE.includes(q.kind || q.type) || q.handMade ? '' : `<button class="btn btn-ghost btn-sm" data-ovswap="${i}" ${S.swapping.has(q.id) ? 'disabled' : ''}>${S.swapping.has(q.id) ? '🔄 Swapping…' : '🔄 Swap'}</button>`}</span>
+  </div>`;
+}
+function overviewHtml() {
+  const qs = S.quiz.questions;
+  const body = S.quiz.rounds.map((r, ri) => {
+    const inRound = qs.map((q, i) => [q, i]).filter(([q]) => q.round === r.id);
+    const rows = inRound.filter(([q]) => q.type !== 'slide').map(([q, i]) => overviewRowHtml(q, i)).join('');
+    return `<div class="ovround"><h3>Round ${ri + 1}${esc(r.title) ? ' · ' + esc(r.title) : ''}</h3>${rows || '<p class="muted small">No questions yet.</p>'}</div>`;
+  }).join('');
+  return `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🗒 All questions</h2><button class="btn btn-ghost btn-sm" id="ovClose">✕ Close</button></div>
+    <p class="muted small" style="margin-top:4px">Every question and its answer, round by round. Swap sends one back to the bank and brings in a fresh one of the same type; Edit opens it in the usual editor.</p>
+    <div id="qOverview">${body}</div>`;
+}
+function bindOverview(box) {
+  $('#ovClose', box).onclick = closeOverview;
+  $$('[data-ovedit]', box).forEach((b) => b.onclick = () => { S.sel = +b.dataset.ovedit; S.planner = false; closeOverview(); renderQList(); renderQForm(); $('#qlist .qtile.active')?.scrollIntoView({ block: 'center' }); });
+  $$('[data-ovswap]', box).forEach((b) => b.onclick = () => rejectQuestion(S.quiz.questions[+b.dataset.ovswap], 'swap'));
+}
+function openOverview() {
+  if ($('#qOverviewBg')) return;
+  const bg = modal(overviewHtml()); bg.id = 'qOverviewBg'; bg.querySelector('.modal').style.cssText = 'max-width:880px;width:92vw;max-height:86vh;overflow:auto';
+  bindOverview(bg);
+}
+function closeOverview() { $('#qOverviewBg')?.remove(); }
+function renderOverview() {
+  const bg = $('#qOverviewBg'); if (!bg) return;
+  const box = bg.querySelector('.modal'); box.innerHTML = overviewHtml();
+  bindOverview(bg);
 }
 /** ▲/▼ (and Alt+↑/↓): within the round, or at its ends into the previous round (at its end) or the next (at its start). */
 function moveQ(i, d) {
