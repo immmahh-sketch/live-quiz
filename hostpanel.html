@@ -48,6 +48,11 @@
   #hpConfirm { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 18px; }
   #hpConfirm > div { background: #2b1115; border-radius: 16px; padding: 18px; max-width: 420px; width: 100%; }
   #hpConfirm h3 { margin: 0 0 6px; }
+  .hp-plist { display: grid; gap: 6px; margin-top: 8px; }
+  .hp-prow { display: flex; align-items: center; gap: 8px; background: rgba(244,233,208,.1); border-radius: 11px; padding: 7px 10px; }
+  .hp-prow .nm { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hp-prow .sc { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hp-prow button { background: rgba(217,4,41,.25); color: #ff9a9a; border: 1px solid rgba(217,4,41,.5); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
 </style>
 </head>
 <body class="hostpanel">
@@ -144,13 +149,26 @@ function drawAlerts(d) {
   titleFlash(d.hold ? '✋ HOLD ON' : d.cue ? '🟢 DO IT: ' + d.cue.title : '');
 }
 
+// ---- everyone's scores, always visible, with a boot button for anyone who has left or lost connection
+function scoresHtml(d) {
+  const list = (d.players || []).slice().sort((a, b) => b.score - a.score);
+  return `<div class="hp-card"><b>👥 Players · ${list.length}</b>${list.length ? `<div class="hp-plist">${list.map((p) => `<div class="hp-prow"><span>${esc(p.emoji || '🙂')}</span><span class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span class="sc">${(p.score || 0).toLocaleString('en-GB')}</span><button type="button" data-boot="${esc(p.pid)}">Boot</button></div>`).join('')}</div>` : '<div class="small">Nobody has joined yet.</div>'}</div>`;
+}
+function bindScores(box) {
+  $$('[data-boot]', box).forEach((b) => b.onclick = async () => {
+    const pid = b.dataset.boot, p = last?.players?.find((x) => x.pid === pid); if (!p) return;
+    if (!(await confirmIt(`Remove ${p.name} from the game?`, "Their score goes with them. If they come back and join again they start from nought. Use this for someone who has left or lost connection.", 'Remove'))) return;
+    ask({ op: 'kick', pid });
+  });
+}
 // ---- the panel itself
 function draw() {
   const d = last; if (!d) return;
   drawAlerts(d);
   LQHostCtl.render($('#hpCtl'), d, ask, confirmIt);
   const main = $('#hpMain');
-  if (!d.on) { main.innerHTML = `<div class="hp-card"><b>${esc(d.note || 'Traitors mode is not on for this quiz.')}</b></div>`; return; }
+  const scores = scoresHtml(d);
+  if (!d.on) { main.innerHTML = `${scores}<div class="hp-card"><b>${esc(d.note || 'Traitors mode is not on for this quiz.')}</b></div>`; bindScores(main); return; }
   const tr = d.players.find((p) => p.pid === d.traitor), mate = d.mate ? d.players.find((p) => p.pid === d.mate) : null;
   sel2 = sel2.filter((x) => d.players.some((p) => p.pid === x && !p.bot));
   const keepText = $('#tmText', main)?.value || '', hadFocus = document.activeElement?.id === 'tmText';
@@ -159,12 +177,14 @@ function draw() {
     <div class="hp-row" style="margin-top:8px"><button class="hp-btn sm on" data-p2go ${sel2.length === 2 ? '' : 'disabled'}>Make them the Traitors</button><button class="hp-btn sm" data-p2rand>🎲 Pick two at random</button></div></div>`;
   const pickers = `<div class="hp-row" style="margin-bottom:8px"><button class="hp-btn sm" data-rand>🎲 Pick at random</button><button class="hp-btn sm" data-ref>↻ Refresh</button></div>
     <div class="hp-grid">${d.players.slice().sort((a, b) => b.score - a.score).map((p) => `<button class="hp-btn ${p.pid === d.traitor ? 'on' : ''}" data-pick="${p.pid}"><span>${esc(p.emoji || '🙂')} ${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><small>${p.score}</small></button>`).join('') || '<p class="hp-muted">Nobody has joined yet.</p>'}</div>`;
-  main.innerHTML = `${d.note ? `<div class="hp-card" style="background:#43181d"><b style="color:#ff9a9a">${esc(d.note)}</b></div>` : ''}
+  main.innerHTML = `<details><summary>👥 ${d.players.length} player${d.players.length === 1 ? '' : 's'} · scores and boot</summary>${scores}</details>
+    ${d.note ? `<div class="hp-card" style="background:#43181d"><b style="color:#ff9a9a">${esc(d.note)}</b></div>` : ''}
     ${tr ? `<div class="hp-card"><b>🗡 ${esc(tr.emoji || '')} ${esc(tr.name)} is the Traitor${mate ? ` · and 🗡 ${esc(mate.emoji || '')} ${esc(mate.name)} (recruited)` : ''}</b><div class="small">This half left: 💰 ${d.stealsLeft ?? '?'} · 🎁 ${d.powers?.gift ?? '?'} · 🚫 ${d.powers?.block ?? '?'} · ✨ ${d.powers?.dbl ?? '?'} · secret bonus waiting: ${(d.hidden || 0).toLocaleString('en-GB')} · ${d.tableDone ? (d.listIn ? '📋 list in' : '📋 waiting for their list') : 'half-time vote to come'}${d.set && Object.values(d.set).some(Boolean) ? `<br>Lined up for the next question: ${[['gift', '🎁'], ['block', '🚫'], ['dbl', '✨']].filter(([k]) => d.set[k]).map(([k, ic]) => `${ic} ${esc(d.players.find((x) => x.pid === d.set[k])?.name || (d.set[k] === d.traitor ? 'themselves' : '?'))}`).join(' · ')}` : ''}</div></div>`
       : (d.needTwo ? twoBlock : `<div class="hp-card"><b>Nobody is the Traitor yet.</b><div class="small">Pick one:</div><div style="margin-top:8px">${pickers}</div></div>`)}
     ${tr ? `<div class="hp-feed"><div style="font-weight:800;margin:0 0 4px;font-size:.9rem">Everything the Traitor does <span class="hp-muted">(only you see this, live)</span></div>${d.log?.length ? `<ul>${d.log.slice().reverse().map((l) => `<li><span class="tm">${t0(l.t)}</span> ${esc(l.text)}</li>`).join('')}</ul>` : '<p class="hp-muted" style="margin:4px 0">Nothing yet. It appears here the moment they do it.</p>'}</div>` : ''}
     ${tr ? `<div class="hp-card"><b>✉ Write to the Traitor</b> <span class="hp-muted">(a letter from Claudia, only they see it)</span><textarea class="hp-in" id="tmText" rows="2" maxlength="280" placeholder="Your secret message…"></textarea><div class="hp-row" style="margin-top:6px"><button class="hp-btn sm on" data-tell="traitor">Send to ${esc(tr.name)}</button>${mate ? `<button class="hp-btn sm" data-tell="mate">Send to ${esc(mate.name)}</button><button class="hp-btn sm" data-tell="both">Both</button>` : ''}</div></div>` : ''}
     ${tr ? `<details id="hpDet" ${detOpen ? 'open' : ''}><summary>Change the Traitor</summary><div style="margin-top:8px">${pickers}</div></details>` : ''}`;
+  bindScores(main);
   const det = $('#hpDet', main); if (det) det.addEventListener('toggle', () => { detOpen = det.open; });
   const tx = $('#tmText', main); if (tx) { tx.value = keepText; if (hadFocus) tx.focus(); }
   $$('[data-p2]', main).forEach((b) => b.onclick = () => { const x = b.dataset.p2; sel2 = sel2.includes(x) ? sel2.filter((y) => y !== x) : [...sel2, x].slice(-2); draw(); });

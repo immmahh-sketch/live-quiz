@@ -2432,8 +2432,13 @@ async function finish() {
 /** Removes a player who has left or lost connection, so the game stops waiting for them. Their phone is told. */
 function kickPlayer(pid) {
   const p = G.players[pid]; if (!p) return;
-  ask(`Remove ${p.name} from the game?`, 'Their score goes with them. If they come back and join again they start from nought.', 'Remove', 'Keep').then((ok) => {
-    if (!ok) return;
+  ask(`Remove ${p.name} from the game?`, 'Their score goes with them. If they come back and join again they start from nought.', 'Remove', 'Keep').then((ok) => { if (ok) kickPlayerNow(pid); });
+}
+/** The actual removal, with no dialog: used by kickPlayer once the host screen's own confirm says yes, and directly by the
+ *  host panel (traitors.js onTrCtl, op 'kick'), which already confirmed on its own device before sending the request. */
+function kickPlayerNow(pid) {
+  const p = G.players[pid]; if (!p) return '';
+  {
     delete G.players[pid];
     if (G.bots) G.bots = G.bots.filter((b) => b.pid !== pid);
     present.delete(pid);
@@ -2449,7 +2454,8 @@ function kickPlayer(pid) {
     send('kick', { pid });
     persist(); render(); broadcastState(); maybeAllAnswered();
     toast(`${p.name} removed`);
-  });
+    return `${p.name} removed.`;
+  }
 }
 /** Closing a preview: a tab opened by the builder can close itself, but phones and installed apps refuse, so if it is still here a moment later it goes back to the builder instead. */
 function closePreview() {

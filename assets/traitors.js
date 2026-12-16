@@ -783,6 +783,7 @@ async function onTrCtl(payload) {
   let note = '', ctlNote = '';
   if (m.op === 'ctl') ctlNote = hostCtl(String(m.name || ''));
   else if (m.op === 'cuedone') { (G.cueDone = G.cueDone || {})[String(m.id)] = 1; persist(); }
+  else if (m.op === 'kick') { if (!G.players[m.pid]) note = 'That player has already gone.'; else ctlNote = typeof kickPlayerNow === 'function' ? kickPlayerNow(m.pid) : ''; }
   else if (!trOn()) note = 'Traitors mode is not switched on for this quiz (Settings).';
   else if (m.op === 'pick') note = trSetTraitor(m.pid, 'picked') ? '' : 'That player is not in the game.';
   else if (m.op === 'pick2') { note = trPickTwo(m.a, m.b) ? '' : 'Choose two different players who are in the game.'; }
