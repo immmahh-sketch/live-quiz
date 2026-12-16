@@ -811,7 +811,8 @@ function hostBarState() {
   const nb = hostNextBtn();
   return { game: true, xm: typeof xmPanel === 'function' ? xmPanel() : null, phase: G.phase, players: Object.keys(G.players || {}).length, primary: nb.el ? nb.el.textContent.trim() : '', canNext: nb.kind !== 'none', canSkip: typeof canSkip === 'function' && canSkip(), canBack: typeof canBack === 'function' && canBack(), music: typeof musicOn === 'function' && musicOn(), callState: window.QuizCall ? QuizCall.state : 'off', callOk: !!(window.QuizCall && QuizCall.supported() && !WARMUP), fs: !!document.fullscreenElement, ui: LQ.HOSTUI.list(G.quiz?.settings, 'panel'), paused: !!G.paused, cam: !!(window.QuizCam && QuizCam.on && QuizCam.enabled), camOk: !!(window.QuizCam && QuizCam.on), bots: !!(G.bots && G.bots.length), botsN: (G.bots || []).length, botsMax: (G.bots || []).length >= MAX_BOTS, brk: !!(G.brk && G.phase === 'slide'),
     canScoreReplay: typeof canScoreReplayToggle === 'function' && canScoreReplayToggle(), scoreReplayOn: typeof question === 'function' && !!G.scoreReplay?.[question()?.id],
-    canJump: typeof canJump === 'function' && canJump(), total: typeof total === 'function' ? total() : 0, qn: typeof qNum === 'function' && typeof question === 'function' ? qNum(G.qIndex) : 0 };
+    canJump: typeof canJump === 'function' && canJump(), total: typeof total === 'function' ? total() : 0, qn: typeof qNum === 'function' && typeof question === 'function' ? qNum(G.qIndex) : 0,
+    canTorch: typeof XMT !== 'undefined' && !!XMT.raf };
 }
 /** A button pressed on the host panel: done here as if the host screen's own button had been pressed. Returns a short note for the panel ('' when all is well). */
 function hostCtl(name) {
@@ -819,6 +820,7 @@ function hostCtl(name) {
     if (name.startsWith('xm:') && typeof xmCtl === 'function') return xmCtl(name); // Christmas Day's own buttons (assets/xmas.js)
     if (name.startsWith('jump:')) return typeof jumpToQuestion === 'function' ? jumpToQuestion(name.slice(5)) : '';
     if (name === 'scorereplay') return typeof toggleScoreReplay === 'function' ? toggleScoreReplay() : '';
+    if (name.startsWith('torch:')) { const [tx, ty] = name.slice(6).split(',').map(Number); return typeof xmTorchManual === 'function' ? xmTorchManual(tx, ty) : ''; }
     if (name === 'next') {
       if (document.querySelector('.modal-bg')) return 'A box is open on the host screen: close it there first.';
       const nb = hostNextBtn();

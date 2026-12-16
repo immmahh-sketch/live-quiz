@@ -23,6 +23,10 @@ const LQHostCtl = (() => {
       .hc-jump { display: flex; gap: 6px; margin-top: 8px; }
       .hc-jump input { width: 90px; font: inherit; font-size: .95rem; padding: 10px; border-radius: 10px; border: 1px solid rgba(244,233,208,.3); background: rgba(244,233,208,.08); color: #f4e9d0; }
       .hc-jump .hc-btn { flex: 1; }
+      .hc-torch-cap { margin: 10px 0 4px; font-size: .78rem; opacity: .7; }
+      .hc-torch { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid rgba(244,233,208,.3); background: repeating-linear-gradient(45deg, rgba(244,233,208,.05) 0 10px, rgba(244,233,208,.1) 10px 20px); cursor: crosshair; touch-action: none; overflow: hidden; }
+      .hc-torch-dot { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255,230,160,.9), rgba(255,190,80,0) 70%); opacity: .5; pointer-events: none; transition: opacity .15s; }
+      .hc-torch-dot.live { opacity: 1; }
       .hc-msg { margin-top: 8px; font-size: .85rem; color: #ffd60a; min-height: 1.1em; }`;
     document.head.appendChild(s);
   }
@@ -45,6 +49,8 @@ const LQHostCtl = (() => {
     const scoreHtml = (b.canScoreReplay || b.scoreReplayOn) ? `<div class="hc-main"><button class="hc-btn ${b.scoreReplayOn ? 'on' : ''}" type="button" data-c="scorereplay" ${b.canScoreReplay ? '' : 'disabled'}>${b.scoreReplayOn ? '✅ Scoring this repeat' : '🧪 Score this repeat'}</button></div>` : '';
     // Jump straight to a question by number (Question N of Total, same as the big screen), instead of Back/Skip one at a time.
     const jumpHtml = b.canJump ? `<div class="hc-jump"><input type="number" min="1" max="${b.total || 999}" inputmode="numeric" id="hcJumpN" placeholder="Q# of ${b.total || '?'}"><button class="hc-btn sm" type="button" data-jumpgo>⏩ Jump</button></div>` : '';
+    // The torch, while it's out: click and drag around this pad to steer it on the big screen yourself.
+    const torchHtml = b.canTorch ? `<div class="hc-torch-cap">🔦 Drag to steer the torch</div><div class="hc-torch" id="hcTorch"><div class="hc-torch-dot"></div></div>` : '';
     const btn = (id) => { const d2 = def[id]; return d2 ? `<button class="hc-btn ${d2.on ? 'on' : ''} ${d2.cls || ''}" type="button" data-c="${id}" ${d2.dis ? 'disabled' : ''}>${d2.t}</button>` : ''; };
     // Before the game and after it (only when the quiz has no buttons on the host screen) some buttons make no sense.
     const lobby = b.phase === 'lobby', over = b.phase === 'final', idle = lobby || over;
@@ -63,7 +69,7 @@ const LQHostCtl = (() => {
       ${scoreHtml}
       ${big ? `<div class="hc-main">${big}</div>` : ''}
       ${rest ? `<div class="hc-grid">${rest}</div>` : ''}
-      ${jumpHtml}<div class="hc-msg"></div></div>`;
+      ${jumpHtml}${torchHtml}<div class="hc-msg"></div></div>`;
     const say = (t) => { shown = t; const m = box.querySelector('.hc-msg'); if (m) m.textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { shown = ''; const m2 = box.querySelector('.hc-msg'); if (m2) m2.textContent = ''; }, 6000); };
     if (box._hc === html) { if (d.ctlNote) say(d.ctlNote); return; } // unchanged: leave the buttons alone (a redraw between a touch's down and up would lose the tap)
     const keepJump = box.querySelector('#hcJumpN')?.value || '', jumpHad = document.activeElement?.id === 'hcJumpN';
@@ -87,6 +93,22 @@ const LQHostCtl = (() => {
       };
       jumpGo.onclick = doJump;
       box.querySelector('#hcJumpN').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doJump(); } };
+    }
+    const torch = box.querySelector('#hcTorch');
+    if (torch) {
+      const dot = torch.querySelector('.hc-torch-dot');
+      let lastSend = 0;
+      const sendAt = (cx, cy) => {
+        const r = torch.getBoundingClientRect(), x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+        dot.style.left = (x * 100) + '%'; dot.style.top = (y * 100) + '%'; dot.classList.add('live');
+        const now = performance.now(); if (now - lastSend < 60) return; // a position every ~60ms is plenty smooth, and keeps the call quiet
+        lastSend = now; ask({ op: 'ctl', name: 'torch:' + x.toFixed(3) + ',' + y.toFixed(3) });
+      };
+      let dragging = false;
+      torch.onpointerdown = (e) => { dragging = true; torch.setPointerCapture(e.pointerId); sendAt(e.clientX, e.clientY); };
+      torch.onpointermove = (e) => { if (dragging) sendAt(e.clientX, e.clientY); };
+      const stop = () => { dragging = false; dot.classList.remove('live'); }; // letting go hands steering back to the autopilot within a moment
+      torch.onpointerup = stop; torch.onpointercancel = stop;
     }
   }
   return { render };

@@ -21,26 +21,64 @@ function xmCutOverlay() {
   return el;
 }
 function xmCutOff() { cancelAnimationFrame(XMT.raf); XMT.raf = 0; XMT.mode = ''; XMT.key = ''; document.getElementById('xmcut')?.remove(); }
+/** Nearest-neighbour chain length from (x,y) through every point in pts — a quick estimate of how far the
+ *  beam still has to travel to cover a set of letters, used to work out whether it needs to hurry. */
+function xmChainLen(x, y, pts) {
+  let total = 0; const rem = pts.slice();
+  while (rem.length) {
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < rem.length; i++) { const d = Math.hypot(rem[i].cx - x, rem[i].cy - y); if (d < bd) { bd = d; bi = i; } }
+    total += bd; x = rem[bi].cx; y = rem[bi].cy; rem.splice(bi, 1);
+  }
+  return total;
+}
 /** The beam: wanders the screen at random, never settling, lighting only the letters it is over right now — a moment ago is already dark again, so
- *  the room has to remember what it saw and piece the question and answers together. Keeps wandering like this for as long as the root stays on screen. */
+ *  the room has to remember what it saw and piece the question and answers together. While any letter of the question or the answers has not yet
+ *  been shown, the beam heads for the nearest one that still needs it (speeding up if it is running out of time) instead of wandering free, so that
+ *  every letter of the question has shown at least once within 10s and every letter of the answers within 20s. Once both are covered it goes back
+ *  to free wandering for as long as the root stays on screen. */
 function xmTorchStart(root) {
   cancelAnimationFrame(XMT.raf);
   const W = innerWidth, H = innerHeight;
-  XMT.letters = [...root.querySelectorAll('.xl')].map((el) => { const r = el.getBoundingClientRect(); return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, lit: false }; });
+  XMT.letters = [...root.querySelectorAll('.xl')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, lit: false, ever: false, grp: el.closest('.xmcq-q') ? 'q' : el.closest('.xmcq-a') ? 'a' : null };
+  });
   // the beam should mostly wander over where the words actually are, not the empty margins
   const xs = XMT.letters.map((l) => l.cx), ys = XMT.letters.map((l) => l.cy);
   XMT.bx0 = xs.length ? Math.min(...xs) : W * 0.1; XMT.bx1 = xs.length ? Math.max(...xs) : W * 0.9;
   XMT.by0 = ys.length ? Math.min(...ys) : H * 0.1; XMT.by1 = ys.length ? Math.max(...ys) : H * 0.9;
   XMT.x = (XMT.bx0 + XMT.bx1) / 2; XMT.y = (XMT.by0 + XMT.by1) / 2; XMT.target = null; XMT.t0 = performance.now(); XMT.last = XMT.t0;
-  const R = Math.max(60, Math.min(W, H * 1.6) * 0.045), base = W * 0.32; // half the old reach: you have to really remember, not just wait for it to come round
+  XMT.qDeadline = XMT.t0 + 10000; XMT.aDeadline = XMT.t0 + 20000; XMT.manual = 0; XMT.wasManual = false;
+  const R = Math.max(60, Math.min(W, H * 1.6) * 0.045) * 1.3, base = W * 0.32; // a third bigger reach than before, so there's still real remembering to do, just not an impossible amount
   const beam = root.querySelector('.xmbeam');
   const frame = (now) => {
     if (!document.body.contains(root)) return;
     const dt = Math.min(0.05, (now - XMT.last) / 1000); XMT.last = now;
-    if (!XMT.target || Math.hypot(XMT.tx - XMT.x, XMT.ty - XMT.y) < 6) { XMT.tx = XMT.bx0 + Math.random() * (XMT.bx1 - XMT.bx0); XMT.ty = XMT.by0 + Math.random() * (XMT.by1 - XMT.by0); XMT.target = true; }
-    const dx = XMT.tx - XMT.x, dy = XMT.ty - XMT.y, d = Math.hypot(dx, dy) || 1, step = Math.min(d, base * dt);
-    XMT.x += dx / d * step + Math.sin(now / 130) * 0.9; XMT.y += dy / d * step + Math.cos(now / 170) * 0.9;
-    for (const l of XMT.letters) { const on = Math.hypot(l.cx - XMT.x, l.cy - XMT.y) < R; if (on !== l.lit) { l.lit = on; l.el.classList.toggle('lit', on); } }
+    // the host panel's touchpad placed the beam itself within the last moment: hold it exactly there, untouched, instead of
+    // auto-piloting — the instant it stops hearing from the touchpad, this picks up again exactly where it left off
+    const manual = !!XMT.manual && now - XMT.manual < 350;
+    if (XMT.wasManual && !manual) XMT.target = null; // hand-back to autopilot: forget the old target, so it doesn't lurch back to it
+    XMT.wasManual = manual;
+    if (!manual) {
+      const qPend = XMT.letters.filter((l) => l.grp === 'q' && !l.ever), pend = qPend.length ? qPend : XMT.letters.filter((l) => l.grp === 'a' && !l.ever);
+      let speed = base, tx, ty;
+      if (pend.length) {
+        // behind on letters that still need showing: head for the nearest of them, going as fast as it takes to get them all in before the deadline
+        const timeLeft = Math.max(((qPend.length ? XMT.qDeadline : XMT.aDeadline) - now) / 1000, 0.05);
+        speed = Math.max(base, xmChainLen(XMT.x, XMT.y, pend) / timeLeft);
+        let bi = 0, bd = Infinity; pend.forEach((l, i) => { const d = Math.hypot(l.cx - XMT.x, l.cy - XMT.y); if (d < bd) { bd = d; bi = i; } });
+        tx = pend[bi].cx; ty = pend[bi].cy;
+      } else {
+        if (!XMT.target || Math.hypot(XMT.tx - XMT.x, XMT.ty - XMT.y) < 6) { XMT.tx = XMT.bx0 + Math.random() * (XMT.bx1 - XMT.bx0); XMT.ty = XMT.by0 + Math.random() * (XMT.by1 - XMT.by0); XMT.target = true; }
+        tx = XMT.tx; ty = XMT.ty;
+      }
+      const dx = tx - XMT.x, dy = ty - XMT.y, d = Math.hypot(dx, dy) || 1, step = Math.min(d, speed * dt);
+      XMT.x += dx / d * step + Math.sin(now / 130) * 0.9; XMT.y += dy / d * step + Math.cos(now / 170) * 0.9;
+    }
+    // light whatever the beam is over right now, and remember it for good (the deadlines above only care what's still uncovered;
+    // the host panel sweeping by hand covers letters just the same as autopilot does)
+    for (const l of XMT.letters) { const on = Math.hypot(l.cx - XMT.x, l.cy - XMT.y) < R; if (on !== l.lit) { l.lit = on; l.el.classList.toggle('lit', on); } if (on) l.ever = true; }
     root.style.setProperty('--bx', XMT.x + 'px'); root.style.setProperty('--by', XMT.y + 'px'); root.style.setProperty('--br', R * 1.6 + 'px');
     if (beam) beam.style.opacity = 0.82 + Math.sin(now / 90) * 0.06 + (Math.random() < 0.02 ? -0.25 : 0); // the torch flickers
     const bar = root.querySelector('.xmcq-time'); if (bar && G?.q?.deadline && G.phase === 'question') bar.style.width = Math.max(0, Math.min(100, (G.q.deadline - Date.now()) / ((question().time || 60) * 10))) + '%';
@@ -48,11 +86,20 @@ function xmTorchStart(root) {
   };
   XMT.raf = requestAnimationFrame(frame);
 }
+/** The host panel's touchpad (hostctl.js .hc-torch): x and y are 0..1 across the host screen. Called repeatedly while the
+ *  host is dragging; frame() above holds the beam exactly here for 350ms after the last call, then lets go by itself —
+ *  so losing the panel mid-drag just hands back to autopilot instead of leaving the beam stuck. */
+function xmTorchManual(x, y) {
+  if (!XMT.raf || !Number.isFinite(x) || !Number.isFinite(y)) return '';
+  XMT.x = Math.max(0, Math.min(1, x)) * innerWidth; XMT.y = Math.max(0, Math.min(1, y)) * innerHeight; XMT.manual = performance.now();
+  return '';
+}
 function xmLitAll(root) { root.querySelectorAll('.xl').forEach((e) => e.classList.add('lit')); }
 /** The host screen, called from xmDecorate on every redraw: night vision on the cameras, and the black layer with whatever the torch is finding. */
 function xmCutRefresh() {
   const on = typeof xmOn === 'function' && xmOn(), x = on ? G.xm : null;
   document.body.classList.toggle('xm-nv', !!(x && x.nv));
+  if (window.QuizCall && typeof QuizCall.syncNv === 'function') QuizCall.syncNv(); // tells Gather to go night-vision too, on every caller's own screen
   if (!on || !x || G.phase === 'lobby' || G.phase === 'final') return xmCutOff();
   const sc = x.screen, q = G.qIndex >= 0 ? question() : null, ci = xmCutInfo();
   // the last dark question is over and the scores are up: the lights come back

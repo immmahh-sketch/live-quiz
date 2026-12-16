@@ -145,12 +145,17 @@ window.QuizCall = (() => {
 
   // ---------- presence ----------
   // Shaped like a Gather caller's entry. tv:true keeps Gather from giving this
-  // screen a camera tile of its own; quiz:true lets it say who arrived.
+  // screen a camera tile of its own; quiz:true lets it say who arrived. nv rides along so
+  // Gather can go night-vision on everyone's camera (itself included) during the power cut.
   function payload() {
     const live = !!(S.pc && S.pc.connectionState === 'connected');
-    return { name: NAME, mic: false, cam: false, sessionId: live ? S.sessionId : null, tracks: live ? S.published.slice() : [], screen: live ? S.screenName : null, shareKind: 'screen', hand: null, tv: true, quiz: true, tvFull: true };
+    return { name: NAME, mic: false, cam: false, sessionId: live ? S.sessionId : null, tracks: live ? S.published.slice() : [], screen: live ? S.screenName : null, shareKind: 'screen', hand: null, tv: true, quiz: true, tvFull: true, nv: !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv) };
   }
   function track() { if (S.channel && S.subscribed) S.channel.track(payload()).catch(() => {}); }
+  let lastNv = false;
+  // Called from xmas-cut.js whenever the power-cut night-vision flag flips, so the call picks it up
+  // within a redraw instead of waiting for the next unrelated presence update.
+  function syncNv() { const nv = !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv); if (nv !== lastNv) { lastNv = nv; track(); } }
 
   function joinPresence() {
     S.supa = S.supa || LQ.client();
@@ -268,7 +273,7 @@ window.QuizCall = (() => {
   };
 
   return {
-    start, stop, supported,
+    start, stop, supported, syncNv,
     get state() { return S.state; }, get error() { return S.error; }, get people() { return S.people; }, get stream() { return S.stream; },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     // For the camera tile: who is on the call (not this screen), now and on every change.
