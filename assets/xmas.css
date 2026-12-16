@@ -188,7 +188,8 @@ body.xp-blackout .ptimer { position: relative; z-index: 43; }
 .xmblink { position: fixed; inset: 0; z-index: 97; pointer-events: none; background: #000; animation: xmOff 1s steps(1) forwards; }
 @keyframes xmOff { 0% { opacity: 1; } 12% { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 0; } 63% { opacity: 1; } 78% { opacity: 0; } 100% { opacity: 0; } }
 .xpblink { position: fixed; inset: 0; z-index: 99; pointer-events: none; background: #000; animation: xmOff 1s steps(1) forwards; }
-/* night vision on every camera while the power is out */
+/* night vision on every camera while the power is out — above the black cut screen (z-index 95), or it's hidden under it */
+body.xm-nv .camtile, body.xm-nv .tvcol { z-index: 98; }
 body.xm-nv .camtile, body.xm-nv .pface canvas, body.xm-nv .tvcam { filter: grayscale(1) sepia(1) hue-rotate(58deg) saturate(3.4) brightness(.95) contrast(1.55); }
 body.xm-nv .camtile::after, body.xm-nv .tvcam::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: repeating-linear-gradient(0deg, rgba(0,20,0,.28) 0 2px, transparent 2px 4px), radial-gradient(circle, transparent 55%, rgba(0,25,0,.55) 100%); mix-blend-mode: multiply; animation: xmNv .12s steps(2) infinite; }
 @keyframes xmNv { 50% { opacity: .85; } }
