@@ -11,13 +11,33 @@ const SLOT = new URLSearchParams(location.search).get('slot') || '';
 const DEVID = (() => { let d = store('lq_dev' + SLOT); if (!d) { d = 'd_' + Math.random().toString(36).slice(2, 10); store('lq_dev' + SLOT, d); } return d; })(); // this phone, for a Traitor's team of two phones // a second phone panel on the host page is its own player
 const saved = store('lq_player' + SLOT) || {};
 const P = { pid: /^p_[a-z0-9]{6,12}$/.test(saved.pid || '') ? saved.pid : uid('p'), name: saved.name || '', emoji: LQ.EMOJIS.includes(saved.emoji) ? saved.emoji : LQ.EMOJIS[Math.floor(Math.random() * LQ.EMOJIS.length)], code: '', race: null,
-  state: null, receivedAt: 0, deadline: 0, viewKey: '', answered: {}, skipped: {}, sent: {}, low: {}, joined: false, hostSeen: 0, work: {}, member: false, me: '', owner: '', teamAns: {} };
+  state: null, receivedAt: 0, deadline: 0, viewKey: '', answered: {}, skipped: {}, sent: {}, low: {}, joined: false, hostSeen: 0, work: {}, member: false, me: '', owner: '', teamAns: {}, oneScreen: !!store('lq_one_screen') };
 if (typeof teamRestore === 'function') teamRestore(); // a teammate's phone that reloads is still on the team
 let ch = null, sb = null, timerT = null, helloT = null, watchdogT = null;
 
 let toastT;
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000); }
 function send(event, payload) { if (ch) ch.send({ type: 'broadcast', event, payload }); }
+/** No second screen: a phone playing alone gets everything the shared screen shows instead, and its own camera on
+ *  the call besides. Asked for at join, or any time from the call bar (the shared screen just died, say). Confirming
+ *  flips P.oneScreen and remembers it on this phone; cancelling leaves things as they were. */
+function oneScreenConfirm(turningOn, cb) {
+  const bg = document.createElement('div'); bg.className = 'team-modal';
+  bg.innerHTML = `<div class="team-in">${turningOn
+    ? `<h2>🖥 Playing on one screen</h2><p>We really do recommend a second screen for the best experience. Please confirm you'd like to play on just this one, which may put you at a slight disadvantage at times.</p><p class="muted small">Uses your phone's data for the camera — worth knowing if you're not on wifi.</p>`
+    : `<h2>🖥 Back to two screens</h2><p>Switch back to following the shared screen as normal?</p>`}
+    <div class="row" style="justify-content:center;gap:10px;margin-top:16px"><button class="btn btn-ghost" id="osNo">Cancel</button><button class="btn btn-primary" id="osYes">${turningOn ? "Yes, I'll play on one screen" : 'Yes, switch back'}</button></div></div>`;
+  document.body.appendChild(bg);
+  const close = (v) => { bg.remove(); cb(v); };
+  bg.addEventListener('click', (e) => { if (e.target === bg) close(false); });
+  bg.querySelector('#osNo').onclick = () => close(false);
+  bg.querySelector('#osYes').onclick = () => close(true);
+}
+function setOneScreen(on) {
+  P.oneScreen = !!on; store('lq_one_screen', P.oneScreen);
+  if (P.state) render();
+  syncCallBar(P.state);
+}
 
 // ------------------------------------------------------------------ join
 /** The game this phone was last in, if it's less than a day old and hasn't finished. */
@@ -46,9 +66,11 @@ function renderJoin(msg) {
       <button type="button" class="btn btn-ghost btn-block" id="scanBtn" style="margin-top:8px">📷 Scan the QR code on the screen</button></div>
     <div class="field"><label>Your name</label><input type="text" id="name" value="${esc(P.member ? P.me : P.name)}" maxlength="20" autocomplete="nickname" placeholder="What should we call you?" ${code ? 'autofocus' : ''}></div>
     <div class="field"><label>Your emoji</label><div class="emopick">${LQ.EMOJIS.map((e) => `<button type="button" data-em="${e}" class="${e === P.emoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
+    <label class="check" style="margin:2px 0 10px"><input type="checkbox" id="oneScreenBox" ${P.oneScreen ? 'checked' : ''}> I don't have a second screen</label>
     <button class="btn btn-primary btn-lg btn-block">Let's go</button></form>
     ${BHB ? '' : `<p class="center muted small" style="margin:14px 0 0">No game on? <a href="home"><b>Play at home</b></a>: Millionaire, The Chase, The Weakest Link and The 1% Club, on your own or with friends.</p>`}</div>`;
   $$('[data-em]').forEach((b) => b.onclick = () => { P.emoji = b.dataset.em; $$('[data-em]').forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#oneScreenBox').onchange = (e) => { const want = e.target.checked; e.target.checked = P.oneScreen; if (want === P.oneScreen) return; oneScreenConfirm(want, (ok) => { if (ok) { setOneScreen(want); e.target.checked = want; } }); };
   if (P.autoJoin) { P.autoJoin = false; setTimeout(() => { if ($('#join') && $('#code').value && $('#name').value.trim()) $('#join').requestSubmit(); }, 0); }
   $('#scanBtn').onclick = () => scanQr((found) => { $('#code').value = found; if ($('#name').value.trim()) $('#join').requestSubmit(); else $('#name').focus(); });
   $('#join').onsubmit = (e) => {
@@ -366,13 +388,14 @@ function syncReveal(s) {
 // sends the TV's sound back (everyone hearing themselves). The button sits in the bar, apart from the answers, and
 // holding it never touches the game: a second finger can answer meanwhile.
 let callGoneAt = 0, talkPointer = null;
+const oneScreenBtn = () => `<button type="button" data-callact="onescreen" class="osbtn ${P.oneScreen ? 'on' : ''}" title="${P.oneScreen ? 'Playing on one screen — tap to switch back to a shared screen' : 'No shared screen? Play everything from here instead'}">🖥 ${P.oneScreen ? '1 screen' : 'No 2nd screen?'}</button>`;
 function callBarHtml() {
   const st = PhoneCam.state;
   if (st === 'live') return `<span class="cb-live">${PhoneCam.camOn ? '🔴' : '⚪'}</span><span class="cb-text">${PhoneCam.camOn ? 'Camera on in the room' : 'Camera off'}</span>
-    <button data-callact="cam" class="${PhoneCam.camOn ? 'on' : ''}" aria-pressed="${PhoneCam.camOn}">📹 ${PhoneCam.camOn ? 'On' : 'Off'}</button><button type="button" class="ptt" data-ptt aria-label="Hold to talk">🎤 Hold to talk</button>`;
-  if (st === 'joining') return '<span class="cb-text">Joining the call…</span>';
-  if (st === 'error') return `<span class="cb-text">⚠️ ${esc(PhoneCam.error)}</span><button data-callact="start">Try again</button>`;
-  return '<span class="cb-text">📹 Be seen and heard in the room</span><button data-callact="start" class="go">Turn on</button>';
+    <button data-callact="cam" class="${PhoneCam.camOn ? 'on' : ''}" aria-pressed="${PhoneCam.camOn}">📹 ${PhoneCam.camOn ? 'On' : 'Off'}</button><button type="button" class="ptt" data-ptt aria-label="Hold to talk">🎤 Hold to talk</button>${oneScreenBtn()}`;
+  if (st === 'joining') return `<span class="cb-text">Joining the call…</span>${oneScreenBtn()}`;
+  if (st === 'error') return `<span class="cb-text">⚠️ ${esc(PhoneCam.error)}</span><button data-callact="start">Try again</button>${oneScreenBtn()}`;
+  return `<span class="cb-text">📹 Be seen and heard in the room</span><button data-callact="start" class="go">Turn on</button>${oneScreenBtn()}`;
 }
 function syncCallBar(s) {
   if (!window.PhoneCam) return;
@@ -392,7 +415,7 @@ function syncCallBar(s) {
   if (!bar) { bar = document.createElement('div'); bar.id = 'callBar'; bar.className = 'callbar'; document.body.appendChild(bar); }
   bar.classList.toggle('live', PhoneCam.state === 'live');
   // Redrawn only when what it shows changes shape: never mid-press, or the held button would vanish under the finger.
-  const key = [PhoneCam.state, PhoneCam.camOn, PhoneCam.error].join('|');
+  const key = [PhoneCam.state, PhoneCam.camOn, PhoneCam.error, P.oneScreen].join('|');
   if (bar.dataset.k !== key) { bar.dataset.k = key; bar.innerHTML = callBarHtml(); }
   const ptt = $('[data-ptt]', bar);
   if (ptt) { ptt.classList.toggle('talking', PhoneCam.micOn); ptt.textContent = PhoneCam.micOn ? '🎙️ Talking…' : '🎤 Hold to talk'; }
@@ -408,6 +431,7 @@ document.addEventListener('click', (e) => {
   const act = b.dataset.callact, c = P.state?.call;
   if (act === 'start' && c) PhoneCam.start({ room: c.room, pass: c.pass, name: teamMe(), pid: P.pid + (P.member ? '-' + DEVID.slice(-5) : ''), client: sb });
   if (act === 'cam') PhoneCam.setCam(!PhoneCam.camOn);
+  if (act === 'onescreen') { const want = !P.oneScreen; oneScreenConfirm(want, (ok) => { if (ok) setOneScreen(want); }); }
 });
 // push to talk: press opens the mic, letting go (or the finger sliding off the screen, or the phone switching away) shuts it
 const talkStop = () => { if (talkPointer === null) return; talkPointer = null; if (window.PhoneCam && PhoneCam.micOn) PhoneCam.setMic(false); };
