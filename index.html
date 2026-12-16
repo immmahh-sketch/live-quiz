@@ -1177,9 +1177,11 @@ async function testOneScreen() {
 /** Same button, from a quiz's card in the list (already saved, so no validation needed here — host.html filters out
  *  any unfinished questions itself, same as the ▶ Host button does). */
 function testOneScreenFor(id) {
+  // One tab, not two: a phone's browser blocks a second window.open() from the same tap, so the test game itself
+  // runs invisibly inside the player page (play.js builds a hidden host.html iframe from ?spawnhost=) rather than
+  // in a tab of its own — the GM never needs to see or touch it.
   const code = LQ.newCode();
-  window.open(`host.html?quiz=${id}&test=1&bots=5&auto=1&code=${code}`, '_blank');
-  window.open(`play.html?g=${code}&selftest=1`, '_blank');
+  window.open(`play.html?g=${code}&selftest=1&spawnhost=${id}`, '_blank');
   toast('🧪 Starting a test game with 5 bots, and opening your phone into it in one-screen mode…');
 }
 /** Shows question i in the form (clamped), leaving the planner. */

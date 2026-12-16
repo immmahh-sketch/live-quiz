@@ -18,6 +18,20 @@ const saved = store('lq_player' + SLOT) || {};
 const P = { pid: /^p_[a-z0-9]{6,12}$/.test(saved.pid || '') ? saved.pid : uid('p'), name: saved.name || '', emoji: LQ.EMOJIS.includes(saved.emoji) ? saved.emoji : LQ.EMOJIS[Math.floor(Math.random() * LQ.EMOJIS.length)], code: '', race: null,
   state: null, receivedAt: 0, deadline: 0, viewKey: '', answered: {}, skipped: {}, sent: {}, low: {}, joined: false, hostSeen: 0, work: {}, member: false, me: '', owner: '', teamAns: {}, oneScreen: !!store('lq_one_screen') };
 if (SELFTEST) { P.oneScreen = true; store('lq_one_screen', true); if (!P.name) P.name = 'Test (you)'; P.autoJoin = true; }
+// The self-test game itself runs invisibly inside this page, not in a tab of its own: a phone's browser only ever
+// allows the FIRST window.open() from one tap, so a second one (the host screen) would just be silently blocked.
+// camera/microphone need their own "allow" here too — an iframe doesn't inherit the page's own permission, even
+// same-origin — so the host's own call-join (and so the test caller/mic meter inside it) still works.
+(() => {
+  const host = new URLSearchParams(location.search).get('spawnhost');
+  const code = new URLSearchParams(location.search).get('g');
+  if (!host || !code) return;
+  const ifr = document.createElement('iframe');
+  ifr.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0';
+  ifr.setAttribute('allow', 'camera; microphone; autoplay');
+  ifr.src = `host.html?quiz=${encodeURIComponent(host)}&test=1&bots=5&auto=1&code=${encodeURIComponent(code)}`;
+  document.body.appendChild(ifr);
+})();
 if (typeof teamRestore === 'function') teamRestore(); // a teammate's phone that reloads is still on the team
 let ch = null, sb = null, timerT = null, helloT = null, watchdogT = null;
 

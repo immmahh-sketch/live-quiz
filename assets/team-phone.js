@@ -46,7 +46,7 @@ function teamOnMsg(m) {
 function teamAsk() { if (P.joined && ch) send('team', { op: 'code', pid: P.pid }); }
 /** The 👥 Team button, when this phone is in a live game (not watching, not a warm-up, not training). */
 function teamBtnSync() {
-  const s = P.state, want = !!s && P.joined && !P.view && !BHB && !s.roster && !s.preview && !P.partner;
+  const s = P.state, want = !!s && P.joined && !P.view && !BHB && !s.roster && !s.preview && !P.partner && s.phase === 'lobby';
   let b = document.getElementById('teamBtn');
   if (!want) { b?.remove(); return; }
   if (!TM.asked || (!TM.tag && Date.now() - (TM.askedAt || 0) > 3000)) { TM.asked = true; TM.askedAt = Date.now(); teamAsk(); } // asked again until the code arrives
