@@ -306,6 +306,8 @@ textarea { min-height: 80px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .podium *, .podnote, .rpmedal { animation: none !important; } }
 /* Practice questions: played in full, scoring nothing */
 .hpill.practicepill { background: #ffb020; color: #2a1a00; }
+.hpill.practicepill.scoring { background: #2fd067; color: #06210f; }
+.hpill.practicepill.clickable { cursor: pointer; }
 .practicepill.big { display: inline-block; margin-top: 6px; padding: 8px 18px; border-radius: 999px; background: #ffb020; color: #2a1a00; font-weight: 900; font-size: clamp(1rem, 2vw, 1.5rem); }
 .practicebar { margin: 0 0 8px; padding: 6px 12px; border-radius: 12px; background: #fff3d6; color: #6b4a00; font-weight: 900; font-size: .9rem; text-align: center; }
 /* After the race's podium: who lost points */

@@ -20,6 +20,9 @@ const LQHostCtl = (() => {
       .hc-btn.on { background: #8a1c26; border-color: #e8c46a; }
       .hc-btn.end { color: #ff9a9a; } .hc-btn.warn { background: #7a4a00; border-color: #ffd60a; }
       .hc-btn:disabled { opacity: .4; cursor: default; }
+      .hc-jump { display: flex; gap: 6px; margin-top: 8px; }
+      .hc-jump input { width: 90px; font: inherit; font-size: .95rem; padding: 10px; border-radius: 10px; border: 1px solid rgba(244,233,208,.3); background: rgba(244,233,208,.08); color: #f4e9d0; }
+      .hc-jump .hc-btn { flex: 1; }
       .hc-msg { margin-top: 8px; font-size: .85rem; color: #ffd60a; min-height: 1.1em; }`;
     document.head.appendChild(s);
   }
@@ -38,6 +41,10 @@ const LQHostCtl = (() => {
       pause: { t: b.paused ? '▶ Resume' : '⏸ Pause', on: b.paused }, cam: { t: b.cam ? '🎥 Camera: on' : '🎥 Camera: off', on: b.cam, dis: b.camOk === false },
       hurry: { t: '🤖 Hurry the bots up', dis: !b.bots }, addbots: { t: b.botsN ? `🤖 Add 5 more bots (${b.botsN} in)` : '🤖 Add 5 test bots', dis: b.botsMax }, brkplus: { t: '➕ Break: +1 min', dis: !b.brk }, brkminus: { t: '➖ Break: −1 min', dis: !b.brk },
     };
+    // A question asked again after Back: while there is still time, let the host switch whether this repeat scores.
+    const scoreHtml = (b.canScoreReplay || b.scoreReplayOn) ? `<div class="hc-main"><button class="hc-btn ${b.scoreReplayOn ? 'on' : ''}" type="button" data-c="scorereplay" ${b.canScoreReplay ? '' : 'disabled'}>${b.scoreReplayOn ? '✅ Scoring this repeat' : '🧪 Score this repeat'}</button></div>` : '';
+    // Jump straight to a question by number (Question N of Total, same as the big screen), instead of Back/Skip one at a time.
+    const jumpHtml = b.canJump ? `<div class="hc-jump"><input type="number" min="1" max="${b.total || 999}" inputmode="numeric" id="hcJumpN" placeholder="Q# of ${b.total || '?'}"><button class="hc-btn sm" type="button" data-jumpgo>⏩ Jump</button></div>` : '';
     const btn = (id) => { const d2 = def[id]; return d2 ? `<button class="hc-btn ${d2.on ? 'on' : ''} ${d2.cls || ''}" type="button" data-c="${id}" ${d2.dis ? 'disabled' : ''}>${d2.t}</button>` : ''; };
     // Before the game and after it (only when the quiz has no buttons on the host screen) some buttons make no sense.
     const lobby = b.phase === 'lobby', over = b.phase === 'final', idle = lobby || over;
@@ -53,11 +60,15 @@ const LQHostCtl = (() => {
     const html = `<div class="hc">
       ${nextBtn}
       ${xmHtml}
+      ${scoreHtml}
       ${big ? `<div class="hc-main">${big}</div>` : ''}
-      ${rest ? `<div class="hc-grid">${rest}</div>` : ''}<div class="hc-msg"></div></div>`;
+      ${rest ? `<div class="hc-grid">${rest}</div>` : ''}
+      ${jumpHtml}<div class="hc-msg"></div></div>`;
     const say = (t) => { shown = t; const m = box.querySelector('.hc-msg'); if (m) m.textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { shown = ''; const m2 = box.querySelector('.hc-msg'); if (m2) m2.textContent = ''; }, 6000); };
     if (box._hc === html) { if (d.ctlNote) say(d.ctlNote); return; } // unchanged: leave the buttons alone (a redraw between a touch's down and up would lose the tap)
+    const keepJump = box.querySelector('#hcJumpN')?.value || '', jumpHad = document.activeElement?.id === 'hcJumpN';
     box._hc = html; box.innerHTML = html; if (shown) box.querySelector('.hc-msg').textContent = shown;
+    const jn = box.querySelector('#hcJumpN'); if (jn) { jn.value = keepJump; if (jumpHad) jn.focus(); }
     if (d.ctlNote) say(d.ctlNote);
     box.querySelectorAll('[data-c]').forEach((el) => el.onclick = async () => {
       const n = el.dataset.c;
@@ -66,6 +77,17 @@ const LQHostCtl = (() => {
       ask({ op: 'ctl', name: n });
       if (n === 'audiofix') say('Asked the call window to reset the microphone and speakers…');
     });
+    const jumpGo = box.querySelector('[data-jumpgo]');
+    if (jumpGo) {
+      const doJump = async () => {
+        const inp = box.querySelector('#hcJumpN'), n = +inp?.value;
+        if (!n || n < 1) { say('Type a question number first.'); return; }
+        if (!(await confirmIt(`Jump to question ${n}?`, 'Anything in between is left out: nobody scores for it. The one you land on starts fresh.', 'Jump'))) return;
+        ask({ op: 'ctl', name: 'jump:' + n });
+      };
+      jumpGo.onclick = doJump;
+      box.querySelector('#hcJumpN').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doJump(); } };
+    }
   }
   return { render };
 })();

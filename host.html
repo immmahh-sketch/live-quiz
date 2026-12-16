@@ -256,7 +256,20 @@ const total = () => G.quiz.questions.filter((q) => !isSlide(q)).length;
 const qNum = (i) => G.quiz.questions.slice(0, i + 1).filter((q) => !isSlide(q)).length;
 const question = () => G.quiz.questions[G.qIndex];
 /** A practice question (or a question in a practice round): played in full, scores nothing. */
-const practiceQ = (i = G.qIndex) => !!G.replay?.[G.quiz.questions[i]?.id] || LQ.isPractice(G.quiz, G.quiz.questions[i]); // a question asked a second time (after Back) scores nothing
+const practiceQ = (i = G.qIndex) => (isReplayQ(i) && !G.scoreReplay?.[G.quiz.questions[i]?.id]) || LQ.isPractice(G.quiz, G.quiz.questions[i]); // a question asked a second time (after Back) scores nothing, unless the host switches scoring back on for it
+/** True once a question has been asked a second time (after Back), whether or not the host chose to score the repeat. */
+const isReplayQ = (i = G.qIndex) => !!G.replay?.[G.quiz.questions[i]?.id];
+/** From the host panel or screen: whether the current repeat can still be switched between "no points" and "scored" (only before it is marked, i.e. up to the end of the question). */
+function canScoreReplayToggle() { return isReplayQ() && !LQ.isPractice(G.quiz, question()) && ['typecard', 'countdown', 'question'].includes(G.phase); }
+/** Flips whether the current repeated question scores points. Returns a short note for the host panel. */
+function toggleScoreReplay() {
+  if (!canScoreReplayToggle()) return 'This is not a repeated question, or it is too late to change it.';
+  const qid = question().id;
+  G.scoreReplay = G.scoreReplay || {};
+  if (G.scoreReplay[qid]) delete G.scoreReplay[qid]; else G.scoreReplay[qid] = 1;
+  persist(); render(); broadcastState();
+  return G.scoreReplay[qid] ? 'This repeat now scores points.' : 'This repeat scores no points.';
+}
 const roundOf = (i) => { const q = G.quiz.questions[i]; const ri = G.quiz.rounds.findIndex((r) => r.id === q?.round); return ri < 0 ? null : { n: ri + 1, ...G.quiz.rounds[ri], count: G.quiz.questions.filter((x) => x.round === q.round && !isSlide(x)).length }; };
 /** Where a round title card goes: at each change of round, except that welcome slides opening the quiz come first,
  *  with the first round's card after them. */
@@ -1200,6 +1213,24 @@ function goBack() {
   clearInterval(tickT); clearInterval(countT); clearInterval(brkT); if (typeof stopTune === 'function') stopTune();
   const i = G.qIndex - 1;
   if (isSlide(G.quiz.questions[i])) showSlide(i); else startCountdown(i);
+}
+/** Jump straight to a question by its shown number ("Question N of Total" on the big screen; slides have no number
+ *  of their own, so this only lands on questions, not slides). For the host panel's "Jump to question" tool: skipping
+ *  far ahead or back in one go, without Back/Skip one at a time. Anything in between is simply never asked. */
+function canJump() { return !PREVIEW && !WARMUP && !G.warmup && !['lobby', 'final'].includes(G.phase); }
+function jumpToQuestion(n) {
+  if (!canJump()) return 'There is nothing to jump to yet.';
+  n = Math.floor(+n);
+  const t = total();
+  if (!Number.isFinite(n) || n < 1 || n > t) return `Type a question number from 1 to ${t}.`;
+  let count = 0, idx = -1;
+  for (let i = 0; i < G.quiz.questions.length; i++) if (!isSlide(G.quiz.questions[i]) && ++count === n) { idx = i; break; }
+  if (idx < 0) return 'Could not find that question.';
+  clearInterval(tickT); clearInterval(countT); clearInterval(brkT); if (typeof stopTune === 'function') stopTune();
+  if (G.paused) togglePause(false, true);
+  G.raceIntro = null;
+  startCountdown(idx);
+  return `Jumped to question ${n}.`;
 }
 /** Skip: leave this slide, question or game as it stands (nothing is scored for it) and go on to whatever follows. */
 function canSkip() { return !PREVIEW && !WARMUP && !G.warmup && !['lobby', 'final'].includes(G.phase) && G.qIndex >= 0; }
@@ -2824,10 +2855,19 @@ function renderSpotSlide(q, pill, more) {
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`;
   bind();
 }
+/** The "no points" pill: for a genuine practice question it is just a label; for a repeat after Back, it is a button
+ *  the host can click (while it is still open to change, i.e. before the question ends) to score the repeat after all. */
+function scorePillHtml() {
+  const q = question();
+  if (LQ.isPractice(G.quiz, q)) return '<span class="hpill practicepill">🧪 Practice · no points</span>';
+  if (!isReplayQ()) return '';
+  const on = !!G.scoreReplay?.[q.id], click = canScoreReplayToggle();
+  return `<span class="hpill practicepill${on ? ' scoring' : ''}${click ? ' clickable' : ''}" ${click ? 'data-act="scorereplay" title="Click to turn scoring on or off for this repeat, while there is time"' : ''}>${on ? '✅ Scoring this repeat' : '🧪 Repeat · no points'}</span>`;
+}
 function topBar(extra = '') {
   const q = question(), r = roundOf(G.qIndex);
   const roundPill = G.quiz.rounds.length > 1 && r ? `<span class="hpill">${LQ.brand().round} ${r.n}${r.title ? ' · ' + esc(r.title) : ''}</span>` : `<span class="hpill">${esc(G.quiz.title)}</span>`;
-  return `<div class="stage-top"><div class="pillbox">${roundPill}<span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${practiceQ() ? '<span class="hpill practicepill">🧪 Practice · no points</span>' : ''}<span class="hpill">${TYPES[q.kind || q.type].icon} ${esc(TYPES[q.kind || q.type].label)}</span></div>${extra}</div>`;
+  return `<div class="stage-top"><div class="pillbox">${roundPill}<span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${scorePillHtml()}<span class="hpill">${TYPES[q.kind || q.type].icon} ${esc(TYPES[q.kind || q.type].label)}</span></div>${extra}</div>`;
 }
 function renderSlide() {
   const q = question(), r = roundOf(G.qIndex), body = LQ.slideHtml(q.body), more = G.qIndex + 1 < G.quiz.questions.length;
@@ -3017,7 +3057,7 @@ function renderTypeCard() {
       ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">Let's go ▶</button>`)}`;
     bind(); return;
   }
-  stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span><span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${practiceQ() ? '<span class="hpill practicepill">🧪 Practice · no points</span>' : ''}</div></div>
+  stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span><span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${scorePillHtml()}</div></div>
     <div class="stage-main typecard"><div class="tc-icon">${T.icon}</div><div class="tc-next">Next up${run > 1 ? ` · ${run} questions` : ''}</div><h1 class="big">${esc(T.label)}</h1><p class="tc-how">${esc((q.type === 'potato' ? LQ.potatoHow(q.perCorrect ?? 50, q.perWrong ?? 100, q.penalty ?? 300) : LQ.HOWTO[q.mode === 'live' ? 'task-live' : k] || T.blurb || '') + (typeof xmHowNote === 'function' ? xmHowNote(q.type) : ''))}</p></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">Let's go ▶</button>`)}`;
   bind();
@@ -3153,7 +3193,7 @@ document.addEventListener('keydown', (e) => { if ((e.key === 'b' || e.key === 'B
   idle();
 })();
 function bind() {
-  $$('[data-act]').forEach((b) => b.onclick = () => ({ back: goBack, skip: skipItem, call: callClick, cam: camToggle, fs: fsToggle, bonus: bonusModal, camlinks: camLinksModal, wusave: () => { G.warmSaved = null; render(); warmupSave(); }, wuboard: () => { (window.top || window).location.href = PLAYQ ? 'warmup?q=' + PLAYQ : 'warmup?c=' + encodeURIComponent(G.warmup); }, primary: primaryAction, end: () => PREVIEW ? closePreview() : endEarly(), again: playAgain, bots: () => addBots(G.bots?.length ? 5 : 3), bots20: () => addBots(MAX_BOTS), auto: toggleAuto, restock: returnToBank, solo: toggleSolo, pause: () => togglePause(), hurry: () => onHurry({ pid: '', host: true }), brkplus: () => adjustBreak(1), brkminus: () => adjustBreak(-1), music: toggleMusic, stopgame: gameStop, builder: () => PREVIEW ? closePreview() : backToBuilder() })[b.dataset.act]());
+  $$('[data-act]').forEach((b) => b.onclick = () => ({ back: goBack, skip: skipItem, call: callClick, cam: camToggle, fs: fsToggle, bonus: bonusModal, camlinks: camLinksModal, wusave: () => { G.warmSaved = null; render(); warmupSave(); }, wuboard: () => { (window.top || window).location.href = PLAYQ ? 'warmup?q=' + PLAYQ : 'warmup?c=' + encodeURIComponent(G.warmup); }, primary: primaryAction, end: () => PREVIEW ? closePreview() : endEarly(), again: playAgain, bots: () => addBots(G.bots?.length ? 5 : 3), bots20: () => addBots(MAX_BOTS), auto: toggleAuto, restock: returnToBank, solo: toggleSolo, pause: () => togglePause(), hurry: () => onHurry({ pid: '', host: true }), brkplus: () => adjustBreak(1), brkminus: () => adjustBreak(-1), music: toggleMusic, stopgame: gameStop, scorereplay: () => { const note = toggleScoreReplay(); if (note) toast(note); }, builder: () => PREVIEW ? closePreview() : backToBuilder() })[b.dataset.act]());
   $$('[data-kick]').forEach((el) => { el.style.cursor = 'pointer'; el.title = 'Click to remove this player from the game'; el.onclick = () => kickPlayer(el.dataset.kick); });
   paintClock(); // a redrawn screen shows the time left, not the full time
 }
