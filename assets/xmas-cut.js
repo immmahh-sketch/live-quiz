@@ -110,7 +110,9 @@ function xmCutRefresh() {
     xmCutOff(); XMT.key = key; XMT.mode = 'scene';
     const el = xmCutOverlay();
     if (sc.step === 'torch') {
-      el.innerHTML = `<div class="xmcut-scene"><div class="xmcut-h">${xmLetters('THERE HAS BEEN A POWER CUT')}</div><div class="xmcut-s">${xmLetters("Let me see if I've got a torch…")}</div><div class="xmcut-s small">${xmLetters('Keep your phones on!')}</div></div><div class="xmbeam"></div>`;
+      // a line left blank (settings.xmText) is left out altogether, not shown as an empty gap
+      const cutLine = (id, cls) => xmText(id) ? `<div class="${cls}">${xmLetters(xmText(id))}</div>` : '';
+      el.innerHTML = `<div class="xmcut-scene">${cutLine('cut.heading', 'xmcut-h')}${cutLine('cut.torch', 'xmcut-s')}${cutLine('cut.phones', 'xmcut-s small')}</div><div class="xmbeam"></div>`;
       xmTorchStart(el);
     } else el.innerHTML = '';
     return;
@@ -136,6 +138,7 @@ function xmCutScene(sc) {
 /** The lights come back on: a few stutters of light, then the full screen. */
 function xmLightsFlicker() { const el = document.createElement('div'); el.className = 'xmlighton'; document.body.appendChild(el); sound('whoosh'); setTimeout(() => el.remove(), 2600); }
 function xmLightsScene(sc) {
-  stage.innerHTML = `<div class="stage-main xmstage"><div class="xmbig">💡 THE LIGHTS ARE BACK ON!</div><p class="xmline big">Phew. Where were we?</p></div>${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary" data-act="primary">Carry on ▶</button>`)}`;
+  const h = xmText('lights.heading'), l = xmText('lights.line');
+  stage.innerHTML = `<div class="stage-main xmstage">${h ? `<div class="xmbig">${esc(h)}</div>` : ''}${l ? `<p class="xmline big">${esc(l)}</p>` : ''}</div>${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary" data-act="primary">Carry on ▶</button>`)}`;
   bind(); xmLightsFlicker();
 }

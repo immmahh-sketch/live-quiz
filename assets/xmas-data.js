@@ -119,8 +119,21 @@
     ELF_AT: [12, 23, 45, 52, 69, 74, 82], TABLE_AT: [20, 40, 60, 80], BOARD_EVERY: 10, WRONG_RUN: 3, CUT_TIME: 60, CUT_MULT: 2 };
   const quota = (rar) => (RARITY[rar] || RARITY[1]).quota;
 
+  // The power cut's own script, line by line, so the builder can show the host exactly what will be said and let them
+  // rewrite any of it for this one quiz (settings.xmText[id]). Grouped by the screen each line is on.
+  const SCRIPT = {
+    'cut.heading': { group: 'The power cut', label: 'Heading, as the screen goes black', def: 'THERE HAS BEEN A POWER CUT' },
+    'cut.torch': { group: 'The power cut', label: "Line under it, while the host finds the torch", def: "Let me see if I've got a torch…" },
+    'cut.phones': { group: 'The power cut', label: 'Smaller line under that', def: 'Keep your phones on!' },
+    'lights.heading': { group: 'The lights come back', label: 'Heading, once the dark questions are done', def: '💡 THE LIGHTS ARE BACK ON!' },
+    'lights.line': { group: 'The lights come back', label: 'Line under it', def: 'Phew. Where were we?' },
+  };
+  /** The text for script line id: a per-quiz rewrite from settings.xmText if the host wrote one (blank included — that
+   *  takes the line out altogether), else the standard line. */
+  const xmasText = (id, settings) => { const ov = settings && settings.xmText ? settings.xmText[id] : undefined; return ov !== undefined ? ov : (SCRIPT[id] ? SCRIPT[id].def : ''); };
+
   window.LQ = window.LQ || {};
-  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, quota, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
+  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, SCRIPT, quota, xmasText, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
   /** The clock for a share of the night gone (0 to 1): 07:00 to midnight, and the scene it falls in. */
   LQ.XMAS.clock = (p) => {
     p = Math.max(0, Math.min(1, p || 0));

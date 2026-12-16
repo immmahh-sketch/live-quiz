@@ -13,6 +13,8 @@
  * Names start xm to stay clear of host.html's. */
 
 const XM = LQ.XMAS, XC = XM.CFG;
+/** A line of the power-cut script: the host's own rewrite for this quiz (settings.xmText[id]) if there is one, else the standard line. */
+const xmText = (id) => XM.xmasText(id, G.quiz.settings);
 const xmOn = () => !!(G?.quiz?.settings?.xmas?.on && G.xm && !WARMUP && !PREVIEW);
 const xmSet = () => G?.quiz?.settings?.xmas || {};
 const xmDish = (q) => (q?.xi && !q.xcut && XM.item(q.xi) ? q.xi : null);

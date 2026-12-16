@@ -2482,7 +2482,8 @@ function settingsModal() {
       <div class="help">💰 Steal 1000 points · 🪞 Copycat someone's answer · 🔥 5× points (played blind) · 🐌 Cut someone's time by 30% · 🥶 Freeze someone out of the next question. One card per break; they act on the next everyone-answers question.</div>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_bounty" ${s.bounty ? 'checked' : ''}> 🎯 Bounty: get a question right that the leader gets wrong and take 100 off them (the five quickest)</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_traitors" ${s.traitors?.on ? 'checked' : ''}> 🗡 The Traitors: one player is secretly the Traitor, with powers to steal, gift, block and message. The room votes to banish them at half time. A 🗡 Traitors button then appears on this quiz's card, to pick the Traitor from your phone.</label>
-      <label class="check" style="margin-top:6px"><input type="checkbox" id="s_xmas" ${s.xmas?.on ? 'checked' : ''}> 🎄 Christmas Day: everyone builds a Christmas dinner (each question can carry an item, set on the question), with a family character, the elf, pinches and a 1% ketchup question. Needs the questions tagged with an item: the 🎄 Make a Christmas Day night button does it for you</label></div>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="s_xmas" ${s.xmas?.on ? 'checked' : ''}> 🎄 Christmas Day: everyone builds a Christmas dinner (each question can carry an item, set on the question), with a family character, the elf, pinches and a 1% ketchup question. Needs the questions tagged with an item: the 🎄 Make a Christmas Day night button does it for you</label>
+      ${s.xmas?.on ? `<button class="btn btn-ghost btn-sm" type="button" id="s_xmscript" style="margin-top:8px">📝 Christmas Day: edit the power cut's script</button>` : ''}</div>
     ${LQNT.hostUiHtml()}
     <div class="field mt"><label>🔑 Game code</label>
       <label class="check"><input type="radio" name="s_gc" value="auto" ${s.gameCode?.auto === false ? '' : 'checked'}> Make a new code each time the game is hosted</label>
@@ -2503,6 +2504,7 @@ function settingsModal() {
       ${(() => { const u = LQ.usageSummary(s.aiUsage); return u ? `<div class="notice" style="margin-top:8px"><b>AI used on this quiz so far:</b> about $${u.usd.toFixed(2)} at list prices.<br><span class="small">${u.rows.map(esc).join('<br>')}</span></div>` : '<div class="help">No AI used on this quiz yet.</div>'; })()}</div>
     <div class="row mt" style="justify-content:flex-end"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Done</button></div>`);
   $('[data-x]', m).onclick = () => m.remove();
+  $('#s_xmscript', m)?.addEventListener('click', () => { m.remove(); editXmasScript(); });
   $('#s_wu', m).onchange = (e) => { $('#s_wurow', m).style.display = $('#s_wurow2', m).style.display = e.target.checked ? '' : 'none'; };
   LQNT.hostUiBind(m, s);
   $('#s_gccode', m).oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('[name=s_gc][value=fixed]', m).checked = true; };
@@ -2543,6 +2545,22 @@ function settingsModal() {
     s.aiPremium = $('#s_premium', m).checked;
     let u = null; if ($('#s_apply', m).checked) { u = snap('times on every question'); for (const q of S.quiz.questions) q.time = timeFor(q.kind || q.type, s); }
     touch(); m.remove(); renderQList(); renderQForm(); toast(u ? 'Settings updated, and the times applied to every question.' : 'Settings updated', false, undoAct(u));
+  };
+}
+/** Every line of the power cut's own script, grouped by the screen it is on, editable or clearable (blank = left out) for this one quiz. */
+function editXmasScript() {
+  const s = S.quiz.settings, reg = LQ.XMAS.SCRIPT, groups = [...new Set(Object.values(reg).map((r) => r.group))];
+  const rows = groups.map((g) => `<div class="field mt"><label>${esc(g)}</label>${Object.entries(reg).filter(([, r]) => r.group === g).map(([id, r]) => `
+    <div class="row" style="align-items:flex-start;gap:8px;margin-top:6px"><textarea data-xs="${id}" rows="2" style="flex:1" placeholder="Blank: this line is left out">${esc(s.xmText?.[id] === undefined ? r.def : s.xmText[id])}</textarea><button class="btn btn-ghost btn-sm" type="button" data-xsreset="${id}" title="Back to: ${esc(r.def)}">↺</button></div><div class="help" style="margin-top:2px">${esc(r.label)}</div>`).join('')}</div>`).join('');
+  const m = modal(`<h3>📝 The power cut's script</h3><p class="muted small">Exactly what the screen says, line by line. Change any of them for this quiz, or clear a box to leave that line out altogether.</p>${rows}
+    <div class="row mt" style="justify-content:flex-end;gap:8px"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div>`);
+  $('[data-x]', m).onclick = () => m.remove();
+  $$('[data-xsreset]', m).forEach((b) => b.onclick = () => { $(`[data-xs="${b.dataset.xsreset}"]`, m).value = reg[b.dataset.xsreset].def; });
+  $('[data-ok]', m).onclick = () => {
+    s.xmText = s.xmText || {};
+    $$('[data-xs]', m).forEach((t) => { const id = t.dataset.xs, v = t.value.trim(); if (v !== reg[id].def) s.xmText[id] = v; else delete s.xmText[id]; });
+    if (!Object.keys(s.xmText).length) delete s.xmText;
+    m.remove(); touch(); toast('Saved.');
   };
 }
 
