@@ -207,6 +207,7 @@ function xmAfterGrade(byPlayer) {
   }
   if (plain) xmWrongRun(byPlayer);
   if (plain && k) xmCollect(q, k, byPlayer);
+  else if (plain && q.type === 'smash') xmSmashAfter(byPlayer); // Answer Smash: no quota, no race — everyone who gets it right collects a bonus item
   else if (!plain) { try { xmGroupAfter(q, byPlayer); } catch (e) { console.error('xmGroupAfter', e); } }
   persist();
 }
@@ -223,6 +224,16 @@ function xmWrongRun(byPlayer) {
       x.wrong[pid] = 0; const k = xmLoseRandom(pid, `${XC.WRONG_RUN} wrong in a row`);
       if (k) { partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), `😱 ${XC.WRONG_RUN} wrong in a row: your ${XM.item(k).icon} ${XM.item(k).name} fell off the plate!`); xmDrop(pid, k, 'wrong'); }
     }
+  }
+}
+/** Answer Smash (Double Points round): not tied to one dish item and nobody races for it — every player who gets it right takes one item
+ *  they are still missing, picked at random (never the ketchup, which only a full plate can win). */
+function xmSmashAfter(byPlayer) {
+  for (const [pid, r] of Object.entries(byPlayer)) {
+    if (!G.players[pid] || !r.correct) continue;
+    const missing = XM.dishes().filter((i) => !xmHas(pid, i.k)); if (!missing.length) continue;
+    const item = missing[Math.floor(Math.random() * missing.length)];
+    xmGive(pid, item.k, null); G.q.xgot.push({ pid, k: item.k }); partyNote(r, `${item.icon} Answer Smash bonus: the ${item.name} is yours!`);
   }
 }
 function xmCollect(q, k, byPlayer) {
