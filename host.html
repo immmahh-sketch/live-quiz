@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
-<link rel="stylesheet" href="assets/xmas.css?v=20261216e">
+<link rel="stylesheet" href="assets/xmas.css?v=20261216i">
 </head>
 <body class="host">
 <div class="stage" id="stage"><div class="stage-main"><span class="spinner"></span></div></div>
@@ -38,7 +38,7 @@
 <script src="assets/xmas-sfx.js?v=20261216g"></script>
 <script src="assets/xmas-theme.js?v=20261215a"></script>
 <script src="assets/xmas-elf.js?v=20261215b"></script>
-<script src="assets/xmas.js?v=20261216g"></script>
+<script src="assets/xmas.js?v=20261216i"></script>
 <script src="assets/xmas-cut.js?v=20261216b"></script>
 <script src="assets/team.js"></script>
 <script src="assets/taskmaster.js"></script>
@@ -1217,6 +1217,7 @@ function startCountdown(i) {
   if (LQ.BANK_GAMES.includes(G.quiz.questions[i]?.type) || ['draw', 'twenty', 'unique', 'cards', 'behind', 'intro'].includes(G.quiz.questions[i]?.type) || (G.quiz.questions[i]?.type === 'task' && !WARMUP)) return startRaceIntro(i); // a splash first; the race adds 3-2-1 and the pistol
   clearInterval(tickT); clearInterval(countT); if (typeof stopTune === 'function') stopTune(); G.raceIntro = null;
   G.qIndex = i; G.phase = 'countdown'; G.q = null; if (!G.startedAt) G.startedAt = new Date().toISOString(); clk(i);
+  if (typeof xmPreQuestion === 'function') xmPreQuestion(G.quiz.questions[i]); // the doorbell, before anyone can answer
   persist(); render(); broadcastState();
   const q = question(); musicPrepare(q);
   // Pre-load the picture so the aspect ratio is known for pin scoring and the screen is instant.
@@ -2069,12 +2070,16 @@ function renderKoth() {
     main = `<div class="kwin"><div class="kcrown big">👑</div><div class="em">${face(g.winner)}</div><h1 class="big">${esc(pname(g.winner))}</h1><div class="kwinsub">King of the Hill! +${q.prize ?? 1000} points</div></div>`;
   }
   if (g.step === 'judge') buttons = '';
+  // the Ready button also needs to sit in the bottom bar, not just on the big screen: that's the only place the host panel's
+  // generic Next button looks for a game's own step button, so without this the panel saw no way to move the game on
+  else if (g.step === 'ready' && !G.auto) buttons = '<button class="btn btn-primary btn-lg" id="kReadyBar">Ready ▶</button>';
   stage.innerHTML = `${topBar(`<div class="pillbox"><div class="timer" id="timer" data-s="${q.time}" style="--p:100%"></div></div>`)}
     <div class="stage-main koth" style="gap:10px">${table}${main}</div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button>${buttons}<button class="btn btn-primary" data-act="stopgame">Stop the game ■</button>`)}`;
   bind();
   if ($('#kYes')) { $('#kYes').onclick = () => kothJudge(true); $('#kNo').onclick = () => kothJudge(false); }
   if ($('#kReady')) $('#kReady').onclick = () => { if (G.q.koth?.step === 'ready') kothCount(); };
+  if ($('#kReadyBar')) $('#kReadyBar').onclick = () => { if (G.q.koth?.step === 'ready') kothCount(); };
   gameTick();
 }
 
@@ -2996,7 +3001,7 @@ function renderTypeCard() {
     bind(); return;
   }
   stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span><span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${practiceQ() ? '<span class="hpill practicepill">🧪 Practice · no points</span>' : ''}</div></div>
-    <div class="stage-main typecard"><div class="tc-icon">${T.icon}</div><div class="tc-next">Next up${run > 1 ? ` · ${run} questions` : ''}</div><h1 class="big">${esc(T.label)}</h1><p class="tc-how">${esc(q.type === 'potato' ? LQ.potatoHow(q.perCorrect ?? 50, q.perWrong ?? 100, q.penalty ?? 300) : LQ.HOWTO[q.mode === 'live' ? 'task-live' : k] || T.blurb || '')}</p></div>
+    <div class="stage-main typecard"><div class="tc-icon">${T.icon}</div><div class="tc-next">Next up${run > 1 ? ` · ${run} questions` : ''}</div><h1 class="big">${esc(T.label)}</h1><p class="tc-how">${esc((q.type === 'potato' ? LQ.potatoHow(q.perCorrect ?? 50, q.perWrong ?? 100, q.penalty ?? 300) : LQ.HOWTO[q.mode === 'live' ? 'task-live' : k] || T.blurb || '') + (typeof xmHowNote === 'function' ? xmHowNote(q.type) : ''))}</p></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">Let's go ▶</button>`)}`;
   bind();
 }

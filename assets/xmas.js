@@ -16,6 +16,13 @@ const XM = LQ.XMAS, XC = XM.CFG;
 const xmOn = () => !!(G?.quiz?.settings?.xmas?.on && G.xm && !WARMUP && !PREVIEW);
 const xmSet = () => G?.quiz?.settings?.xmas || {};
 const xmDish = (q) => (q?.xi && !q.xcut && XM.item(q.xi) ? q.xi : null);
+/** The extra line a group game's title card needs on Christmas Day, so players know what it does to the dish. */
+const xmHowNote = (k) => (!xmOn() ? '' : ({
+  potato: ' On Christmas Day, the bomb going off blows up a random item from your own dish.',
+  koth: " On Christmas Day, winning a head-to-head takes an item off the loser's plate (or smashes a copy of one you already have).",
+  blockbusters: " On Christmas Day, the winning team picks an item to take off every player on the losing team's plate.",
+  wipeout: ' On Christmas Day, anyone still in when the board is cleared wins the item for that question.',
+}[k] || ''));
 const xmPlate = (pid) => (G.xm.plates[pid] = G.xm.plates[pid] || {});
 const xmHas = (pid, k) => !!G.xm.plates[pid]?.[k];
 const xmItemsOf = (pid) => Object.keys(xmPlate(pid)).filter((k) => k !== 'ketchup'); // what anyone can take: the ketchup is safe
@@ -36,7 +43,7 @@ function xmPlan() {
 }
 function xmEnsure(deal = true) {
   if (!G?.quiz?.settings?.xmas?.on || WARMUP || PREVIEW) return;
-  if (!G.xm) G.xm = { plates: {}, chars: {}, used: {}, shield: {}, armed: {}, spilled: {}, nanUsed: {}, done: 0, queue: [], screen: null, seq: 0, flash: null, waveN: 0, bellNext: false, final: null, finalDone: false, plan: xmPlan(), log: [],
+  if (!G.xm) G.xm = { plates: {}, chars: {}, used: {}, shield: {}, armed: {}, spilled: {}, nanUsed: {}, done: 0, queue: [], screen: null, seq: 0, flash: null, waveN: 0, bellNext: false, bellArmed: false, final: null, finalDone: false, plan: xmPlan(), log: [],
     pickCd: null, bonus: [], wrong: {}, elfDone: {}, tableDone: {}, cutOn: false, nv: false, phonesOff: false, cutIntroDone: false, lightsDone: false, blink: null };
   for (const q of G.quiz.questions) if (q.xcut) { q.time = XC.CUT_TIME; delete q.xi; } // the four in the dark: a minute each, and no food
   if (deal) xmDealAll(); // anyone who has not picked by the time the game starts is dealt a character
@@ -160,12 +167,19 @@ function xmCutInfo() {
   return { first, last: idxs[idxs.length - 1], idxs, fl };
 }
 const xmNextQIndex = (i) => { const qs = G.quiz.questions; for (let j = i + 1; j < qs.length; j++) if (qs[j].type !== 'slide') return j; return -1; };
+/** The doorbell rings here, while the question's title/text is already up on the countdown but nobody can answer yet
+ *  — so players are looking at the screen, not heads-down answering, when Auntie Maureen interrupts. Called from
+ *  host.html's startCountdown, well before xmStartQuestion turns the armed bell into this question's double points. */
+function xmPreQuestion(q) {
+  if (!xmOn() || !partyPlain(q) || !G.xm.bellNext) return;
+  G.xm.bellNext = false; G.xm.bellArmed = true; xmBellShow();
+}
 function xmStartQuestion(q) {
   if (!xmOn()) return;
   xmDealAll();
   const k = xmDish(q); G.q.xk = k || null;
   if (k && partyPlain(q)) { G.q.xarm = G.xm.armed; G.xm.armed = {}; }
-  if (partyPlain(q) && G.xm.bellNext) { G.q.xbell = true; G.xm.bellNext = false; xmBellShow(); }
+  if (G.xm.bellArmed) { G.q.xbell = true; G.xm.bellArmed = false; }
   const ci = xmCutInfo();
   if (q.xcut) { G.q.xcut = true; G.q.xcutN = ci ? ci.idxs.indexOf(G.qIndex) + 1 : 1; G.xm.cutOn = true; G.xm.nv = true; G.xm.phonesOff = false; }
   if (ci && ci.fl.includes(G.qIndex)) xmFlickerPlan();
@@ -254,7 +268,9 @@ function xmGroupAfter(q, byPlayer) {
   }
   if (q.type === 'blockbusters') {
     const bb = G.q.bb; if (bb && bb.winner >= 0) {
-      const win = Object.keys(bb.teams).filter((p) => G.players[p] && bb.teams[p] === bb.winner), lose = Object.keys(bb.teams).filter((p) => G.players[p] && bb.teams[p] !== bb.winner);
+      const winTeam = Object.keys(bb.teams).filter((p) => G.players[p] && bb.teams[p] === bb.winner), lose = Object.keys(bb.teams).filter((p) => G.players[p] && bb.teams[p] !== bb.winner);
+      // the choice goes to whoever won the most hexagons for the winning team, not a race across the whole team
+      const win = winTeam.length ? [winTeam.slice().sort((a, b) => (bb.scores?.[b] || 0) - (bb.scores?.[a] || 0))[0]] : [];
       if (win.length && lose.length) x.queue.push({ kind: 'nominate', win, lose });
     }
   }
@@ -583,7 +599,12 @@ const xmRowHtml = (pid, fin, rank) => {
   const n = xmCountAll(pid), f = fin?.[pid];
   return `<div class="xmrow ${f?.full ? 'full' : ''}">${rank ? `<b class="xmrk">${rank}</b>` : ''}<span class="xmrn">${esc(pem(pid))} ${esc(pname(pid))}</span><b class="xmrs">${(G.players[pid]?.score || 0).toLocaleString('en-GB')}</b><span class="xmris">${XM.ITEMS.map((i) => `<i class="xmi ${xmHas(pid, i.k) ? 'on' : ''}" title="${esc(i.name)}">${XM.ico(i)}</i>`).join('')}</span><b class="xmrc">${n}/${XM.ITEMS.length}</b>${f ? `<b class="xmrd ${f.delta < 0 ? 'neg' : 'pos'}">${f.delta > 0 ? '+' : ''}${f.delta.toLocaleString('en-GB')}</b>` : ''}</div>`;
 };
-const xmTableHtml = (fin, byScore) => `<div class="xmtable ${xmPlayers().length > 10 ? 'two' : ''}">${xmPlayers().sort((a, b) => byScore ? G.players[b].score - G.players[a].score || xmCountAll(b) - xmCountAll(a) : xmCountAll(b) - xmCountAll(a) || G.players[b].score - G.players[a].score).map((p, i) => xmRowHtml(p, fin, byScore ? i + 1 : 0)).join('')}</div>`;
+const xmTableHtml = (fin, byScore) => {
+  const list = xmPlayers().sort((a, b) => byScore ? G.players[b].score - G.players[a].score || xmCountAll(b) - xmCountAll(a) : xmCountAll(b) - xmCountAll(a) || G.players[b].score - G.players[a].score);
+  const two = list.length > 10, rows = two ? Math.ceil(list.length / 2) : list.length;
+  // two columns: fill the left column top-to-bottom first, then the right (grid-auto-flow: column), not row-by-row
+  return `<div class="xmtable ${two ? 'two' : ''}" style="${two ? `grid-auto-flow:column;grid-template-rows:repeat(${rows},auto)` : ''}">${list.map((p, i) => xmRowHtml(p, fin, byScore ? i + 1 : 0)).join('')}</div>`;
+};
 let xmCountT = null;
 function xmRenderScreen() {
   const sc = G.xm.screen, cl = xmClock();
@@ -604,7 +625,7 @@ function xmRenderScreen() {
   }
   if (sc.kind === 'nominate') {
     const names = (sc.win || []).map(pname).join(', ');
-    if (sc.step === 'pick') return wrap(`<div class="xmbig">🏆 THE WINNING TEAM CHOOSES</div><p class="xmline">${esc(names)}: the first of you to tap an item on your phone takes it off <b>every</b> player on the other team.</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Choose for them ▶'));
+    if (sc.step === 'pick') return wrap(`<div class="xmbig">🏆 THE WINNING TEAM CHOOSES</div><p class="xmline"><b>${esc(names)}</b> won the most hexagons for the winning team: tapping an item on their phone takes it off <b>every</b> player on the other team.</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Choose for them ▶'));
     return wrap(`<div class="xmbig">${sc.res?.ok ? '💥 GONE!' : 'NOTHING TO TAKE'}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   }
   if (sc.kind === 'elf') {
@@ -631,7 +652,7 @@ function xmBelowTop(el) { const tb = document.querySelector('.stage-top'); el.st
 let xmWaveAt = 0;
 /** Over the stage: the clock, the item up for grabs and the one coming next, who collected it, the power cut, and the elf running across now and then. */
 function xmDecorate() {
-  ['xmclock', 'xmchip', 'xmgot', 'xmnext', 'xmdropped', 'xmdrop'].forEach((id) => document.getElementById(id)?.remove());
+  ['xmhud', 'xmclock', 'xmchip', 'xmgot', 'xmnext', 'xmdropped', 'xmdrop'].forEach((id) => document.getElementById(id)?.remove());
   if (G && xmOn() && G.xm.flash && !G.xm.flash.cleared && !document.getElementById('xmflash')) xmFlashShow(); // a power is still up until the host clears it
   if (typeof xmCutRefresh === 'function') xmCutRefresh();
   // in the dark nobody can see the round card or the "how this question works" card: they go by themselves
@@ -640,31 +661,31 @@ function xmDecorate() {
     setTimeout(() => { if (xmOn() && G.xm.cutOn && G.phase === ph && G.qIndex === qi && !G.xm.screen) primaryAction(); }, 500);
   }
   if (!G || !xmOn() || G.phase === 'lobby' || G.phase === 'final') return;
-  const add = (id, cls, html) => { const el = document.createElement('div'); el.id = id; el.className = cls; el.innerHTML = html; document.body.appendChild(el); if (id === 'xmchip' || id === 'xmgot') xmBelowTop(el); return el; };
-  if (!G.xm.screen) { const cl = xmClock(); add('xmclock', 'xmclock-pill', `<span>${cl.icon}</span><b>${cl.time}</b><small>${esc(cl.scene)}</small>`); }
-  const q = question(), k = !G.xm.screen && ['typecard', 'countdown', 'question'].includes(G.phase) ? xmDish(q) : null;
+  // Everything the game adds to the host screen lives in ONE strip inside the title bar (`.stage-top`), under the round and question pills: it is part of the page layout, so it
+  // can never sit on the question, the answers or the timer, and it never moves. (The screen's own fixed layers are only the full-screen moments: the power banner, the doorbell, the dark.)
+  document.body.classList.toggle('xm-notrees', ['question', 'grading', 'reveal', 'scoreboard'].includes(G.phase)); // the trees stay off the answers
+  const top = document.querySelector('#stage .stage-top'); if (!top || G.xm.screen) { xmBotPlay(); return; }
+  const parts = [], q = question(), k = ['typecard', 'countdown', 'question'].includes(G.phase) ? xmDish(q) : null, cl = xmClock();
+  if (!G.xm.cutOn) parts.push(`<span id="xmclock" class="xh xh-clock"><span>${cl.icon}</span><b>${cl.time}</b><small>${esc(cl.scene)}</small></span>`);
   if (k && !G.xm.cutOn) {
     const it = XM.item(k), R = XM.RARITY[it.rar], left = xmLeft(k), grp = !partyPlain(q);
-    if (it.ketchup) add('xmchip', 'xmchip ketchup', `${XM.ico(it)} <b>THE KETCHUP QUESTION</b><span>Only a plate with all nine other items can win it: everyone with a full plate who gets this right gets the ketchup. It can never be stolen.</span>`);
-    else add('xmchip', 'xmchip', `${XM.ico(it)} <b>${grp ? 'Survive to win' : 'Win'} the ${esc(it.name)}</b><span>${esc(it.cat)} · ${R.stars} ${R.label}${grp ? '' : ' · ' + esc(R.how)} · ${left} chance${left === 1 ? '' : 's'} left</span>`);
+    if (it.ketchup) parts.push(`<span id="xmchip" class="xh xh-chip ketchup">${XM.ico(it)} <b>THE KETCHUP QUESTION</b><small>Only a full plate (all nine other items) can win it. It can never be stolen.</small></span>`);
+    else parts.push(`<span id="xmchip" class="xh xh-chip">${XM.ico(it)} <b>${grp ? 'Survive to win' : 'Win'} the ${esc(it.name)}</b><small>${esc(it.cat)} · ${R.stars} ${R.label}${grp ? '' : ' · ' + esc(R.how)} · ${left} left</small></span>`);
   }
-  // "coming next": discreet, bottom left, from the answer onwards
-  const nx = !G.xm.screen && !G.xm.cutOn && ['question', 'grading', 'reveal', 'scoreboard'].includes(G.phase) ? xmNextItem() : null;
-  if (nx?.k) { const it = XM.item(nx.k), R = XM.RARITY[it.rar]; add('xmnext', 'xmnext', `<small>Coming next</small>${XM.ico(it)} <b>${esc(it.name)}</b> <span>${R.stars}</span>`); }
-  else if (nx?.xcut && !G.xm.cutOn) { /* the dark questions carry no item and need no warning: it is a surprise */ }
-  if (['reveal', 'scoreboard'].includes(G.phase) && G.q?.xgot && !G.xm.screen && !G.xm.cutOn) {
+  // "coming next": from the question onwards
+  const nx = !G.xm.cutOn && ['question', 'grading', 'reveal', 'scoreboard'].includes(G.phase) ? xmNextItem() : null;
+  if (nx?.k) { const it = XM.item(nx.k), R = XM.RARITY[it.rar]; parts.push(`<span id="xmnext" class="xh xh-next"><small>Coming next</small>${XM.ico(it)} <b>${esc(it.name)}</b> <span>${R.stars}</span></span>`); }
+  if (['reveal', 'scoreboard'].includes(G.phase) && G.q?.xgot && !G.xm.cutOn) {
     const by = {}; for (const g of G.q.xgot) (by[g.k] = by[g.k] || []).push(g.pid);
     const bits = Object.entries(by).map(([kk, ps]) => `${XM.ico(XM.item(kk))} ${esc(XM.item(kk).name)}: ${esc(ps.map(pname).join(', '))}`);
     const slow = (G.q.xslow || []).length ? `<span>😬 Right but too slow: ${esc(G.q.xslow.map(pname).join(', '))}</span>` : '';
     const other = (G.q.xdrop || []).filter((d) => d.why !== 'wrong'), lost = other.length ? `<span>😱 Dropped: ${esc(other.map((d) => `${pname(d.pid)} (${XM.item(d.k)?.name})`).join(', '))}</span>` : '';
-    if (bits.length || slow || lost) add('xmgot', 'xmgot', `${bits.length ? `<b>🍽 Collected</b> ${bits.join(' · ')}` : '<b>🍽 Nobody collected anything</b>'}${slow}${lost}`);
+    if (bits.length || slow || lost) parts.push(`<span id="xmgot" class="xh xh-got">${bits.length ? `<b>🍽 Collected</b> ${bits.join(' · ')}` : '<b>🍽 Nobody collected anything</b>'}${slow}${lost}</span>`);
+    // three wrong in a row: its own notice, naming who lost what
+    const wr = (G.q?.xdrop || []).filter((d) => d.why === 'wrong' && XM.item(d.k));
+    if (wr.length) parts.push(`<span id="xmdrop" class="xh xh-drop"><b>😱 ${XC.WRONG_RUN} WRONG IN A ROW</b>${wr.map((d) => `<span><b>${esc(pem(d.pid))} ${esc(pname(d.pid))}</b> lost ${XM.ico(XM.item(d.k))} ${esc(XM.item(d.k).name)}</span>`).join('')}</span>`);
   }
-  // three wrong in a row: its own notice, under the collected box, naming who lost what
-  const wr = ['reveal', 'scoreboard'].includes(G.phase) && !G.xm.screen && !G.xm.cutOn ? (G.q?.xdrop || []).filter((d) => d.why === 'wrong' && XM.item(d.k)) : [];
-  if (wr.length) {
-    const el = add('xmdrop', 'xmdrop', `<div class="xmd-t">😱 ${XC.WRONG_RUN} WRONG IN A ROW</div>${wr.map((d) => `<div class="xmd-l"><b>${esc(pem(d.pid))} ${esc(pname(d.pid))}</b> lost ${XM.ico(XM.item(d.k))} ${esc(XM.item(d.k).name)}</div>`).join('')}`);
-    const g = document.getElementById('xmgot'); el.style.top = Math.round((g ? g.getBoundingClientRect().bottom : (document.querySelector('.stage-top')?.getBoundingClientRect().bottom || 70)) + 8) + 'px';
-  }
+  if (parts.length) { const hud = document.createElement('div'); hud.id = 'xmhud'; hud.className = 'xmhud'; hud.innerHTML = parts.join(''); top.style.flexWrap = 'wrap'; top.appendChild(hud); }
   if (['reveal', 'scoreboard'].includes(G.phase) && Date.now() - xmWaveAt > 90000 && chance(0.3) && !G.xm.cutOn) { xmWaveAt = Date.now(); xmElfWave(); G.xm.waveN++; broadcastState(); }
   xmBotPlay();
 }

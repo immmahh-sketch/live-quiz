@@ -1563,7 +1563,9 @@ function renderQForm() {
   const q = cur(); const box = $('#qform');
   if (!q || S.planner) { renderPlanner(); return; }
   if (q.type === 'slide') return renderSlideForm(q);
-  const n = S.sel + 1, ck = checkState(q), swapping = S.swapping.has(q.id);
+  // Numbered the same way the host screen does ("Question 50 of 89"): a count of real questions only, slides skipped — not the raw
+  // row position — so the number the editor shows a question under is always the one the GM will see live when they go looking for it.
+  const n = S.quiz.questions.slice(0, S.sel + 1).filter((x) => x.type !== 'slide').length, ck = checkState(q), swapping = S.swapping.has(q.id);
   box.innerHTML = `
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Question ${n} <span class="muted">· ${TYPES[q.kind || q.type].icon} ${esc(TYPES[q.kind || q.type].label)}</span> <span id="qchips">${srcChips(q)}</span></h3>
       <div class="row"><button class="btn btn-ghost btn-sm" id="prevQ" title="See it as the players will, on the big screen and a phone, without starting a game">👁 Preview</button>${HAND_MADE.includes(q.kind || q.type) || q.handMade ? '' : `<span class="splitbtn"><button class="btn btn-ghost btn-sm" id="swapQ" ${swapping ? 'disabled' : ''} title="Nothing wrong with it, just not wanted here: it goes back into the bank unused and a different question of the same type takes its place">${swapping ? '🔄 Swapping…' : '🔄 Swap'}</button><button class="btn btn-ghost btn-sm" id="swapMore" ${swapping ? 'disabled' : ''} title="Other ways to replace it">▾</button></span>`}<button class="btn btn-ghost btn-sm" id="likeQ" title="A new blank one of the same type in this round, straight after this one (Ctrl+Enter)">+ Another like this</button><button class="btn btn-ghost btn-sm" id="dupQ" title="Ctrl+D">Duplicate</button><button class="btn btn-ghost btn-sm" id="moreQ" title="Use as an example for the round, keep it, shortcuts">⋯</button><button class="btn btn-ghost btn-sm" id="delQ" style="color:var(--bad)">Delete</button></div></div>
