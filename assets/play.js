@@ -419,6 +419,7 @@ function syncCallBar(s) {
     if (P.oneScreen && s?.call && !P.view) {
       if (!PhoneWatch.on) PhoneWatch.start({ room: s.call.room, pass: s.call.pass, selfKey: 'lqp-' + P.pid + (P.member ? '-' + DEVID.slice(-5) : '') });
       PhoneWatch.setSpeaking(s.speaking);
+      PhoneWatch.setMicOpen(PhoneCam.micOn); // a safety net alongside the push-to-talk handlers' own immediate call
     } else if (PhoneWatch.on) PhoneWatch.stop();
   }
   const want = !!s?.call || PhoneCam.state !== 'off';
@@ -445,12 +446,15 @@ document.addEventListener('click', (e) => {
   if (act === 'onescreen') { const want = !P.oneScreen; oneScreenConfirm(want, (ok) => { if (ok) setOneScreen(want); }); }
 });
 // push to talk: press opens the mic, letting go (or the finger sliding off the screen, or the phone switching away) shuts it
-const talkStop = () => { if (talkPointer === null) return; talkPointer = null; if (window.PhoneCam && PhoneCam.micOn) PhoneCam.setMic(false); };
+// One-screen mode: everyone else's audio mutes here the instant the mic opens, so this phone's mic can never pick its
+// own speaker back up and echo it on to the room — and unmutes the instant it closes again, not on the next state tick.
+const talkStop = () => { if (talkPointer === null) return; talkPointer = null; if (window.PhoneCam && PhoneCam.micOn) PhoneCam.setMic(false); if (window.PhoneWatch) PhoneWatch.setMicOpen(false); };
 document.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('[data-ptt]'); if (!b || !window.PhoneCam || PhoneCam.state !== 'live') return;
   e.preventDefault(); talkPointer = e.pointerId;
   try { b.setPointerCapture(e.pointerId); } catch {}
   PhoneCam.setMic(true);
+  if (window.PhoneWatch) PhoneWatch.setMicOpen(true);
 });
 document.addEventListener('pointerup', (e) => { if (e.pointerId === talkPointer) talkStop(); });
 document.addEventListener('pointercancel', (e) => { if (e.pointerId === talkPointer) talkStop(); });

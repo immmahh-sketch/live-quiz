@@ -12,7 +12,7 @@
 window.PhoneWatch = (() => {
   'use strict';
   const RTC = LQ.SUPABASE_URL + '/functions/v1/gather-rtc';
-  const S = { on: false, room: '', pass: '', selfKey: '', supa: null, channel: null, people: new Map(), speaking: null,
+  const S = { on: false, room: '', pass: '', selfKey: '', supa: null, channel: null, people: new Map(), speaking: null, micOpen: false,
     pc: null, sessionId: null, pulls: new Map(), byMid: new Map(), ice: null, retryTimer: null, failures: 0, queue: Promise.resolve() };
   let tile = null, video = null, nameEl = null;
 
@@ -114,7 +114,7 @@ window.PhoneWatch = (() => {
     const p = S.people.get(pl.personId); if (!p || !pl.track) return;
     if (pl.media === 'audio') {
       if (p.audio) { p.audio.pause(); p.audio.srcObject = null; }
-      const el = new Audio(); el.autoplay = true; el.srcObject = new MediaStream([pl.track]); el.play().catch(() => {});
+      const el = new Audio(); el.autoplay = true; el.muted = S.micOpen; el.srcObject = new MediaStream([pl.track]); el.play().catch(() => {});
       p.audio = el;
     } else {
       buildTile();
@@ -170,5 +170,13 @@ window.PhoneWatch = (() => {
     S.channel = null;
     removeTile();
   }
-  return { start, stop, setSpeaking, get on() { return S.on; }, get tileShowing() { return !!tile?.classList.contains('show'); } };
+  /** While this phone's own mic is open (push to talk held), everyone else's audio is muted here — so this phone's
+   *  mic never picks its own speaker output back up and sends it on to the room as an echo. Call this the instant
+   *  the mic opens or closes (not just on the next state update), or the mute would lag behind the press. */
+  function setMicOpen(open) {
+    open = !!open; if (open === S.micOpen) return;
+    S.micOpen = open;
+    for (const p of S.people.values()) if (p.audio) p.audio.muted = open;
+  }
+  return { start, stop, setSpeaking, setMicOpen, get on() { return S.on; }, get tileShowing() { return !!tile?.classList.contains('show'); } };
 })();

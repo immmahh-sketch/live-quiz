@@ -206,6 +206,15 @@ body.xp-cutq .abtn:active { background: #4a4a4a !important; }
 /* no red/green feedback while the power is out: every question's result waits for the one recap once the lights come back */
 body.xp-cutq .result, body.xp-cutq .xpfull { background: #000 !important; box-shadow: none !important; }
 body.xp-cutq .result * { visibility: hidden; }
+/* one-screen mode's own torch (assets/xmas-phone.js xpTorchStart): no shared screen to read the dark question off, so
+   this phone finds its own letters, the same wander-and-weave as the shared screen's (assets/xmas-cut.js). The answer
+   buttons keep their colour and shape (still tappable, still tellable apart) — only the letters themselves go dark. */
+body.xp-cutq-torch #app { background: #000; }
+body.xp-cutq-torch .xw { display: inline-block; white-space: nowrap; }
+body.xp-cutq-torch .xl { color: rgba(0,0,0,0); transition: color .25s; }
+body.xp-cutq-torch .pq .xl.lit { color: var(--ink, #1b1544); text-shadow: 0 0 .4em rgba(255,255,255,.6); }
+body.xp-cutq-torch .abtn .xl { color: rgba(255,255,255,0); }
+body.xp-cutq-torch .abtn .xl.lit { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
 
 /* the elf pictures (assets/xmas-elf.js): a pose is a few frames; the frames take turns */
 .xmelfpic { position: relative; display: inline-block; width: 1em; height: 1.15em; vertical-align: bottom; }

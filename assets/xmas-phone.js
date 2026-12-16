@@ -130,9 +130,75 @@ function xpChip(s) {
   el.className = 'xpchip' + (ket ? ' ketchup' : '') + (show ? '' : ' only-next'); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
 }
 /** The doorbell, the family's powers being played, the elf waving. */
-/** The power cut on a phone. Phones off (a host panel button): black, with a small flashing "keep your phones on" in the corner. In each dark question: the question is hidden and the four answer buttons are plain dark grey boxes, so you have to read the answers off the big screen. */
-function xpCutOff() { document.getElementById('xpblack')?.remove(); document.getElementById('xpcutbadge')?.remove(); document.body.classList.remove('xp-off', 'xp-cutq'); }
+/** The power cut on a phone. Phones off (a host panel button): black, with a small flashing "keep your phones on" in the corner. In each dark question: the question is hidden and the four answer buttons are plain dark grey boxes, so you have to read the answers off the big screen — unless this phone is in one-screen mode, where it finds its own letters instead (xpTorchStart below). */
+function xpCutOff() { document.getElementById('xpblack')?.remove(); document.getElementById('xpcutbadge')?.remove(); document.body.classList.remove('xp-off', 'xp-cutq', 'xp-cutq-torch'); xpTorchOff(); }
 function xpBlink() { const el = document.createElement('div'); el.className = 'xpblink'; document.body.appendChild(el); setTimeout(() => el.remove(), 1000); if (navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch {} }
+// ---------------------------------------------------------------- one-screen mode's own torch
+// The same idea as the shared screen's (assets/xmas-cut.js xmTorchStart): wanders the dark question and its answers,
+// weaving well up and down so it never just glides along a line and reveals it all on the way through, guaranteeing
+// every letter of the question within 10s and every letter of the answers within 20s. Run locally on this phone —
+// there's no shared screen for it to show on instead, and no need for every phone's beam to be in the same place.
+const XPT = { raf: 0, qid: '', letters: [] };
+function xpTorchOff() { cancelAnimationFrame(XPT.raf); XPT.raf = 0; XPT.qid = ''; }
+function xpTorchLetters(text) {
+  return String(text || '').split(/(\s+)/).map((w) => (/^\s+$/.test(w) ? ' ' : `<span class="xw">${[...w].map((c) => `<span class="xl">${esc(c)}</span>`).join('')}</span>`)).join('');
+}
+function xpChainLen(x, y, pts) {
+  let total = 0; const rem = pts.slice();
+  while (rem.length) { let bi = 0, bd = Infinity; for (let i = 0; i < rem.length; i++) { const d = Math.hypot(rem[i].cx - x, rem[i].cy - y); if (d < bd) { bd = d; bi = i; } } total += bd; x = rem[bi].cx; y = rem[bi].cy; rem.splice(bi, 1); }
+  return total;
+}
+/** s.q is the authoritative source for the text (never scraped from the DOM): render() builds the question's own
+ *  .pq/.ans-grid in this same tick, but after this runs — so the actual letter-spanning and measuring is deferred
+ *  one frame, by which point they exist. Re-entrant-safe: if the question has already moved on by then, this bails. */
+function xpTorchStart(s) {
+  cancelAnimationFrame(XPT.raf);
+  const qid = s.q.id, qText = s.q.text || '', opts = (s.q.options || []).map((o) => o.text || '');
+  XPT.qid = qid; XPT.letters = [];
+  requestAnimationFrame(() => {
+    if (XPT.qid !== qid) return; // moved on to something else before this ever got going
+    const pq = document.querySelector('.pq');
+    if (pq) pq.innerHTML = xpTorchLetters(pq.textContent || qText);
+    [...document.querySelectorAll('.ans-grid .abtn')].forEach((btn, i) => {
+      const shape = btn.querySelector('.shape');
+      btn.innerHTML = (shape ? shape.outerHTML : '') + xpTorchLetters(opts[i] ?? '');
+    });
+    xpTorchRun(qid, pq);
+  });
+}
+function xpTorchRun(qid, pq) {
+  const rect = (grp) => (el) => { const r = el.getBoundingClientRect(); return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, lit: false, ever: false, grp }; };
+  XPT.letters = (pq ? [...pq.querySelectorAll('.xl')] : []).map(rect('q')).concat([...document.querySelectorAll('.ans-grid .xl')].map(rect('a')));
+  const W = innerWidth, H = innerHeight;
+  const xs = XPT.letters.map((l) => l.cx), ys = XPT.letters.map((l) => l.cy);
+  const bx0 = xs.length ? Math.min(...xs) : W * 0.1, bx1 = xs.length ? Math.max(...xs) : W * 0.9;
+  const by0 = ys.length ? Math.min(...ys) : H * 0.1, by1 = ys.length ? Math.max(...ys) : H * 0.9;
+  let baseX = (bx0 + bx1) / 2, baseY = (by0 + by1) / 2, x = baseX, y = baseY, tx = 0, ty = 0, target = null;
+  const t0 = performance.now(); let last = t0; const qDeadline = t0 + 10000, aDeadline = t0 + 20000;
+  const R = Math.max(50, Math.min(W, H * 1.6) * 0.06) * 1.3, base = Math.max(W, H) * 0.32, bob = R * 1.9;
+  const frame = (now) => {
+    if (XPT.qid !== qid || (XPT.letters.length && !XPT.letters[0].el.isConnected)) { XPT.raf = 0; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const qPend = XPT.letters.filter((l) => l.grp === 'q' && !l.ever), pend = qPend.length ? qPend : XPT.letters.filter((l) => l.grp === 'a' && !l.ever);
+    let speed = base;
+    if (pend.length) {
+      const timeLeft = Math.max(((qPend.length ? qDeadline : aDeadline) - now) / 1000, 0.05);
+      speed = Math.max(base, xpChainLen(baseX, baseY, pend) / timeLeft);
+      let bi = 0, bd = Infinity; pend.forEach((l, i) => { const d = Math.hypot(l.cx - baseX, l.cy - baseY); if (d < bd) { bd = d; bi = i; } });
+      tx = pend[bi].cx; ty = pend[bi].cy;
+    } else {
+      if (!target || Math.hypot(tx - baseX, ty - baseY) < 6) { tx = bx0 + Math.random() * (bx1 - bx0); ty = by0 + Math.random() * (by1 - by0); target = true; }
+    }
+    const dx = tx - baseX, dy = ty - baseY, d = Math.hypot(dx, dy) || 1, step = Math.min(d, speed * dt);
+    baseX += dx / d * step; baseY += dy / d * step;
+    const settle = Math.min(1, d / (R * 1.6));
+    x = baseX + Math.sin(now / 1900) * 8 * settle;
+    y = Math.max(by0 - bob * 0.3, Math.min(by1 + bob * 0.3, baseY + (Math.sin(now / 460) * bob + Math.sin(now / 190 + 1.7) * bob * 0.35) * settle));
+    for (const l of XPT.letters) { const on = Math.hypot(l.cx - x, l.cy - y) < R; if (on !== l.lit) { l.lit = on; l.el.classList.toggle('lit', on); } if (on) l.ever = true; }
+    XPT.raf = requestAnimationFrame(frame);
+  };
+  XPT.raf = requestAnimationFrame(frame);
+}
 function xpCut(s) {
   const x = s.xm;
   if (XP.blinkN === undefined) XP.blinkN = x.blink?.n ?? 0;
@@ -145,7 +211,15 @@ function xpCut(s) {
   let bl = document.getElementById('xpblack');
   if (off) { if (!bl) { bl = document.createElement('div'); bl.id = 'xpblack'; bl.className = 'xpblack'; document.body.appendChild(bl); } } else bl?.remove();
   document.body.classList.toggle('xp-off', off);
-  document.body.classList.toggle('xp-cutq', cutq && !off);
+  // one-screen mode: find the letters locally instead of just hiding them and relying on a shared screen
+  const torch = P.oneScreen && cutq && !off && s.phase === 'question' && s.q && !P.answered[s.q.id];
+  if (torch) {
+    document.body.classList.remove('xp-cutq'); document.body.classList.add('xp-cutq-torch');
+    if (XPT.qid !== s.q.id) xpTorchStart(s);
+  } else {
+    document.body.classList.remove('xp-cutq-torch'); if (XPT.raf) xpTorchOff();
+    document.body.classList.toggle('xp-cutq', cutq && !off);
+  }
 }
 function xpEvents(s) {
   const x = s.xm;
