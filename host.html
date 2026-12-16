@@ -1056,8 +1056,7 @@ function typeRun(i) { const qs = G.quiz.questions, k = (q) => q && (q.kind || q.
 function toTypeCard(i) {
   const qs = G.quiz.questions;
   if (isSlide(qs[i])) return showSlide(i);
-  if ((qs[i].kind || qs[i].type) === 'task') return startCountdown(i); // no "Next up" card for a Taskmaster task: the round card and the task's own intro say it, and the card's wheel talk is not true of every task
-  if ((i > 0 && (qs[i - 1]?.kind || qs[i - 1]?.type) === (qs[i]?.kind || qs[i]?.type)) || G.quiz.settings?.noTypeCards) return startCountdown(i);
+  if (!LQ.typeCardShows(qs, i, G.quiz.settings)) return startCountdown(i);
   clearInterval(tickT); clearInterval(countT);
   G.qIndex = i; G.phase = 'typecard'; G.q = null; if (!G.startedAt) G.startedAt = new Date().toISOString(); clk(i);
   persist(); render(); broadcastState();
@@ -3051,14 +3050,14 @@ function playLoop() { if (!ytP) return; musicMode = 'loop'; ytP.setVolume(35); c
 function musicStop() { try { bgAudio?.pause(); } catch {} bgAudio = null; if (musicPlan) musicPlan.started = false; if (!musicMode) return; musicMode = null; try { ytP?.stopVideo(); } catch {} }
 function musicPause(on) { if (musicMode === 'custom') { try { on ? bgAudio?.pause() : bgAudio?.play().catch(() => {}); } catch {} return; } try { if (on) ytP?.pauseVideo(); else if (musicMode) ytP?.playVideo(); } catch {} }
 function renderTypeCard() {
-  const q = question(), k = q.kind || q.type, T = TYPES[k] || { icon: '❓', label: k }, run = typeRun(G.qIndex);
+  const q = question(), k = q.kind || q.type, T = TYPES[k] || { icon: '❓', label: k }, run = typeRun(G.qIndex), how = LQ.typeHowTo(k, q, G.quiz.settings);
   if (k === 'task') {
-    stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill tmpill">${esc(G.quiz.title)}</span><span class="hpill tmpill">Question ${qNum(G.qIndex)} of ${total()}</span></div></div>${tmPaper({ kicker: `Next up${run > 1 ? ` · ${run} tasks` : ''}`, sub: '', body: LQ.HOWTO[q.mode === 'live' ? 'task-live' : k] || T.blurb || '' })}
+    stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill tmpill">${esc(G.quiz.title)}</span><span class="hpill tmpill">Question ${qNum(G.qIndex)} of ${total()}</span></div></div>${tmPaper({ kicker: `Next up${run > 1 ? ` · ${run} tasks` : ''}`, sub: '', body: how })}
       ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">Let's go ▶</button>`)}`;
     bind(); return;
   }
   stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span><span class="hpill">Question ${qNum(G.qIndex)} of ${total()}</span>${scorePillHtml()}</div></div>
-    <div class="stage-main typecard"><div class="tc-icon">${T.icon}</div><div class="tc-next">Next up${run > 1 ? ` · ${run} questions` : ''}</div><h1 class="big">${esc(T.label)}</h1><p class="tc-how">${esc((q.type === 'potato' ? LQ.potatoHow(q.perCorrect ?? 50, q.perWrong ?? 100, q.penalty ?? 300) : LQ.HOWTO[q.mode === 'live' ? 'task-live' : k] || T.blurb || '') + (typeof xmHowNote === 'function' ? xmHowNote(q.type) : ''))}</p></div>
+    <div class="stage-main typecard"><div class="tc-icon">${T.icon}</div><div class="tc-next">Next up${run > 1 ? ` · ${run} questions` : ''}</div><h1 class="big">${esc(T.label)}</h1><p class="tc-how">${esc(how + (typeof xmHowNote === 'function' ? xmHowNote(q.type) : ''))}</p></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">Let's go ▶</button>`)}`;
   bind();
 }

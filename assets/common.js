@@ -631,6 +631,22 @@ window.LQ = (() => {
     about: 'A question about YOU. Answer honestly (or at least entertainingly): your answer might turn up on quiz night, and everyone will have to guess it was you.',
     whosaid: 'Someone in this room said this in the warm-up. Who was it? Pick them on your phone. If it was you, keep a straight face!',
   };
+  /** Whether question i gets its own "Next up" type card, before the host screen decides what to actually do with it
+   *  (a real card, or straight on with no card at all) — shared by the host screen and the builder's preview, so they
+   *  can never drift apart. No card for a slide, for a Taskmaster task (its own intro and the round card say it instead),
+   *  right after another question of the very same type, or when the quiz has switched them off altogether. */
+  function typeCardShows(qs, i, settings) {
+    const q = qs && qs[i], kind = (x) => x && (x.kind || x.type);
+    if (!q || q.type === 'slide' || kind(q) === 'task' || (settings && settings.noTypeCards)) return false;
+    return i === 0 || kind(qs[i - 1]) !== kind(q);
+  }
+  /** What a type card actually says for question q of kind k — a per-quiz override (settings.typeIntros[k]) if the host
+   *  wrote one, else the standard wording. */
+  function typeHowTo(k, q, settings) {
+    const ov = settings && settings.typeIntros && settings.typeIntros[k];
+    if (typeof ov === 'string' && ov.trim()) return ov;
+    return q && q.type === 'potato' ? potatoHow(q.perCorrect ?? 50, q.perWrong ?? 100, q.penalty ?? 300) : HOWTO[q && q.mode === 'live' ? 'task-live' : k] || (TYPES[k] && TYPES[k].blurb) || '';
+  }
   /** The build log: every writer call for a quiz, with what was asked and what came back, kept in its settings. */
   function genLog(settings, how, res, extra = {}) {
     if (!settings || !res) return;
@@ -1294,5 +1310,5 @@ function youtubeId(url) {
 
   return { SUPABASE_URL, HOSTUI, SUPABASE_KEY, $, $$, esc, uid, clamp, sleep, shuffle, store, unstore, hostPassword, setHostPassword, api, client,
     GROUP_NAMES, groupSizes, potatoHow, BRANDS, brand, setBrand, TYPES, BANK_GAMES, NEW_GAME_DEFAULTS, cardNum, cardsOf, behindOf, behindRight, TWENTY_KINDS, TWENTY_QS, CUSTOM_KIND, seal, unseal, twentyKinds, twentyCustom, twentyQ, twentyBranch, twentyYes, twentyOpen, parseNum, nearestSpread, fmtNum, DRAW_WORDS, drawWords, drawHint, goodRows, BB_COLS, BB_ROWS, bbNeighbours, bbPath, bbBoardHtml, inkOn, SLIDE, BREAK, isPractice, typeInfo, slideHtml, breakMs, clockText, breakClockHtml, setBreakClock, EMOJIS, HOWTO, genLog, genPlan, pushLog, COLORS, DEFAULT_SETTINGS, DEFAULT_TIMES, timeFor, normalizeQuiz, orderQuestions, quizForSave, pickContext, newQuestion, newBankItem, correctId, validate, smashOf, wheelLayout, wheelBoardHtml, WHEEL_ROWS, youtubeId, isVideoUrl, videoHtml, speedPoints, normText, similarity, textMatch,
-    newCode, playUrl, shortPlayUrl, bbTeams, BB_TEAM_PAIRS, resizeImage, fmtTime, ordinal, composeCollage, buildCollageFor, clubPoints, CLUB_PCTS, dingbatHtml, CONUNDRUM_POINTS, conundrumWord, sameLetters, scrambleWord, conundrumHtml, addUsage, usageCost, usageSummary, AI_PRICES, TUNE_ASKS, tunePrompt, bigArt, cleanTitle };
+    newCode, playUrl, shortPlayUrl, bbTeams, BB_TEAM_PAIRS, resizeImage, fmtTime, ordinal, composeCollage, buildCollageFor, clubPoints, CLUB_PCTS, dingbatHtml, CONUNDRUM_POINTS, conundrumWord, sameLetters, scrambleWord, conundrumHtml, addUsage, usageCost, usageSummary, AI_PRICES, TUNE_ASKS, tunePrompt, bigArt, cleanTitle, typeCardShows, typeHowTo };
 })();

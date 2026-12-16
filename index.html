@@ -1208,12 +1208,16 @@ function renderQList() {
   rounds.forEach((r, ri) => {
     const inRound = qs.map((q, i) => [q, i]).filter(([q]) => q.round === r.id);
     const nq = inRound.filter(([q]) => q.type !== 'slide').length;
-    html += `<div class="roundhead" data-rid="${r.id}" draggable="true" title="Double-click to rename. Drag to move the round; drop a question here to put it at the end."><div class="rt"><small>Round ${ri + 1} · ${nq}${r.count ? ' of ' + r.count : ''} question${nq === 1 && !r.count ? '' : 's'}${r.brief ? ' · ✨' : ''}${r.practice ? ' · 🧪 practice' : ''}${r.double ? ' · ✨ double points' : ''}</small>${esc(r.title) || '<span class="muted">Untitled round</span>'}</div>
+    html += `<div class="roundhead" data-rid="${r.id}" draggable="true" title="Double-click to rename. Drag to move the round; drop a question here to put it at the end."><div class="rt"><small>Round ${ri + 1} · ${nq}${r.count ? ' of ' + r.count : ''} question${nq === 1 && !r.count ? '' : 's'}${r.brief ? ' · ✨' : ''}${r.practice ? ' · 🧪 practice' : ''}${r.double ? ' · ✨ double points' : ''}</small>${esc(r.title) || '<span class="muted">Untitled round</span>'}${r.intro ? `<small class="muted" style="font-weight:600;display:block;white-space:normal">${esc(r.intro)}</small>` : ''}</div>
       <div class="ra"><button data-rup="${ri}" title="Move round up" ${ri === 0 ? 'disabled' : ''}>▲</button><button data-rdown="${ri}" title="Move round down" ${ri === rounds.length - 1 ? 'disabled' : ''}>▼</button><button data-check="${r.id}" title="Fact-check this round with AI" ${inRound.length ? '' : 'disabled'}>✔</button><button data-rmenu="${r.id}" title="Rename, duplicate, write with AI, delete…">⋯</button></div></div>`;
     html += inRound.map(([q, i]) => {
       const probs = validate(q), ck = checkState(q), T = LQ.typeInfo(q.kind || q.type, q), slide = q.type === 'slide';
       const sw = S.swapping.has(q.id);
-      return `<div class="qtile ${i === S.sel ? 'active' : ''}${sw ? ' swapping' : ''}" data-i="${i}" draggable="true">
+      const tc = LQ.typeCardShows(qs, i, S.quiz.settings) ? (() => {
+        const k = q.kind || q.type, has = !!S.quiz.settings.typeIntros?.[k];
+        return `<div class="tctile"><span>${T.icon}</span><b>Next up: ${esc(T.label)}</b><button type="button" class="${has ? 'on' : ''}" data-tiedit="${i}">${has ? '✎ Customised' : '✎ Customise'}</button></div>`;
+      })() : '';
+      return tc + `<div class="qtile ${i === S.sel ? 'active' : ''}${sw ? ' swapping' : ''}" data-i="${i}" draggable="true">
         <div class="n">${slide ? T.icon : qs.slice(0, i + 1).filter((x) => x.type !== 'slide').length}${slide ? '' : `<button class="keep${q.keep ? ' on' : ''}" data-keep="${i}" title="${q.keep ? 'Kept: ↻ Redo the rest leaves it alone. Click to stop keeping it.' : '📌 Keep: ↻ Redo the rest will leave it alone'}">📌</button>`}</div>
         <div class="t"><small>${T.icon} ${esc(T.label)}${slide ? (q.break ? ` · ${LQ.breakMs(q) / 60000} min` : '') : ` · ${q.time}s`}${!slide && LQ.isPractice(S.quiz, q) ? ' · 🧪 practice' : ''}${q.media?.kind === 'youtube' ? ' · ▶ video' : q.media?.kind === 'image' ? ' · 🖼' : ''}${sw ? ' · 🔄 swapping…' : ''}${slide ? '' : ' ' + srcChips(q)}</small>${esc(q.text) || `<span class="muted">${slide ? 'Untitled slide' : 'Untitled question'}</span>`}</div>
         <div class="mv">${probs.length ? '<span class="warn" title="' + esc(probs.join(' ')) + '">!</span>' : ''}${ck ? `<span class="chk ${ck}" title="${esc(q.check.note || '')}">${{ ok: '✓', doubt: '?', wrong: '✗', stale: '~' }[ck]}</span>` : ''}<button data-up="${i}" title="Move up (Alt+↑)" ${ri === 0 && inRound[0][1] === i ? 'disabled' : ''}>▲</button><button data-down="${i}" title="Move down (Alt+↓)" ${ri === rounds.length - 1 && inRound[inRound.length - 1][1] === i ? 'disabled' : ''}>▼</button></div></div>`;
@@ -1233,9 +1237,27 @@ function renderQList() {
   $$('[data-addq]', ql).forEach((b) => b.onclick = () => pickType(b.dataset.addq));
   $$('[data-check]', ql).forEach((b) => b.onclick = () => checkRounds([b.dataset.check]));
   $$('[data-ai]', ql).forEach((b) => b.onclick = () => aiModal(false, b.dataset.ai));
+  $$('[data-tiedit]', ql).forEach((b) => b.onclick = () => editTypeIntro(S.quiz.questions[+b.dataset.tiedit]));
   $('#addRound').onclick = addRound;
   bindDrag(ql);
   renderOverview(); // the "All questions" overview, if it is open, stays in step with every change here (no-ops when it is closed)
+}
+/** What players are told on the "Next up" card before the first question of this type: the standard wording by
+ *  default, or a per-quiz override the host writes here (settings.typeIntros[k]). Shown wherever the type next
+ *  comes up too, not just the first time. */
+function editTypeIntro(q) {
+  const s = S.quiz.settings, k = q.kind || q.type, T = LQ.typeInfo(k, q), std = LQ.typeHowTo(k, q, {}), has = s.typeIntros?.[k];
+  const m = modal(`<h3>${T.icon} ${esc(T.label)}: what players are told</h3><p class="muted small">Shown on the "Next up" card just before the first question of this type — and again if it ever comes back later. Standard wording:<br><i>${esc(std)}</i></p>
+    <div class="field"><textarea id="ti_text" rows="5" autofocus placeholder="Leave blank to use the standard wording">${esc(has || '')}</textarea></div>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div>`);
+  $('[data-x]', m).onclick = () => m.remove();
+  $('[data-ok]', m).onclick = () => {
+    const v = $('#ti_text', m).value.trim();
+    s.typeIntros = s.typeIntros || {};
+    if (v) s.typeIntros[k] = v; else delete s.typeIntros[k];
+    if (!Object.keys(s.typeIntros).length) delete s.typeIntros;
+    m.remove(); touch(); renderQList();
+  };
 }
 /** A short, honest one-liner of a question's right answer, for the "All questions" overview — not the full fact-check detail summaryOf() gives the AI. */
 function shortAnswerOf(q) {
