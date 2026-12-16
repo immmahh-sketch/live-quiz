@@ -22,6 +22,9 @@
 .xmrc { font-variant-numeric: tabular-nums; color: var(--xm-gold); }
 .xmrd { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 .xmrd.neg { color: #ff8a80; } .xmrd.pos { color: #b9f6ca; }
+.xmcqlist { width: min(900px, 90vw); max-height: 34vh; overflow-y: auto; display: grid; gap: 6px; text-align: left; margin-bottom: 4px; }
+.xmcqrow { display: flex; align-items: baseline; gap: 10px; background: rgba(0,0,0,.28); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: clamp(.8rem, 1.3vw, 1.05rem); }
+.xmcqrow b { color: var(--xm-gold); flex: 0 0 auto; } .xmcqrow span:not(.xmcqright) { flex: 1; } .xmcqright { color: #b9f6ca; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- host: over the stage */
 .xmclock-pill { position: fixed; right: 18px; top: 112px; z-index: 38; display: flex; align-items: center; gap: 8px; background: rgba(15,61,46,.92); color: var(--xm-cream); border: 2px solid var(--xm-gold); border-radius: 999px; padding: 6px 16px 6px 10px; font-weight: 900; box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
@@ -200,6 +203,9 @@ body.xp-cutq .pq, body.xp-cutq .pq *, body.xp-cutq .cnclue, body.xp-cutq .clubro
 body.xp-cutq .ans-grid .abtn { background: #2a2a2a !important; border-color: #3a3a3a !important; color: transparent !important; box-shadow: none; }
 body.xp-cutq .ans-grid .abtn * { visibility: hidden; }
 body.xp-cutq .abtn:active { background: #4a4a4a !important; }
+/* no red/green feedback while the power is out: every question's result waits for the one recap once the lights come back */
+body.xp-cutq .result, body.xp-cutq .xpfull { background: #000 !important; box-shadow: none !important; }
+body.xp-cutq .result * { visibility: hidden; }
 
 /* the elf pictures (assets/xmas-elf.js): a pose is a few frames; the frames take turns */
 .xmelfpic { position: relative; display: inline-block; width: 1em; height: 1.15em; vertical-align: bottom; }

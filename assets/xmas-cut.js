@@ -21,29 +21,26 @@ function xmCutOverlay() {
   return el;
 }
 function xmCutOff() { cancelAnimationFrame(XMT.raf); XMT.raf = 0; XMT.mode = ''; XMT.key = ''; document.getElementById('xmcut')?.remove(); }
-/** The beam: finds the nearest letter nobody has lit yet, goes towards it, wobbling like a hand-held torch, and lights everything within its reach. `fast` (a question) races to 90% in 10 s. */
-function xmTorchStart(root, fast) {
+/** The beam: wanders the screen at random, never settling, lighting only the letters it is over right now — a moment ago is already dark again, so
+ *  the room has to remember what it saw and piece the question and answers together. Keeps wandering like this for as long as the root stays on screen. */
+function xmTorchStart(root) {
   cancelAnimationFrame(XMT.raf);
   const W = innerWidth, H = innerHeight;
-  XMT.letters = [...root.querySelectorAll('.xl')].map((el) => { const r = el.getBoundingClientRect(); return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, lit: el.classList.contains('lit') }; });
-  XMT.lit = XMT.letters.filter((l) => l.lit).length; XMT.x = W * (0.15 + Math.random() * 0.2); XMT.y = H * 0.9; XMT.target = null; XMT.t0 = performance.now(); XMT.last = XMT.t0;
-  const R = Math.max(120, Math.min(W, H * 1.6) * 0.09), base = W * (fast ? 0.46 : 0.3);
+  XMT.letters = [...root.querySelectorAll('.xl')].map((el) => { const r = el.getBoundingClientRect(); return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, lit: false }; });
+  // the beam should mostly wander over where the words actually are, not the empty margins
+  const xs = XMT.letters.map((l) => l.cx), ys = XMT.letters.map((l) => l.cy);
+  XMT.bx0 = xs.length ? Math.min(...xs) : W * 0.1; XMT.bx1 = xs.length ? Math.max(...xs) : W * 0.9;
+  XMT.by0 = ys.length ? Math.min(...ys) : H * 0.1; XMT.by1 = ys.length ? Math.max(...ys) : H * 0.9;
+  XMT.x = (XMT.bx0 + XMT.bx1) / 2; XMT.y = (XMT.by0 + XMT.by1) / 2; XMT.target = null; XMT.t0 = performance.now(); XMT.last = XMT.t0;
+  const R = Math.max(60, Math.min(W, H * 1.6) * 0.045), base = W * 0.32; // half the old reach: you have to really remember, not just wait for it to come round
   const beam = root.querySelector('.xmbeam');
   const frame = (now) => {
     if (!document.body.contains(root)) return;
     const dt = Math.min(0.05, (now - XMT.last) / 1000); XMT.last = now;
-    const t = (now - XMT.t0) / 1000, total = XMT.letters.length || 1, frac = XMT.lit / total;
-    const need = fast ? 0.92 * Math.min(1, t / 9.5) : Math.min(1, t / 6); // where the search should have got to by now
-    const boost = frac < need ? 1.9 : frac < 1 ? 1 : 0.4;
-    if (!XMT.target || XMT.target.lit) {
-      const un = XMT.letters.filter((l) => !l.lit);
-      if (un.length) { un.sort((a, b) => Math.hypot(a.cx - XMT.x, a.cy - XMT.y) - Math.hypot(b.cx - XMT.x, b.cy - XMT.y)); const pick = un[Math.floor(Math.random() * Math.min(3, un.length))]; XMT.target = pick; XMT.tx = pick.cx + (Math.random() - 0.5) * R * 0.5; XMT.ty = pick.cy + (Math.random() - 0.5) * R * 0.5; }
-      else { XMT.target = null; XMT.tx = W * (0.15 + Math.random() * 0.7); XMT.ty = H * (0.2 + Math.random() * 0.6); }
-    }
-    const dx = XMT.tx - XMT.x, dy = XMT.ty - XMT.y, d = Math.hypot(dx, dy) || 1, step = Math.min(d, base * boost * dt * (0.55 + Math.min(1, d / (W * 0.25)) * 0.9));
+    if (!XMT.target || Math.hypot(XMT.tx - XMT.x, XMT.ty - XMT.y) < 6) { XMT.tx = XMT.bx0 + Math.random() * (XMT.bx1 - XMT.bx0); XMT.ty = XMT.by0 + Math.random() * (XMT.by1 - XMT.by0); XMT.target = true; }
+    const dx = XMT.tx - XMT.x, dy = XMT.ty - XMT.y, d = Math.hypot(dx, dy) || 1, step = Math.min(d, base * dt);
     XMT.x += dx / d * step + Math.sin(now / 130) * 0.9; XMT.y += dy / d * step + Math.cos(now / 170) * 0.9;
-    if (d < 6 && !XMT.target) { XMT.tx = W * (0.15 + Math.random() * 0.7); XMT.ty = H * (0.2 + Math.random() * 0.6); }
-    for (const l of XMT.letters) if (!l.lit && Math.hypot(l.cx - XMT.x, l.cy - XMT.y) < R) { l.lit = true; l.el.classList.add('lit'); XMT.lit++; }
+    for (const l of XMT.letters) { const on = Math.hypot(l.cx - XMT.x, l.cy - XMT.y) < R; if (on !== l.lit) { l.lit = on; l.el.classList.toggle('lit', on); } }
     root.style.setProperty('--bx', XMT.x + 'px'); root.style.setProperty('--by', XMT.y + 'px'); root.style.setProperty('--br', R * 1.6 + 'px');
     if (beam) beam.style.opacity = 0.82 + Math.sin(now / 90) * 0.06 + (Math.random() < 0.02 ? -0.25 : 0); // the torch flickers
     const bar = root.querySelector('.xmcq-time'); if (bar && G?.q?.deadline && G.phase === 'question') bar.style.width = Math.max(0, Math.min(100, (G.q.deadline - Date.now()) / ((question().time || 60) * 10))) + '%';
@@ -67,7 +64,7 @@ function xmCutRefresh() {
     const el = xmCutOverlay();
     if (sc.step === 'torch') {
       el.innerHTML = `<div class="xmcut-scene"><div class="xmcut-h">${xmLetters('THERE HAS BEEN A POWER CUT')}</div><div class="xmcut-s">${xmLetters("Let me see if I've got a torch…")}</div><div class="xmcut-s small">${xmLetters('Keep your phones on!')}</div></div><div class="xmbeam"></div>`;
-      xmTorchStart(el, false);
+      xmTorchStart(el);
     } else el.innerHTML = '';
     return;
   }
@@ -80,9 +77,9 @@ function xmCutRefresh() {
   if (keepBeam) return; // grading follows the question: the beam carries on
   xmCutOff(); XMT.key = key; XMT.mode = 'q'; XMT.qid = q.id;
   const el = xmCutOverlay(), opts = (q.options || []).filter((o) => o.text && o.text.trim()), right = q.correct;
-  el.innerHTML = `<div class="xmcut-q"><div class="xmcq-n">${xmLetters('POWER CUT ' + (G.q?.xcutN || '') + ' OF ' + XC.DARK_QS)}</div><h1 class="xmcq-q">${xmLetters(q.text)}</h1>
+  el.innerHTML = `<div class="xmcut-q"><h1 class="xmcq-q">${xmLetters(q.text)}</h1>
     <div class="xmcq-a">${opts.map((o, i) => `<div class="xmcq-opt ${revealing && o.id === right ? 'right' : ''}"><b class="xmcq-l">${xmLetters('ABCD'[i])}</b><span>${xmLetters(o.text)}</span></div>`).join('')}</div><div class="xmcq-time"></div></div><div class="xmbeam"></div>`;
-  if (revealing) { xmLitAll(el); XMT.raf = 0; } else xmTorchStart(el, true);
+  if (revealing) { xmLitAll(el); XMT.raf = 0; } else xmTorchStart(el);
 }
 /** The host screen is black and silent: the host panel carries on from here. */
 function xmCutScene(sc) {

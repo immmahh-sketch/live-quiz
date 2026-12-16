@@ -43,7 +43,7 @@ function xmPlan() {
 }
 function xmEnsure(deal = true) {
   if (!G?.quiz?.settings?.xmas?.on || WARMUP || PREVIEW) return;
-  if (!G.xm) G.xm = { plates: {}, chars: {}, used: {}, shield: {}, armed: {}, spilled: {}, nanUsed: {}, done: 0, queue: [], screen: null, seq: 0, flash: null, waveN: 0, bellNext: false, bellArmed: false, final: null, finalDone: false, plan: xmPlan(), log: [],
+  if (!G.xm) G.xm = { plates: {}, chars: {}, used: {}, shield: {}, armed: {}, spilled: {}, nanUsed: {}, done: 0, queue: [], screen: null, seq: 0, flash: null, waveN: 0, bellNext: false, bellArmed: false, cutLog: [], final: null, finalDone: false, plan: xmPlan(), log: [],
     pickCd: null, bonus: [], wrong: {}, elfDone: {}, tableDone: {}, cutOn: false, nv: false, phonesOff: false, cutIntroDone: false, lightsDone: false, blink: null };
   for (const q of G.quiz.questions) if (q.xcut) { q.time = XC.CUT_TIME; delete q.xi; } // the four in the dark: a minute each, and no food
   if (deal) xmDealAll(); // anyone who has not picked by the time the game starts is dealt a character
@@ -200,6 +200,11 @@ function xmAfterGrade(byPlayer) {
   const mult = G.q.xcut ? XC.CUT_MULT : G.q.xbell ? 2 : 1;
   if (mult > 1) for (const r of Object.values(byPlayer)) if (r.points > 0) { r.points *= mult; partyNote(r, G.q.xcut ? '🕯 Power cut: double points!' : "🔔 Auntie Maureen's bonus: double points!"); }
   G.q.xgot = []; G.q.xslow = [];
+  // a dark question's result never shows on its own (the phones and screen stay black): it's banked here for the one recap when the lights come back
+  if (G.q.xcut) {
+    const opts = (q.options || []).filter((o) => o.text && o.text.trim()), right = opts.find((o) => o.id === q.correct);
+    x.cutLog.push({ n: G.q.xcutN || x.cutLog.length + 1, text: q.text, right: right ? right.text : '', by: Object.fromEntries(Object.entries(byPlayer).map(([pid, r]) => [pid, { correct: !!r.correct, points: r.points || 0 }])) });
+  }
   if (plain) xmWrongRun(byPlayer);
   if (plain && k) xmCollect(q, k, byPlayer);
   else if (!plain) { try { xmGroupAfter(q, byPlayer); } catch (e) { console.error('xmGroupAfter', e); } }
@@ -321,7 +326,8 @@ function xmOpen(e) {
   else if (e.kind === 'monopoly') { x.screen = { id, kind: 'monopoly', step: 'done', t0: now, res: xmMonopoly() }; sound('gong'); }
   else if (e.kind === 'table' || e.kind === 'board') { x.screen = { id, kind: e.kind, step: 'done', t0: now, qn: qNum(G.qIndex) }; sound('ding'); }
   else if (e.kind === 'cut') { x.screen = { id, kind: 'cut', step: 'dark', t0: now }; x.cutOn = true; x.nv = true; x.phonesOff = false; x.torchOn = false; }
-  else if (e.kind === 'lights') { x.screen = { id, kind: 'lights', step: 'done', t0: now }; xmLightsOn(); xmArm(() => { if (x.screen?.id === id) xmScreenNext(); }, 4500); }
+  else if (e.kind === 'lights') { x.screen = { id, kind: 'lights', step: 'done', t0: now }; xmLightsOn(); xmArm(() => { if (x.screen?.id === id) xmOpen({ kind: 'cutrecap' }); }, 4500); }
+  else if (e.kind === 'cutrecap') { x.screen = { id, kind: 'cutrecap', step: 'done', t0: now, log: x.cutLog }; x.cutLog = []; sound('fanfare'); }
   else return false;
   persist(); render(); broadcastState(); xmPush();
   return true;
@@ -579,6 +585,7 @@ function xmPublicScreen() {
   if (sc.kind === 'target' && sc.step === 'pick') out.targets = xmPlayers().filter((p) => p !== sc.by && xmItemsOf(p).length);
   if (sc.kind === 'ketchup') { out.elig = sc.elig; out.have = sc.have; }
   if (sc.kind === 'nominate') { out.win = sc.win; out.lose = sc.lose; out.items = XM.dishes().map((i) => ({ k: i.k, n: sc.lose.filter((v) => xmHas(v, i.k)).length })); out.k = sc.k || null; }
+  if (sc.kind === 'cutrecap') out.log = sc.log || [];
   return out;
 }
 function xmClock() { const t = G.quiz.questions.length, i = G.phase === 'lobby' ? 0 : Math.min(G.qIndex + (['reveal', 'scoreboard'].includes(G.phase) ? 1 : 0), t); return LQ.XMAS.clock(t ? i / t : 0); }
@@ -636,6 +643,13 @@ function xmRenderScreen() {
   if (sc.kind === 'ketchup') {
     const names = (l) => l.map((p) => `${esc(pem(p))} ${esc(pname(p))}`).join(', ');
     return wrap(`<div class="xmbig">🍅 THE KETCHUP QUESTION IS NEXT</div><p class="xmline">Only a plate with all nine other items can win the ketchup. Everyone with a full plate who gets the next question right wins it.</p>${sc.elig.length ? `<p class="xmline big">In the running: ${names(sc.elig)}</p>` : '<p class="xmline big">Nobody has a full plate yet, so nobody can win it this time. Answer for points!</p>'}${sc.have.length ? `<p class="xmline small">Already won it: ${names(sc.have)}</p>` : ''}${xmTableHtml()}`, next('Ketchup question ▶'));
+  }
+  if (sc.kind === 'cutrecap') {
+    const log = sc.log || [], tot = {}; for (const pid of xmPlayers()) tot[pid] = 0;
+    for (const lq of log) for (const [pid, r] of Object.entries(lq.by || {})) tot[pid] = (tot[pid] || 0) + (r.points || 0);
+    const qRows = log.map((lq, i) => `<div class="xmcqrow"><b>Q${i + 1}</b><span>${esc(lq.text)}</span><span class="xmcqright">✔ ${esc(lq.right)}</span></div>`).join('');
+    const pRows = xmPlayers().sort((a, b) => tot[b] - tot[a]).map((pid) => `<div class="xmrow"><span class="xmrn">${esc(pem(pid))} ${esc(pname(pid))}</span><b class="xmrc">${log.filter((lq) => lq.by?.[pid]?.correct).length}/${log.length}</b><b class="xmrd ${tot[pid] < 0 ? 'neg' : 'pos'}">${tot[pid] > 0 ? '+' : ''}${tot[pid].toLocaleString('en-GB')}</b></div>`).join('');
+    return wrap(`<div class="xmbig">💡 WHILE THE LIGHTS WERE OUT</div><div class="xmcqlist">${qRows}</div><div class="xmtable">${pRows}</div>`, next('Carry on ▶'));
   }
   if (sc.kind === 'uncle') return wrap(`<div class="xmbig">🧔 UNCLE KEITH IS UP TO NO GOOD</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   if (sc.kind === 'monopoly') return wrap(`<div class="xmbig">🎲 THE BOARD-GAME ROW</div><p class="xmline">Somebody flips the board over and the top two players' scores get swapped…</p><p class="xmline big">${esc(sc.res?.line || '')}</p>`, next('Continue ▶'));

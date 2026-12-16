@@ -137,7 +137,9 @@ function xpCut(s) {
   const x = s.xm;
   if (XP.blinkN === undefined) XP.blinkN = x.blink?.n ?? 0;
   else if (x.blink && x.blink.n !== XP.blinkN) { XP.blinkN = x.blink.n; xpBlink(); }
-  const off = !!x.phonesOff && !P.view, cutq = !!(x.cutq && s.phase === 'question' && !P.view);
+  // dark the whole time the power is out (not just while a dark question is actually up): between the 4 of them, and through grading/reveal/scoreboard too,
+  // so nobody's phone flashes red or green — their results for all 4 only show once, together, on the recap after the lights come back
+  const off = !!x.phonesOff && !P.view, cutq = !!(x.cutOn && !P.view);
   let badge = document.getElementById('xpcutbadge');
   if ((x.cutOn || off) && !P.view) { if (!badge) { badge = document.createElement('div'); badge.id = 'xpcutbadge'; badge.className = 'xpcutbadge'; badge.innerHTML = '<span>🔦</span><b>Power cut</b><small>keep your phones on!</small>'; document.body.appendChild(badge); } } else badge?.remove();
   let bl = document.getElementById('xpblack');
@@ -249,6 +251,9 @@ function xpScreen(s) {
   } else if (sc.kind === 'ketchup') {
     const nine = XPM.dishes().filter((i) => xpHave(s).has(i.k)).length, full = nine === XPM.dishes().length, have = xpHave(s).has('ketchup'), nm = (l) => (l || []).map((p) => esc(xpNm(s, p))).join(', ');
     body = `<div class="xpbig">🍅 KETCHUP QUESTION NEXT</div><div class="xpmsg">${have ? 'You already have the ketchup!' : full ? 'You have all nine items: get the next question right and the ketchup is yours!' : `You have ${nine} of 9 items, so you cannot win the ketchup this time. Answer for points anyway.`}</div>${(sc.elig || []).length ? `<div class="xpsmall">In the running: ${nm(sc.elig)}</div>` : '<div class="xpsmall">Nobody has a full plate yet.</div>'}${xpMiniHtml(s)}${close}`;
+  } else if (sc.kind === 'cutrecap') {
+    const log = sc.log || [], mine = log.map((lq, i) => ({ n: i + 1, right: lq.right, r: lq.by?.[P.pid] })), tot = mine.reduce((a, m) => a + (m.r?.points || 0), 0), got = mine.filter((m) => m.r?.correct).length;
+    body = `<div class="xpbig">💡 THE LIGHTS ARE BACK ON!</div><div class="xpmsg">You got ${got} of ${log.length} right in the dark · ${tot > 0 ? '+' : ''}${tot.toLocaleString('en-GB')} points</div><div class="xpmini">${mine.map((m) => `<div class="r"><b>Q${m.n}</b><span class="n">${esc(m.right)}</span><span>${m.r?.correct ? '✔' : '✘'}</span></div>`).join('')}</div>${close}`;
   } else if (sc.kind === 'uncle') body = `<div class="xpbig">🧔 UNCLE KEITH</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
   else if (sc.kind === 'monopoly') body = `<div class="xpbig">🎲 THE BOARD-GAME ROW</div><div class="xpmsg">${esc(sc.line)}</div>${close}`;
   else if (sc.kind === 'table') body = `<div class="xpbig">🍽 WHO HAS WHAT</div>${xpPlateHtml(s, P.pid, fr, lo)}${xpMiniHtml(s)}${close}`;
