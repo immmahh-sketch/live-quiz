@@ -207,7 +207,7 @@ function xmAfterGrade(byPlayer) {
   }
   if (plain) xmWrongRun(byPlayer);
   if (plain && k) xmCollect(q, k, byPlayer);
-  else if (plain && q.type === 'smash') xmSmashAfter(byPlayer); // Answer Smash: no quota, no race — everyone who gets it right collects a bonus item
+  else if (plain && q.type === 'smash') xmSmashAfter(byPlayer); // Answer Smash: the fastest 3 right answers each collect a bonus item
   else if (!plain) { try { xmGroupAfter(q, byPlayer); } catch (e) { console.error('xmGroupAfter', e); } }
   persist();
 }
@@ -226,15 +226,17 @@ function xmWrongRun(byPlayer) {
     }
   }
 }
-/** Answer Smash (Double Points round): not tied to one dish item and nobody races for it — every player who gets it right takes one item
- *  they are still missing, picked at random (never the ketchup, which only a full plate can win). */
+/** Answer Smash (Double Points round): not tied to one dish item, so this races on being first rather than on any one item —
+ *  the fastest 3 right answers each take one item they are still missing, picked at random (never the ketchup, which only a
+ *  full plate can win). Anyone else who got it right, or one of the fastest 3 whose plate is already full, gets nothing this time. */
 function xmSmashAfter(byPlayer) {
-  for (const [pid, r] of Object.entries(byPlayer)) {
-    if (!G.players[pid] || !r.correct) continue;
-    const missing = XM.dishes().filter((i) => !xmHas(pid, i.k)); if (!missing.length) continue;
+  const rights = Object.entries(byPlayer).filter(([pid, r]) => G.players[pid] && r.correct).sort((a, b) => (G.q.answers[a[0]]?.elapsed ?? 1e9) - (G.q.answers[b[0]]?.elapsed ?? 1e9));
+  rights.slice(0, 3).forEach(([pid, r]) => {
+    const missing = XM.dishes().filter((i) => !xmHas(pid, i.k)); if (!missing.length) return;
     const item = missing[Math.floor(Math.random() * missing.length)];
     xmGive(pid, item.k, null); G.q.xgot.push({ pid, k: item.k }); partyNote(r, `${item.icon} Answer Smash bonus: the ${item.name} is yours!`);
-  }
+  });
+  rights.slice(3).forEach(([, r]) => partyNote(r, '🏃 Right, but not quick enough for a bonus item this time'));
 }
 function xmCollect(q, k, byPlayer) {
   const x = G.xm, item = XM.item(k), arm = G.q.xarm || {}, got = [], slow = [];
