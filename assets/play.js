@@ -17,20 +17,33 @@ const DEVID = (() => { let d = store('lq_dev' + SLOT); if (!d) { d = 'd_' + Math
 const saved = store('lq_player' + SLOT) || {};
 const P = { pid: /^p_[a-z0-9]{6,12}$/.test(saved.pid || '') ? saved.pid : uid('p'), name: saved.name || '', emoji: LQ.EMOJIS.includes(saved.emoji) ? saved.emoji : LQ.EMOJIS[Math.floor(Math.random() * LQ.EMOJIS.length)], code: '', race: null,
   state: null, receivedAt: 0, deadline: 0, viewKey: '', answered: {}, skipped: {}, sent: {}, low: {}, joined: false, hostSeen: 0, work: {}, member: false, me: '', owner: '', teamAns: {}, oneScreen: !!store('lq_one_screen') };
-if (SELFTEST) { P.oneScreen = true; store('lq_one_screen', true); if (!P.name) P.name = 'Test (you)'; P.autoJoin = true; }
+if (SELFTEST) { P.oneScreen = true; store('lq_one_screen', true); if (!P.name) P.name = 'Test (you)'; }
 // The self-test game itself runs invisibly inside this page, not in a tab of its own: a phone's browser only ever
 // allows the FIRST window.open() from one tap, so a second one (the host screen) would just be silently blocked.
 // camera/microphone need their own "allow" here too — an iframe doesn't inherit the page's own permission, even
-// same-origin — so the host's own call-join (and so the test caller/mic meter inside it) still works.
+// same-origin — so the host's own call-join (and so the test caller/mic meter inside it) still works. autoplay is
+// given to YouTube's own origins too (not just this iframe's own): an "allow" token with no origin list only
+// covers the iframe's own address, and without it the background music's nested YouTube player is muted/blocked.
 (() => {
   const host = new URLSearchParams(location.search).get('spawnhost');
   const code = new URLSearchParams(location.search).get('g');
   if (!host || !code) return;
   const ifr = document.createElement('iframe');
   ifr.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0';
-  ifr.setAttribute('allow', 'camera; microphone; autoplay');
+  ifr.setAttribute('allow', "camera; microphone; autoplay 'self' https://www.youtube.com https://www.youtube-nocookie.com");
   ifr.src = `host.html?quiz=${encodeURIComponent(host)}&test=1&bots=5&auto=1&code=${encodeURIComponent(code)}`;
   document.body.appendChild(ifr);
+  // Auto-join only once the host game inside it is actually subscribed and ready to hear this phone's hello — not
+  // on a timer: the iframe loads noticeably slower than this page does (its own script, its own quiz fetch, its
+  // own realtime connection), and joining before it's listening left the "hello" with nothing to retry once a
+  // later, unrelated broadcast (a bot joining) had already — wrongly — marked this phone as joined.
+  const t0 = Date.now();
+  const waitReady = () => {
+    const w = ifr.contentWindow;
+    if (w?.ch?.state === 'joined' || Date.now() - t0 > 15000) { P.autoJoin = true; if ($('#join')) renderJoin(); return; }
+    setTimeout(waitReady, 200);
+  };
+  waitReady();
 })();
 if (typeof teamRestore === 'function') teamRestore(); // a teammate's phone that reloads is still on the team
 let ch = null, sb = null, timerT = null, helloT = null, watchdogT = null;
