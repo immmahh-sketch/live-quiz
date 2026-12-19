@@ -231,6 +231,7 @@ function onState(s) {
   P.pausedRem = s.paused && s.phase === 'question' ? (s.wipe ? s.wipe.remainingMs : s.remainingMs) : null;
   syncPauseUi(s);
   syncCallBar(s);
+  syncBgMusic(s);
   if (!P.joined) { P.joined = true; clearInterval(helloT); if (!P.view && !P.test && !P.partner && /^[A-Z0-9]{6}$/.test(P.code || '')) store(LASTGAME, { code: P.code, name: P.name, emoji: P.emoji, at: Date.now() }); }
   if (s.phase === 'final') unstore(LASTGAME);
   if (Array.isArray(s.roster) && !P.view && (!s.roster.some((p) => p.id === P.pid) || (typeof lqLocalPids === 'function' && lqLocalPids().some((id) => !s.roster.some((p) => p.id === id)))) && Date.now() - (P.helloAt || 0) > 1500) { P.helloAt = Date.now(); hello(); } // a game restarted by someone else's phone never heard our hello: say it again
@@ -458,6 +459,41 @@ const MicMeter = (() => {
   }
   return { start, stop, get on() { return !!ctx; } };
 })();
+/** Background music for a one-screen player (host.html's s.bgm): it has no shared speaker to hear the host
+ *  screen's own music from, so its phone mirrors the same track — not a precision sync, just the same clip from
+ *  roughly the same place, started/stopped with the question the way the shared screen's own music is. */
+const BgMusic = (() => {
+  let ytp = null, mode = null, key = null, audio = null;
+  function stop() {
+    try { ytp?.stopVideo(); } catch {}
+    try { audio?.pause(); } catch {}
+    audio = null; mode = null; key = null;
+  }
+  function startYt(bgm) {
+    mode = bgm.mode; key = bgm.id;
+    const go = () => {
+      if (ytp) { try { ytp.setVolume(35); ytp.loadVideoById({ videoId: bgm.id, startSeconds: bgm.at || 0 }); } catch {} return; }
+      const box = document.createElement('div'); document.body.appendChild(box);
+      ytp = new YT.Player(box, { videoId: bgm.id, host: 'https://www.youtube-nocookie.com', width: 1, height: 1,
+        playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, start: Math.floor(bgm.at || 0) },
+        events: { onReady: (e) => { e.target.setVolume(35); e.target.playVideo(); } } });
+    };
+    if (window.YT?.Player) go(); else ytApi().then(go).catch(() => {});
+  }
+  function start(bgm) {
+    if (!bgm) return stop();
+    const k = bgm.mode === 'custom' ? bgm.url : bgm.id;
+    if (mode === bgm.mode && key === k) return; // already playing this one
+    stop();
+    if (bgm.mode === 'custom') { mode = 'custom'; key = bgm.url; audio = new Audio(bgm.url); audio.loop = true; audio.volume = 0.3; audio.play().catch(() => {}); return; }
+    startYt(bgm);
+  }
+  return { start, stop };
+})();
+function syncBgMusic(s) {
+  if (!P.oneScreen || P.view) { BgMusic.stop(); return; }
+  BgMusic.start(s.bgm || null);
+}
 function callBarHtml() {
   const st = PhoneCam.state;
   if (st === 'live') return `<span class="cb-live">${PhoneCam.camOn ? '🔴' : '⚪'}</span><span class="cb-text">${PhoneCam.camOn ? 'Camera on in the room' : 'Camera off'}</span>
@@ -898,7 +934,7 @@ function questionHtml(q) {
   if (q.type === 'wheel') { const w = P.state.wheel || {}; body = `<div class="center" id="pwof">${LQ.wheelBoardHtml(w.layout || q.layout, w.revealed || '')}</div><div class="center"><span class="wof-cat">${esc(q.category || '')}</span></div><form id="textForm" class="state" style="justify-content:flex-start;padding-top:8px"><input type="text" id="textIn" placeholder="Solve the puzzle" autocomplete="off" autocorrect="off" autocapitalize="characters" style="font-size:1.1rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Solve</button></form>`; }
   if (q.type === 'highlow') { body = `<div id="hlbox">${hlHtml(q)}</div><form id="textForm" class="state" style="justify-content:flex-start;padding-top:8px"><input type="text" id="textIn" placeholder="Type your answer" autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.2rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`; }
   if (q.type === 'club') body = `<div class="clubrow"><span class="clubpct">${q.pct}%</span><span class="clubnote">of people get this · <b>${q.points}</b> points · no knowledge needed, work it out</span></div><form id="textForm" class="state" style="justify-content:flex-start"><input type="text" id="textIn" placeholder="Your answer" autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.2rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
-  if (q.type === 'tune') body = `${q.tune ? tuneBody(q) : '<div class="tunephone"><span class="note">🎵</span><p class="muted center small">Listen to the clip on the screen</p></div>'}<form id="textForm" class="state" style="justify-content:flex-start;padding-top:0"><input type="text" id="textIn" placeholder="${q.ask === 'year' ? 'The year, e.g. 1984' : q.ask === 'artist' ? 'The artist' : q.ask === 'film' ? 'The film' : q.ask === 'lyric' ? 'The next line' : 'The song'}" ${q.ask === 'year' ? 'inputmode="numeric"' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.15rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
+  if (q.type === 'tune') body = `${q.tune && P.oneScreen ? tuneBody(q) : '<div class="tunephone"><span class="note">🎵</span><p class="muted center small">Listen to the clip on the screen</p></div>'}<form id="textForm" class="state" style="justify-content:flex-start;padding-top:0"><input type="text" id="textIn" placeholder="${q.ask === 'year' ? 'The year, e.g. 1984' : q.ask === 'artist' ? 'The artist' : q.ask === 'film' ? 'The film' : q.ask === 'lyric' ? 'The next line' : 'The song'}" ${q.ask === 'year' ? 'inputmode="numeric"' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.15rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
   if (q.type === 'dingbat') body = `${q.media?.url ? '' : LQ.dingbatHtml(q.elements)}<p class="muted center small">Say what you see: type the phrase</p><form id="textForm" class="state" style="justify-content:flex-start;padding-top:0"><input type="text" id="textIn" placeholder="The phrase" autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.15rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
   if (q.type === 'rhyme') body = `<div class="sitem"><div class="txt">🎤 ${esc(q.text2)}</div></div><p class="muted center small">The two answers rhyme. Type both, first then second.</p><form id="textForm" class="state" style="justify-content:flex-start;padding-top:0"><input type="text" id="textIn" placeholder="First answer, second answer" autocomplete="off" autocorrect="off" autocapitalize="off" style="font-size:1.15rem;text-align:center"><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
   if (q.type === 'nearest') body = `<p class="muted center small">🎯 Closest wins · type a number${q.unit ? ` in <b>${esc(q.unit)}</b>` : ''}</p><form id="textForm" class="state" style="justify-content:flex-start"><input type="text" id="textIn" inputmode="decimal" placeholder="Your guess${q.unit ? ' (' + esc(q.unit) + ')' : ''}" autocomplete="off" style="font-size:1.4rem;text-align:center"><div id="numErr" class="small center" style="color:var(--bad);min-height:1.2em"></div><button class="btn btn-primary btn-lg btn-block">Send</button></form>`;
@@ -914,7 +950,7 @@ function questionHtml(q) {
   }
   if (q.type === 'pin') { P.work.pin = P.work.pinQ === q.id ? P.work.pin : null; P.work.pinQ = q.id; body = `<div class="pinboard tap" id="pinboard"><img src="${esc(q.media?.url || '')}" draggable="false"></div><button class="btn btn-primary btn-lg btn-block mt" id="dropPin" disabled>Drop the pin here</button>`; }
   if (q.type === 'smash') return `${mediaHtml(q)}<div class="pq smashclue"><span>+</span> ${esc(q.text)}</div>${body}<button type="button" class="btn btn-ghost btn-block mt" id="skipQ" style="color:var(--ink-3)">Skip — I don't know ⏭</button>`;
-  return `${q.type === 'wheel' || q.type === 'highlow' ? '' : `<div class="pq">${q.type === 'rhyme' ? '🎤 ' : ''}${esc(q.text)}</div>`}${P.state?.reveal ? '<div class="prv" id="prv"></div>' : ''}${q.yt ? '<div class="pyt" id="pyt"></div>' : ''}${q.type === 'pin' ? '' : mediaHtml(q)}${body}<button type="button" class="btn btn-ghost btn-block mt" id="skipQ" style="color:var(--ink-3)">Skip — I don't know ⏭</button>`;
+  return `${q.type === 'wheel' || q.type === 'highlow' ? '' : `<div class="pq">${q.type === 'rhyme' ? '🎤 ' : ''}${esc(q.text)}</div>`}${P.state?.reveal ? '<div class="prv" id="prv"></div>' : ''}${q.yt && P.oneScreen ? '<div class="pyt" id="pyt"></div>' : ''}${q.type === 'pin' ? '' : mediaHtml(q)}${body}<button type="button" class="btn btn-ghost btn-block mt" id="skipQ" style="color:var(--ink-3)">Skip — I don't know ⏭</button>`;
 }
 /** Highbrow Lowbrow on the phone: the hard clue, and a button that swaps in the easy one for the lower points. Only this phone sees it. */
 function hlHtml(q) {
@@ -931,8 +967,9 @@ function submit(q, answer) {
   app.querySelectorAll('.abtn, button').forEach((b) => b.disabled = true);
   setTimeout(() => { if (P.state?.q?.id === q.id) { P.viewKey = ''; render(); } }, 250);
 }
-// ---- Warm-up only: there is no shared screen, so the phone shows who's still answering, plays the tune and shows
-// the clip. (A hosted quiz night never sends s.roster, q.tune or q.yt, so none of this runs there.)
+// ---- No shared screen: a warm-up (always) or a one-screen player in a hosted game (P.oneScreen) shows who's
+// still answering, plays the tune and shows the clip. (A hosted quiz night never sends s.roster — that one really
+// is warm-up only — but q.tune/q.yt now reach every player; a two-screen phone just never acts on them.)
 /** Everyone else in the game, ticked off as they answer: nobody wonders why the game hasn't moved on. */
 function rosterInner(s) {
   const done = new Set(s.answered || []);
@@ -1085,8 +1122,10 @@ function pinRevealHtml(s) {
 function bindQuestion(q) {
   if (!q || P.answered[q.id]) return;
   if (partyBindQuestion(q)) return;
-  if (q.tune) { if (P.tuneFor !== q.id) playPhoneTune(q.tune, q.id); const b = $('#ptuneAgain'); if (b) b.onclick = () => playPhoneTune(q.tune, q.id); }
-  if (q.yt) mountPhoneYt(q.yt);
+  // q.tune/q.yt reach every player now (the same clip the room already hears, not a spoiler) — only a one-screen
+  // phone, which has no shared screen or speakers to hear it from, actually plays it itself.
+  if (q.tune && P.oneScreen) { if (P.tuneFor !== q.id) playPhoneTune(q.tune, q.id); const b = $('#ptuneAgain'); if (b) b.onclick = () => playPhoneTune(q.tune, q.id); }
+  if (q.yt && P.oneScreen) mountPhoneYt(q.yt);
   if ($('#skipQ')) $('#skipQ').onclick = () => { P.skipped[q.id] = true; submit(q, 'skip'); };
   if (q.type === 'choice' || q.type === 'tf') $$('.abtn').forEach((b) => b.onclick = () => submit(q, b.dataset.k));
   if (q.type === 'sort') {

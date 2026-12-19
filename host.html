@@ -669,6 +669,10 @@ function stateForPlayers() {
   // screen of its own can show the same face in its own tile (assets/phonewatch.js) — just the one id; the phone
   // resolves it against the same call presence directory it already sees.
   if (window.QuizCam) { const qc = QuizCam.state; s.speaking = (qc.visible && qc.featured) ? qc.featured : null; }
+  // Background music, for a one-screen player's own phone (assets/play.js) — it has no shared speaker to hear
+  // this screen's music from, so it mirrors the same track itself. Not a spoiler (just which clip is playing),
+  // so sent whenever something's actually on; a two-screen phone never acts on it.
+  if (G.phase === 'question' && !G.paused && musicOn() && musicNow) s.bgm = musicNow;
   const nowT = G.paused ? G.pausedAt : Date.now(); // a paused clock reads the same until it is picked up again
   if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.spot ? { spot: { prize: String(q.spot.prize || q.text || '') } } : {}), ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
   if (G.spots?.length) s.spotWins = G.spots.map((x) => ({ id: x.id, prize: x.prize, pid: x.pid, name: x.name, q: x.q }));
@@ -1310,9 +1314,11 @@ function buildView(q) {
   if (q.type === 'dingbat') { v.elements = (q.elements || []).filter((e) => (e.t || '').trim()); }
   if (q.kind === 'conundrum') { v.letters = LQ.conundrumWord(q.letters); if (q.clue) v.clue = String(q.clue).slice(0, 80); }
   if (q.type === 'tune') { v.text = LQ.tunePrompt(q); v.ask = q.ask; v.media = null; v.clip = q.media?.length || 15; }
-  // A warm-up has no shared screen: the phone plays the clip itself (no artwork: it would give the answer away)
-  if (WARMUP && q.type === 'tune' && q.media?.url) v.tune = { url: q.media.url, start: Math.max(0, +q.media.start || 0), len: Math.min(30, Math.max(3, +q.media.length || 15)), backwards: !!q.backwards };
-  if (WARMUP && q.media?.kind === 'youtube' && q.media.videoId) v.yt = { id: q.media.videoId, start: +q.media.start || 0, end: +q.media.end || 0, loop: q.kind === 'catchphrase' };
+  // A warm-up (and a one-screen player in a hosted game) has no shared screen: the phone plays the clip itself (no
+  // artwork: it would give the answer away). Sent to every player (it's the same clip the room already hears, not
+  // a spoiler) — a two-screen player's own phone just never acts on it (assets/play.js gates that on P.oneScreen).
+  if (q.type === 'tune' && q.media?.url) v.tune = { url: q.media.url, start: Math.max(0, +q.media.start || 0), len: Math.min(30, Math.max(3, +q.media.length || 15)), backwards: !!q.backwards };
+  if (q.media?.kind === 'youtube' && q.media.videoId) v.yt = { id: q.media.videoId, start: +q.media.start || 0, end: +q.media.end || 0, loop: q.kind === 'catchphrase' };
   if (q.type === 'rhyme') { v.text2 = q.text2; }
   if (q.type === 'nearest') v.unit = q.unit || '';
   if (q.type === 'wheel') { v.text = `${q.category}: solve the puzzle`; v.layout = LQ.wheelLayout(q.phrase).map((row) => row.map((t) => t.t === 'L' ? { t: 'L' } : t)); v.category = q.category; }
@@ -2990,12 +2996,16 @@ let musicPlan = null;
 /** A quiz can bring its own background music: settings.bgMusic = { clips: [mp3 urls], volume: 0.3 }. A different clip plays under each question. */
 const customMusic = () => (G?.quiz?.settings?.bgMusic?.clips || []).length > 0;
 let bgAudio = null, bgLast = -1;
+// What's actually playing right now, for a one-screen player's own phone to mirror (it has no shared speaker to
+// hear this from) — not a precision sync, just "the same track, from roughly the same place".
+let musicNow = null;
 function playCustom() {
   const m = G.quiz.settings.bgMusic, clips = m.clips; let i;
   do { i = Math.floor(Math.random() * clips.length); } while (clips.length > 1 && i === bgLast);
   bgLast = i; musicStop(); musicMode = 'custom';
   const a = bgAudio = new Audio(clips[i]); a.preload = 'auto'; a.loop = true; a.volume = Math.min(1, Math.max(0, +m.volume || 0.3));
   a.play().catch(() => {}); // the browser may wait for a first press on the page before it lets sound start
+  musicNow = { mode: 'custom', url: clips[i] };
 }
 function planFor(q) {
   if (!q || q.type === 'tune' || q.type === 'koth' || q.media?.kind === 'youtube') return null; // King of the Hill is answered out loud
@@ -3064,9 +3074,10 @@ async function musicStart(q) {
   const at = Math.max(0, Math.min((plan.dur || 9999) - 1, musicTarget() + 0.8)); // a little ahead: it lags by the buffering
   musicLog('start', plan.id, +at.toFixed(1));
   try { if (p.getPlayerState() === 5 && p.getVideoData?.()?.video_id === plan.id) { p.seekTo(at, true); p.playVideo(); } else p.loadVideoById({ videoId: plan.id, startSeconds: at }); } catch {}
+  musicNow = { mode: 'countdown', id: plan.id, at };
 }
-function playLoop() { if (!ytP) return; musicMode = 'loop'; ytP.setVolume(35); const id = pick(MUSIC.loop); musicLog('loop', id); ytP.loadVideoById(id); }
-function musicStop() { try { bgAudio?.pause(); } catch {} bgAudio = null; if (musicPlan) musicPlan.started = false; if (!musicMode) return; musicMode = null; try { ytP?.stopVideo(); } catch {} }
+function playLoop() { if (!ytP) return; musicMode = 'loop'; ytP.setVolume(35); const id = pick(MUSIC.loop); musicLog('loop', id); ytP.loadVideoById(id); musicNow = { mode: 'loop', id, at: 0 }; }
+function musicStop() { try { bgAudio?.pause(); } catch {} bgAudio = null; musicNow = null; if (musicPlan) musicPlan.started = false; if (!musicMode) return; musicMode = null; try { ytP?.stopVideo(); } catch {} }
 function musicPause(on) { if (musicMode === 'custom') { try { on ? bgAudio?.pause() : bgAudio?.play().catch(() => {}); } catch {} return; } try { if (on) ytP?.pauseVideo(); else if (musicMode) ytP?.playVideo(); } catch {} }
 function renderTypeCard() {
   const q = question(), k = q.kind || q.type, T = TYPES[k] || { icon: '❓', label: k }, run = typeRun(G.qIndex), how = LQ.typeHowTo(k, q, G.quiz.settings);
