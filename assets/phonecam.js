@@ -45,15 +45,24 @@ window.PhoneCam = (() => {
     }
   }
 
+  // iOS Safari has a known bug where connectionState can sit at "connecting" forever even once ICE and DTLS have
+  // both actually succeeded and media is already flowing both ways — so iceConnectionState (connected/completed)
+  // counts as proof too, not just the aggregate connectionState. Without this, a phone stuck on that bug would
+  // never reach "live": media works (the call shows them, they can hear it) but the Hold to talk button never
+  // appears, since it's gated on state === 'live'.
   function waitConnected(pc, ms) {
     return new Promise((resolve, reject) => {
-      if (pc.connectionState === 'connected') return resolve();
-      const t = setTimeout(() => { pc.removeEventListener('connectionstatechange', h); reject(new Error('Timed out joining the call')); }, ms);
+      const ok = () => pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed';
+      const bad = () => pc.connectionState === 'failed' || pc.iceConnectionState === 'failed';
+      if (ok()) return resolve();
+      const cleanup = () => { clearTimeout(t); pc.removeEventListener('connectionstatechange', h); pc.removeEventListener('iceconnectionstatechange', h); };
+      const t = setTimeout(() => { cleanup(); reject(new Error('Timed out joining the call')); }, ms);
       function h() {
-        if (pc.connectionState === 'connected') { clearTimeout(t); pc.removeEventListener('connectionstatechange', h); resolve(); }
-        else if (pc.connectionState === 'failed') { clearTimeout(t); pc.removeEventListener('connectionstatechange', h); reject(new Error('Could not join the call')); }
+        if (ok()) { cleanup(); resolve(); }
+        else if (bad()) { cleanup(); reject(new Error('Could not join the call')); }
       }
       pc.addEventListener('connectionstatechange', h);
+      pc.addEventListener('iceconnectionstatechange', h);
     });
   }
 
