@@ -2540,6 +2540,9 @@ function settingsModal() {
       <div class="row" id="s_wurow2" style="${s.warmup ? '' : 'display:none'}"><div class="field grow" style="margin:0"><label>Ends (it closes by itself; leave empty for never)</label><input type="datetime-local" id="s_wuuntil" value="${s.warmup && !s.warmup.until ? '' : LQW.toLocalInput(s.warmup?.until ? new Date(s.warmup.until) : LQW.nextFriday5pm())}"></div>
         <div class="field" style="margin:0;width:90px"><label>Bots</label><input type="number" id="s_wubots" min="0" max="20" value="${s.warmup?.bots ?? 3}"></div>
         <div class="field grow" style="margin:0"><label>Leads up to (never shares a question with it)</label><select id="s_wufor"><option value="">Loading…</option></select></div></div>
+      <div class="row" id="s_wurow3" style="${s.warmup ? '' : 'display:none'}"><div class="field" style="margin:0;width:140px"><label>Bonus for playing</label><input type="number" id="s_wubplay" min="0" max="50000" value="${s.warmup?.bonus?.play ?? 0}"></div>
+        <div class="field" style="margin:0;width:140px"><label>Bonus for topping the week</label><input type="number" id="s_wubtop" min="0" max="50000" value="${s.warmup?.bonus?.top ?? 0}"></div>
+        <div class="field grow" style="margin:0"><label>&nbsp;</label><div class="help" style="margin:0">Added to the quiz it leads up to, once, the first time each player joins its lobby — leave both at 0 for no bonus.</div></div></div>
       <div class="help" id="s_wuhelp">${s.warmup ? `Send people <b>${esc(warmupLink(s.warmup.code))}</b>, or they type the code at letsquiz.uk/play. Moving the end time keeps the scores; <b>🔄 Refresh for a new quiz</b> on the quiz list writes new questions and starts a fresh scoreboard. Save the quiz for changes to reach the link.` : 'Players see the quiz as it is saved, so edit it here as normal.'}</div></div>
     <div class="field mt"><label>AI models</label>
       <label class="check"><input type="checkbox" id="s_premium" ${s.aiPremium ? 'checked' : ''}> Use the top model (Opus) for every question type</label>
@@ -2548,7 +2551,7 @@ function settingsModal() {
     <div class="row mt" style="justify-content:flex-end"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Done</button></div>`);
   $('[data-x]', m).onclick = () => m.remove();
   $('#s_xmscript', m)?.addEventListener('click', () => { m.remove(); editXmasScript(); });
-  $('#s_wu', m).onchange = (e) => { $('#s_wurow', m).style.display = $('#s_wurow2', m).style.display = e.target.checked ? '' : 'none'; };
+  $('#s_wu', m).onchange = (e) => { $('#s_wurow', m).style.display = $('#s_wurow2', m).style.display = $('#s_wurow3', m).style.display = e.target.checked ? '' : 'none'; };
   LQNT.hostUiBind(m, s);
   $('#s_gccode', m).oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('[name=s_gc][value=fixed]', m).checked = true; };
   $('#s_gcmake', m).onclick = () => { const used = new Set(S.quizzes.filter((x) => x.id !== S.quiz.id).map((x) => x.gameCode).filter(Boolean)); let c; do { c = LQ.newCode(); } while (used.has(c)); $('#s_gccode', m).value = c; $('[name=s_gc][value=fixed]', m).checked = true; };
@@ -2581,7 +2584,9 @@ function settingsModal() {
       const until = $('#s_wuuntil', m).value ? new Date($('#s_wuuntil', m).value) : null; // empty: it never closes by itself
       if (until && isNaN(until)) { toast('That end time is not a date.', true); return; }
       const forQuiz = $('#s_wufor', m).value || s.warmup?.forQuiz || null;
-      s.warmup = { ...(s.warmup || {}), code: wcode, open: $('#s_wuopen', m).checked, until: until ? until.toISOString() : null, forQuiz, bots: LQ.clamp(Math.round(+$('#s_wubots', m).value || 3), 0, 20), replay: $('#s_wureplay', m).checked };
+      const bplay = LQ.clamp(Math.round(+$('#s_wubplay', m).value || 0), 0, 50000), btop = LQ.clamp(Math.round(+$('#s_wubtop', m).value || 0), 0, 50000);
+      s.warmup = { ...(s.warmup || {}), code: wcode, open: $('#s_wuopen', m).checked, until: until ? until.toISOString() : null, forQuiz, bots: LQ.clamp(Math.round(+$('#s_wubots', m).value || 3), 0, 20), replay: $('#s_wureplay', m).checked, ...((bplay || btop) ? { bonus: { play: bplay, top: btop } } : {}) };
+      if (!bplay && !btop) delete s.warmup.bonus;
     }
     else delete s.warmup;
     LQNT.hostUiRead(m, s);
