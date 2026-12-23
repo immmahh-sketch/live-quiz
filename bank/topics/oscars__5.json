@@ -1,0 +1,15 @@
+[
+ {"type":"choice","text":"Who won Best Actor for playing a man with cerebral palsy in 'My Left Foot'?","options":["Daniel Day-Lewis","Daniel Craig","Colin Firth","Gary Oldman"],"difficulty":"medium"},
+ {"type":"choice","text":"Which actress won Best Actress for playing a Holocaust survivor forced to choose between her children in 'Sophie's Choice'?","options":["Meryl Streep","Judi Dench","Glenn Close","Vanessa Redgrave"],"difficulty":"medium"},
+ {"type":"text","text":"Which actress won Best Supporting Actress for playing boxer Micky Ward's domineering mother in 'The Fighter'?","answers":["Melissa Leo","Leo"],"difficulty":"medium"},
+ {"type":"choice","text":"Which actress won Best Supporting Actress for 'Vicky Cristina Barcelona'?","options":["Penelope Cruz","Cate Blanchett","Rachel Weisz","Marion Cotillard"],"difficulty":"medium"},
+ {"type":"text","text":"Which 1975 film won Jack Nicholson his first Oscar, as a man who fakes mental illness to dodge prison?","answers":["One Flew Over the Cuckoo's Nest","One Flew Over the Cuckoos Nest"],"difficulty":"medium"},
+ {"type":"tf","text":"'Rocky' beat both 'Taxi Driver' and 'Network' to win Best Picture for 1976.","answer":true,"difficulty":"medium"},
+ {"type":"tf","text":"'The Silence of the Lambs' is the only horror film ever to win Best Picture.","answer":true,"difficulty":"medium"},
+ {"type":"choice","text":"Which actor won Best Actor for playing gay politician Harvey Milk in 'Milk'?","options":["Sean Penn","Mickey Rourke","Brad Pitt","Richard Jenkins"],"difficulty":"medium"},
+ {"type":"tf","text":"Kate Winslet won her only Oscar for playing a former Nazi camp guard in 'The Reader'.","answer":true,"difficulty":"medium"},
+ {"type":"tf","text":"Daniel Day-Lewis is the only actor to have won Best Actor three times.","answer":true,"difficulty":"medium"},
+ {"type":"tf","text":"'The Color Purple' was nominated for eleven Oscars in 1986 but won none of them.","answer":true,"difficulty":"hard","wow":true},
+ {"type":"text","text":"Which actor won acting Oscars in three different decades, the 1970s, 1980s and 1990s?","answers":["Jack Nicholson","Nicholson"],"difficulty":"hard","wow":true},
+ {"type":"text","text":"How many previous Best Actor nominations had Leonardo DiCaprio lost before finally winning for 'The Revenant'?","answers":["four","4"],"difficulty":"hard"}
+]
