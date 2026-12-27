@@ -263,12 +263,13 @@ function bankCategory(name) {
   $('[data-x]', m).onclick = () => m.remove();
   $$('[data-bct]', m).forEach((b) => b.onclick = () => { m.remove(); bankBrowse(b.dataset.bct, name); });
 }
-async function bankBrowse(type, cat = null, pick = null) {
+async function bankBrowse(type, cat = null, pick = null, replace = null) {
   const m = modal(`<h3>🏦 ${TYPES[type].icon} ${esc(TYPES[type].label)} bank</h3><p class="muted small">Loading…</p>`);
   let list = [];
   try { list = (await api('bank_list', { type })).questions; } catch (e) { $('p', m).textContent = e.message; return; }
-  let filter = '', show = pick ? 'fresh' : 'all', diff = 'all';
+  let filter = '', show = (pick || replace) ? 'fresh' : 'all', diff = 'all';
   const pickRound = pick ? S.quiz?.rounds.find((x) => x.id === pick) : null;
+  const isReplace = !!replace;
   const draw = () => {
     list = list.filter((q) => !q.gone);
     const pool = cat === null ? list : list.filter((q) => (q.category || '') === cat);
@@ -276,17 +277,18 @@ async function bankBrowse(type, cat = null, pick = null) {
     const unused = pool.filter((q) => !q.used).length, rejected = pool.filter((q) => q.rejected).length;
     $('.modal', m).innerHTML = `<h3>🏦 ${TYPES[type].icon} ${esc(TYPES[type].label)} bank <span class="muted small">· ${unused} unused of ${pool.length}</span>${cat === null ? '' : ` <button class="tag" data-allcat title="Show every category">📚 ${esc(cat || 'Uncategorised')} ✕</button>`}</h3>
       <div class="row" style="margin-bottom:8px"><input type="text" id="bk_f" class="grow" placeholder="Search the bank" value="${esc(filter)}"><select id="bk_show"><option value="all" ${show === 'all' ? 'selected' : ''}>Everything</option><option value="fresh" ${show === 'fresh' ? 'selected' : ''}>Fresh (${unused})</option><option value="used" ${show === 'used' ? 'selected' : ''}>Used in a quiz</option><option value="rejected" ${show === 'rejected' ? 'selected' : ''}>👎 Rejected (${rejected})</option></select><select id="bk_diff"><option value="all" ${diff === 'all' ? 'selected' : ''}>Any difficulty</option><option value="easy" ${diff === 'easy' ? 'selected' : ''}>Easy</option><option value="medium" ${diff === 'medium' ? 'selected' : ''}>Medium</option><option value="hard" ${diff === 'hard' ? 'selected' : ''}>Hard</option><option value="unrated" ${diff === 'unrated' ? 'selected' : ''}>Unrated</option></select><button class="btn btn-ghost btn-sm" data-x>Close</button></div>
-      ${pickRound ? `<div class="notice" style="margin-bottom:8px">Picking for <b>Round ${roundIndex(pickRound.id) + 1}${pickRound.title ? ': ' + esc(pickRound.title) : ''}</b>. Press <b>➕ Add</b> on each one you want; it goes into the round and is marked used for this quiz. Click a question to read all of it first.</div>` : ''}
+      ${isReplace ? `<div class="notice" style="margin-bottom:8px">Replacing a question${replace.roundId ? ` in <b>Round ${roundIndex(replace.roundId) + 1}</b>` : ''}. Press <b>🔁 Use this</b> on the one you want; the old one goes ${replace.how === 'swap' ? 'back into the bank, unused' : 'into the bank marked bad'}, and this one takes its exact place. Click a question to read all of it first.</div>` : pickRound ? `<div class="notice" style="margin-bottom:8px">Picking for <b>Round ${roundIndex(pickRound.id) + 1}${pickRound.title ? ': ' + esc(pickRound.title) : ''}</b>. Press <b>➕ Add</b> on each one you want; it goes into the round and is marked used for this quiz. Click a question to read all of it first.</div>` : ''}
       ${show === 'rejected' ? '<p class="muted small" style="margin:0 0 8px">Questions a host turned down. Click one to see it, then ✏️ Edit to put it right and send it back into stock. ↺ restores one as it is; ✕ drops it for good.</p>' : ''}
-      <div class="banklist">${rows.slice(0, 400).map((q) => `<div class="bankrow ${q.used ? 'used' : ''}" data-bv="${esc(q.id)}" style="cursor:pointer" title="Click to see the whole question"><div><div class="t">${q.media === 'youtube' ? '<span title="Has a video clip: click to watch">🎬</span> ' : q.media === 'audio' ? '<span title="Has a music clip: click to listen">🎵</span> ' : ''}${esc(q.text || (q.answer ? '' : ''))}${q.pct ? ` <span class="tag">${q.pct}%</span>` : ''}${q.difficulty ? ` <span class="tag dif-${q.difficulty}">${q.difficulty}</span>` : ''}</div><div class="a">${esc(q.answer || '')}${q.category ? ` <span class="muted">· ${esc(q.category)}</span>` : ''}${q.used ? ` <span class="usedtag">${q.rejected ? '👎 rejected' : 'used'} ${esc((q.used.at || '').slice(0, 10))}</span>` : ''}</div></div><div class="row" style="gap:4px">${pickRound ? (q.used ? '' : `<button class="btn btn-primary btn-sm" data-bp="${esc(q.id)}" title="Add to the round">➕ Add</button>`) : `${q.used ? `<button class="btn btn-ghost btn-sm" data-br="${esc(q.id)}" title="Back into stock as a fresh question">↺</button>` : ''}<button class="btn btn-ghost btn-sm" data-bd="${esc(q.id)}" title="Remove from the bank">✕</button>`}</div></div>`).join('')}${rows.length > 400 ? `<p class="muted small">Showing 400 of ${rows.length}; narrow the search.</p>` : ''}</div>`;
+      <div class="banklist">${rows.slice(0, 400).map((q) => `<div class="bankrow ${q.used ? 'used' : ''}" data-bv="${esc(q.id)}" style="cursor:pointer" title="Click to see the whole question"><div><div class="t">${q.media === 'youtube' ? '<span title="Has a video clip: click to watch">🎬</span> ' : q.media === 'audio' ? '<span title="Has a music clip: click to listen">🎵</span> ' : ''}${esc(q.text || (q.answer ? '' : ''))}${q.pct ? ` <span class="tag">${q.pct}%</span>` : ''}${q.difficulty ? ` <span class="tag dif-${q.difficulty}">${q.difficulty}</span>` : ''}</div><div class="a">${esc(q.answer || '')}${q.category ? ` <span class="muted">· ${esc(q.category)}</span>` : ''}${q.used ? ` <span class="usedtag">${q.rejected ? '👎 rejected' : 'used'} ${esc((q.used.at || '').slice(0, 10))}</span>` : ''}</div></div><div class="row" style="gap:4px">${isReplace ? (q.used ? '' : `<button class="btn btn-primary btn-sm" data-brp="${esc(q.id)}" title="Use this one instead">🔁 Use this</button>`) : pickRound ? (q.used ? '' : `<button class="btn btn-primary btn-sm" data-bp="${esc(q.id)}" title="Add to the round">➕ Add</button>`) : `${q.used ? `<button class="btn btn-ghost btn-sm" data-br="${esc(q.id)}" title="Back into stock as a fresh question">↺</button>` : ''}<button class="btn btn-ghost btn-sm" data-bd="${esc(q.id)}" title="Remove from the bank">✕</button>`}</div></div>`).join('')}${rows.length > 400 ? `<p class="muted small">Showing 400 of ${rows.length}; narrow the search.</p>` : ''}</div>`;
     $('#bk_f', m).oninput = (e) => { filter = e.target.value.toLowerCase(); draw(); $('#bk_f', m).focus(); $('#bk_f', m).setSelectionRange(filter.length, filter.length); };
     $('[data-x]', m).onclick = () => m.remove();
     if ($('[data-allcat]', m)) $('[data-allcat]', m).onclick = () => { cat = null; draw(); };
     $('#bk_show', m).onchange = (e) => { show = e.target.value; draw(); };
     $('#bk_diff', m).onchange = (e) => { diff = e.target.value; draw(); };
     $$('[data-bd]', m).forEach((b) => b.onclick = async () => { try { await api('bank_delete', { type, id: b.dataset.bd }); list = list.filter((q) => q.id !== b.dataset.bd); draw(); } catch (e) { toast(e.message, true); } });
-    $$('[data-bv]', m).forEach((r) => r.onclick = (e) => { if (e.target.closest('button')) return; bankView(type, r.dataset.bv, list.find((q) => q.id === r.dataset.bv), draw, pickRound); });
+    $$('[data-bv]', m).forEach((r) => r.onclick = (e) => { if (e.target.closest('button')) return; bankView(type, r.dataset.bv, list.find((q) => q.id === r.dataset.bv), draw, pickRound, replace); });
     $$('[data-bp]', m).forEach((b) => b.onclick = async () => { b.disabled = true; try { await bankPick(type, b.dataset.bp, pickRound.id); const q = list.find((x) => x.id === b.dataset.bp); if (q) q.used = { at: new Date().toISOString() }; draw(); } catch (e) { toast(e.message, true); b.disabled = false; } });
+    $$('[data-brp]', m).forEach((b) => b.onclick = async () => { b.disabled = true; try { await bankReplaceWith(type, b.dataset.brp, replace.q, replace.how); m.remove(); } catch (e) { toast(e.message, true); b.disabled = false; } });
     $$('[data-br]', m).forEach((b) => b.onclick = async () => { try { await api('bank_restore', { type, id: b.dataset.br }); const q = list.find((x) => x.id === b.dataset.br); if (q) { q.used = null; q.rejected = false; } draw(); } catch (e) { toast(e.message, true); } });
   };
   draw();
@@ -317,7 +319,7 @@ async function bankPicker(roundId) {
   $$('[data-bpt]', m).forEach((b) => b.onclick = () => { m.remove(); bankBrowse(b.dataset.bpt, null, roundId); });
 }
 /** The whole of one bank question, read-only: every option, accepted answer, item, category, picture and tag. */
-async function bankView(type, id, summary, after, pickRound = null) {
+async function bankView(type, id, summary, after, pickRound = null, replace = null) {
   const m = modal(`<h3>${TYPES[type].icon} ${esc(TYPES[type].label)}</h3><p class="muted small">Loading…</p>`);
   let q;
   try { q = (await api('bank_get', { type, id })).question; } catch (e) { $('p', m).textContent = e.message; return; }
@@ -353,14 +355,15 @@ async function bankView(type, id, summary, after, pickRound = null) {
   $('.modal', m).innerHTML = `<h3>${TYPES[type].icon} ${esc(TYPES[type].label)} ${q.pct ? `<span class="tag">${q.pct}%</span>` : ''} ${st}</h3>
     <div style="font-size:1.05em;margin-top:6px">${esc(q.text || q.phrase || q.place || '')}</div>${pic}${body}
     ${kv('Category', esc(q.category || ''))}${kv('Tags', (q.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(' '))}${kv('Time', q.time ? q.time + ' s' : '')}${kv('Difficulty', ['easy', 'medium', 'hard'].map((d) => `<button class="btn btn-sm ${q.difficulty === d ? 'btn-primary' : 'btn-ghost'}" data-rate="${d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join(' ') + (q.difficulty ? '' : ' <span class="muted small">not rated yet</span>'))}
-    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:6px">${pickRound && !q.used ? `<button class="btn btn-primary btn-sm" data-pick>➕ Add to Round ${roundIndex(pickRound.id) + 1}</button>` : ''}<button class="btn ${pickRound && !q.used ? 'btn-ghost' : 'btn-primary'} btn-sm" data-preview title="Play it now on the big screen with you and 3 bots">▶ Preview this question</button><button class="btn btn-ghost btn-sm" data-edit>✏️ Edit</button>${q.used ? '<button class="btn btn-ghost btn-sm" data-restore>↺ Back into stock</button>' : ''}<button class="btn btn-ghost btn-sm" data-del style="color:var(--bad)">Remove from bank</button><button class="btn btn-primary btn-sm" data-x>Close</button></div>`;
+    <div class="row" style="justify-content:flex-end;margin-top:14px;gap:6px">${pickRound && !q.used ? `<button class="btn btn-primary btn-sm" data-pick>➕ Add to Round ${roundIndex(pickRound.id) + 1}</button>` : ''}${replace && !q.used ? `<button class="btn btn-primary btn-sm" data-pickreplace>🔁 Use this instead</button>` : ''}<button class="btn ${(pickRound || replace) && !q.used ? 'btn-ghost' : 'btn-primary'} btn-sm" data-preview title="Play it now on the big screen with you and 3 bots">▶ Preview this question</button><button class="btn btn-ghost btn-sm" data-edit>✏️ Edit</button>${q.used ? '<button class="btn btn-ghost btn-sm" data-restore>↺ Back into stock</button>' : ''}<button class="btn btn-ghost btn-sm" data-del style="color:var(--bad)">Remove from bank</button><button class="btn btn-primary btn-sm" data-x>Close</button></div>`;
   $('[data-x]', m).onclick = () => m.remove();
   const au = $('.bankaud audio', m); if (au) au.addEventListener('play', () => { if (au.currentTime < 0.5 && +au.dataset.start) au.currentTime = +au.dataset.start; }, { once: true });
   $('[data-edit]', m).onclick = () => bankEdit(m, type, q, summary, after);
   $('[data-preview]', m).onclick = () => previewBankItem(q);
   if ($('[data-pick]', m)) $('[data-pick]', m).onclick = async () => { try { await bankPick(type, id, pickRound.id); if (summary) summary.used = { at: new Date().toISOString() }; m.remove(); after?.(); } catch (e) { toast(e.message, true); } };
+  if ($('[data-pickreplace]', m)) $('[data-pickreplace]', m).onclick = async () => { try { await bankReplaceWith(type, id, replace.q, replace.how); m.remove(); } catch (e) { toast(e.message, true); } };
   if ($('[data-restore]', m)) $('[data-restore]', m).onclick = async () => { try { await api('bank_restore', { type, id }); if (summary) { summary.used = null; summary.rejected = false; } m.remove(); after?.(); toast('Back in stock.'); } catch (e) { toast(e.message, true); } };
-  $$('[data-rate]', m).forEach((b) => b.onclick = async () => { try { await api('bank_patch', { type, patches: [{ id, difficulty: b.dataset.rate }] }); if (summary) summary.difficulty = b.dataset.rate; m.remove(); after?.(); bankView(type, id, summary, after, pickRound); } catch (e) { toast(e.message, true); } });
+  $$('[data-rate]', m).forEach((b) => b.onclick = async () => { try { await api('bank_patch', { type, patches: [{ id, difficulty: b.dataset.rate }] }); if (summary) summary.difficulty = b.dataset.rate; m.remove(); after?.(); bankView(type, id, summary, after, pickRound, replace); } catch (e) { toast(e.message, true); } });
   $('[data-del]', m).onclick = async () => { if (!(await confirmBox('Remove from the bank?', 'It will be gone for good.'))) return; try { await api('bank_delete', { type, id }); if (summary) summary.gone = true; m.remove(); after?.(); toast('Removed.'); } catch (e) { toast(e.message, true); } };
 }
 /** Edits a bank question in place, in the viewer's own window: the wording and the answers, laid out per type.
@@ -1737,8 +1740,8 @@ function renderQForm() {
     { label: '⌨ Keyboard shortcuts', fn: shortcutsModal },
   ]);
   if ($('#swapMore')) $('#swapMore').onclick = (e) => popMenu(e.currentTarget, [
-    { label: '🔄 Swap it for another', title: 'Nothing wrong with it: back into the bank unused, and a different one takes its place', fn: () => rejectQuestion(q, 'swap') },
-    { label: '👎 Bad question', title: 'Marked rejected in the bank so it never comes round again (fix it later from the bank panel), and a replacement is written', fn: () => rejectQuestion(q, 'reject') },
+    { label: '🔄 Swap it for another', title: 'Nothing wrong with it: back into the bank unused, then pick its replacement yourself from the bank', fn: () => rejectQuestion(q, 'swap') },
+    { label: '👎 Bad question', title: 'Marked rejected in the bank so it never comes round again (fix it later from the bank panel), then pick its replacement yourself from the bank', fn: () => rejectQuestion(q, 'reject') },
   ]);
   renderTypeBox(); if ($('#mediaBox')) renderMediaBox(); showProblems();
 }
@@ -1807,36 +1810,40 @@ function renderSlideForm(q) {
 /** Party games filled in by hand: the bank and the AI writer don't make them, so Swap and Bad question don't apply. */
 const HAND_MADE = ['task', 'about', 'whosaid', 'behind', 'intro', 'boxes'];
 /** 🔄 Swap (how 'swap': nothing wrong with it, it goes back into the bank unused) or 👎 Bad question (how 'reject': stamped
- *  rejected in the bank). The question stays where it is, marked "swapping…", until its replacement has arrived; then the bank
- *  is told and the new one takes its place. If nothing comes back, the old one simply stays. */
+ *  rejected in the bank). Opens the bank browser scoped to this question's category so the GM picks the exact replacement
+ *  themselves — no AI call, so this never depends on the AI account having credit. */
 async function rejectQuestion(q, how = 'swap') {
-  const swap = how === 'swap', quiz = S.quiz, type = q.kind || q.type;
+  const type = q.kind || q.type;
   if (q.handMade) return toast('This one is about something that happens on the night, so the bank has nothing to swap it for. Edit it instead.', true);
   if (HAND_MADE.includes(type)) return toast(`${TYPES[type]?.label || 'This game'} is filled in by hand, so there's nothing to swap it for. Edit it, or delete it and add a new one.`, true);
   if (S.swapping.has(q.id)) return;
   const r = roundOf(q);
-  const redraw = () => { if (S.quiz !== quiz) return; renderQList(); if (cur()?.id === q.id) renderQForm(); };
-  S.swapping.add(q.id); redraw();
+  bankBrowse(type, r?.title || null, null, { q, how, roundId: r?.id });
+}
+/** The GM has picked an exact replacement from the bank browser. The old question is filed away (swap: back into the bank
+ *  unused; reject: stamped bad) and the new one takes its exact place in the quiz. */
+async function bankReplaceWith(type, id, oldQ, how) {
+  const quiz = S.quiz;
+  if (S.swapping.has(oldQ.id)) return;
+  const redraw = () => { if (S.quiz !== quiz) return; renderQList(); if (cur()?.id === oldQ.id) renderQForm(); };
+  S.swapping.add(oldQ.id); redraw();
   try {
     if (!quiz.id) await save();
-    const avoid = [...(await avoidList()), q.text].filter(Boolean);
-    const res = await api('generate', roundAsk(r, type, 1, avoid), { timeout: 170000 });
-    LQ.addUsage(quiz.settings, res.usage); LQ.genLog(quiz.settings, swap ? 'Swap a question' : 'Replace a rejected question', res, { round: r.title });
-    const nq = res.questions.find((x) => (x.kind || x.type) === type);
-    if (!nq) throw new Error('Nothing came back for the replacement, so the question is still there.');
+    const res = await api('bank_use', { type, id, quizId: quiz.id });
+    const nq = res.question;
     if (nq.collage && !nq.media?.url) { try { await buildCollageFor(nq); } catch {} }
     let warn = '';
-    try { await api(swap ? 'bank_pass' : 'bank_reject', { question: q, quizId: quiz.id, category: r.title || '' }); } catch (e) { warn = e.message; }
+    try { await api(how === 'swap' ? 'bank_pass' : 'bank_reject', { question: oldQ, quizId: quiz.id, category: roundOf(oldQ)?.title || '' }); } catch (e) { warn = e.message; }
     if (S.quiz !== quiz) return;
-    const at = quiz.questions.findIndex((x) => x.id === q.id);
+    const at = quiz.questions.findIndex((x) => x.id === oldQ.id);
     if (at < 0) return toast('The question was deleted before its replacement arrived.');
     nq.round = quiz.questions[at].round; nq.time = timeFor(type, quiz.settings);
-    const u = snap(swap ? 'swap' : 'replace'), wasSel = S.sel === at;
-    quiz.questions.splice(at, 1, nq); S.swapping.delete(q.id);
+    const u = snap(how === 'swap' ? 'swap' : 'replace'), wasSel = S.sel === at;
+    quiz.questions.splice(at, 1, nq); S.swapping.delete(oldQ.id);
     touch(); renderQList(); if (wasSel) renderQForm(); save();
-    toast(warn ? `Swapped, but the bank could not be told: ${warn}` : `${swap ? 'Swapped' : 'Replaced'} with ${res.fromBank ? 'one from the bank' : 'a freshly written one'}.`, !!warn, undoAct(u));
+    toast(warn ? `Swapped, but the bank could not be told: ${warn}` : `${how === 'swap' ? 'Swapped' : 'Replaced'} with the one you picked.`, !!warn, undoAct(u));
   } catch (e) { toast(e.message, true); }
-  finally { if (S.swapping.delete(q.id)) redraw(); }
+  finally { if (S.swapping.delete(oldQ.id)) redraw(); }
 }
 /** ⭐ Use as example: a one-line summary of the question joins its round's example questions, which the writer then matches. */
 function useAsExample(q) {
