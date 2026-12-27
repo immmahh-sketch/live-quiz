@@ -2828,7 +2828,8 @@ function applyBrand() {
   const b = LQ.setBrand(G?.quiz?.settings?.brand);
   const t = b.own ? b.name : "Let's Quiz! — Host";
   if (document.title !== t) document.title = t;
-  if (typeof XMTheme !== 'undefined') XMTheme.on(b.id === 'xmas'); // the Christmas look (snow, lights, trees)
+  const snow = G?.quiz?.settings?.snow;
+  if (typeof XMTheme !== 'undefined') XMTheme.on(snow === undefined ? b.id === 'xmas' : !!snow); // snow, lights and trees: independent of Brand once set explicitly
   const ic = document.querySelector('link[rel="icon"]'); if (ic) ic.href = b.own ? `assets/brand/${b.id}-64.png` : 'assets/brand/icon-64.png';
 }
 const BHB = () => LQ.brand().id === 'bhb';

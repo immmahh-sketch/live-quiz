@@ -2521,7 +2521,8 @@ function settingsModal() {
       <label class="check" style="margin-top:8px"><input type="checkbox" id="s_apply"> Apply these to every question already in the quiz</label></div>
     <label class="check"><input type="checkbox" id="s_show" ${s.showAnswersOnPhones !== false ? 'checked' : ''}> Show the right answer on players' phones after each question</label>
     <div class="field mt"><label>🎓 Brand</label>
-      <select id="s_brand"><option value="">Let's Quiz!</option><option value="bhb" ${s.brand === 'bhb' ? 'selected' : ''}>BHB Training: Black Horse Beamish colours and logo, a "Part" for each round, phones join with the BHB Training app (letsquiz.uk/train)</option><option value="xmas" ${s.brand === 'xmas' ? 'selected' : ''}>Christmas Day: Christmas colours, snow, lights and trees (the usual Let's Quiz name)</option><option value="wed" ${s.brand === 'wed' ? 'selected' : ''}>Win a Wedding Quiz Night: Black Horse Beamish colours and logo, cameras and music stay on, phones join with the Win a Wedding app (letsquiz.uk/wedding)</option></select>
+      <select id="s_brand"><option value="">Let's Quiz!</option><option value="bhb" ${s.brand === 'bhb' ? 'selected' : ''}>BHB Training: Black Horse Beamish colours and logo, a "Part" for each round, phones join with the BHB Training app (letsquiz.uk/train)</option><option value="xmas" ${s.brand === 'xmas' ? 'selected' : ''}>Christmas Day: Christmas colours (the usual Let's Quiz name)</option><option value="wed" ${s.brand === 'wed' ? 'selected' : ''}>Win a Wedding Quiz Night: Black Horse Beamish colours and logo, cameras and music stay on, phones join with the Win a Wedding app (letsquiz.uk/wedding)</option></select>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="s_snow" ${(s.snow !== undefined ? s.snow : s.brand === 'xmas') ? 'checked' : ''}> ❄ Snow, twinkling lights and trees on the host screen — tick or untick either way, whatever the Brand above is set to</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_notc" ${s.noTypeCards ? 'checked' : ''}> No "how this question type works" cards between questions</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_nosc" ${s.noScores ? 'checked' : ''}> Not scored: no points, scoreboards or winner. Questions are only there to keep people thinking</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_norc" ${s.noRoundCards ? 'checked' : ''}> No title card before each round (the first slide of a round is the title)</label>
@@ -2571,6 +2572,7 @@ function settingsModal() {
     s.timeByType = {}; $$('[data-tt]', m).forEach((inp) => { s.timeByType[inp.dataset.tt] = LQ.clamp(+inp.value || LQ.DEFAULT_TIMES[inp.dataset.tt], 5, 180); });
     s.showAnswersOnPhones = $('#s_show', m).checked;
     if ($('#s_brand', m).value) s.brand = $('#s_brand', m).value; else delete s.brand;
+    if ($('#s_snow', m).checked === (s.brand === 'xmas')) delete s.snow; else s.snow = $('#s_snow', m).checked;
     if ($('#s_notc', m).checked) s.noTypeCards = true; else delete s.noTypeCards;
     if ($('#s_nosc', m).checked) s.noScores = true; else delete s.noScores;
     if ($('#s_norc', m).checked) s.noRoundCards = true; else delete s.noRoundCards;
