@@ -14,12 +14,21 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="builder">
-<div class="topbar">
-  <div class="logo"><img src="assets/brand/mark.png" alt=""> Let's Quiz!</div>
-  <div class="grow"></div>
-  <div id="topRight"></div>
+<div class="appshell">
+  <nav class="sidenav hidden" id="sidenav">
+    <div class="brand"><img src="assets/brand/mark.png" alt=""> Let's Quiz!</div>
+    <button class="navitem" id="navQuizzes" data-nav="quizzes"><span class="ic">🏠</span> Quizzes</button>
+    <a class="navitem" href="build.html"><span class="ic">✨</span> One-click builder</a>
+    <div class="navgrp">Quick links</div>
+    <a class="navitem" href="https://gathercall.uk/notice.html" target="_blank" rel="noopener" title="Set what players see on the waiting page at gathercall.uk/quiz/ before the call starts"><span class="ic">🔔</span> Quiz night waiting page<span class="ext">↗</span></a>
+    <div class="spacer"></div>
+    <div id="topRight"></div>
+  </nav>
+  <main class="shellmain">
+    <div class="crumb" id="crumb"></div>
+    <div class="wrap" id="view"></div>
+  </main>
 </div>
-<div class="wrap" id="view"></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -47,6 +56,16 @@ const view = $('#view');
 /** A phone (touch, small screen): the demo opens as the side-by-side phone version. */
 const PHONE_UI = matchMedia('(pointer: coarse) and (max-width: 950px)').matches;
 const S = { quizzes: [], quiz: null, sel: 0, ai: false, saveTimer: null, saving: false, dirty: false, planner: false, undo: [], swapping: new Set() };
+// ------------------------------------------------------------------ the app shell (persistent side nav + breadcrumb)
+/** Shown once signed in: the side nav, which of its items is current, and the breadcrumb above whatever screen is showing
+ *  (blank on the quiz list itself, a "← Quizzes" link everywhere else). viewLogin() hides the nav instead of calling this. */
+function shellFor(crumbHtml, navKey) {
+  $('#sidenav').classList.remove('hidden');
+  $$('.navitem[data-nav]').forEach((n) => n.classList.toggle('active', n.dataset.nav === navKey));
+  $('#crumb').innerHTML = crumbHtml;
+  if ($('#crumbBack')) $('#crumbBack').onclick = async () => { if (S.dirty) await save(); loadList(); };
+}
+$('#navQuizzes').onclick = async () => { if (S.dirty) await save(); loadList(); };
 
 let toastT;
 /** A message at the foot of the screen. `action` ({ label, fn }) adds a button, e.g. Undo, and keeps it up longer. */
@@ -82,7 +101,7 @@ const undoAct = (u) => u ? { label: 'Undo', fn: () => undoTo(u) } : null;
 function popMenu(anchor, items) {
   closeMenu();
   const list = items.filter(Boolean), el = document.createElement('div'); el.className = 'popmenu';
-  el.innerHTML = list.map((it, i) => it === '-' ? '<hr>' : `<button data-mi="${i}" ${it.disabled ? 'disabled' : ''} ${it.danger ? 'class="danger"' : ''} ${it.title ? `title="${esc(it.title)}"` : ''}>${it.label}</button>`).join('');
+  el.innerHTML = list.map((it, i) => it === '-' ? '<hr>' : it.group ? `<div class="grp">${esc(it.group)}</div>` : `<button data-mi="${i}" ${it.disabled ? 'disabled' : ''} ${it.danger ? 'class="danger"' : ''} ${it.title ? `title="${esc(it.title)}"` : ''}>${it.label}</button>`).join('');
   document.body.appendChild(el);
   const b = anchor.getBoundingClientRect();
   el.style.left = Math.max(8, Math.min(b.left, innerWidth - el.offsetWidth - 8)) + 'px';
@@ -148,6 +167,7 @@ const fmtDate = (s) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric',
 // ------------------------------------------------------------------ reports
 async function openReport(id) {
   history.replaceState(null, '', '?game=' + id);
+  shellFor('<button class="btn btn-ghost btn-sm" id="crumbBack">← Quizzes</button>', 'quizzes');
   $('#topRight').innerHTML = '';
   view.innerHTML = '<p class="muted">Loading the report…</p>';
   let g;
@@ -186,6 +206,7 @@ async function openReport(id) {
 
 // ------------------------------------------------------------------ login
 function viewLogin(msg) {
+  $('#sidenav').classList.add('hidden'); $('#crumb').innerHTML = '';
   $('#topRight').innerHTML = '';
   view.innerHTML = `<div class="hero"><img src="assets/brand/logo.png" alt="Let's Quiz!"><h1>Let's Quiz!</h1><p>Build the quiz here. Share your screen on the call. Everyone plays on their phone.</p></div>
     <div class="card login"><h2>Host sign-in</h2><p class="muted">This is the host's portal. Players don't sign in — they scan the code on the screen.</p>
@@ -590,6 +611,7 @@ const panelWin = (id) => { const w = window.open('hostpanel.html?quiz=' + id, 'l
 function renderList() {
   history.replaceState(null, '', location.pathname);
   S.quiz = null; S.undo = [];
+  shellFor('', 'quizzes');
   const tpls = S.quizzes.filter((q) => q.template && !q.bank), all = S.quizzes.filter((q) => !q.template && !q.bank), nHidden = all.filter((q) => q.hidden).length;
   const quizzes = all.filter((q) => S.showHidden || !q.hidden);
   $('#topRight').innerHTML = `<button class="btn btn-ghost btn-sm" id="logout">Sign out</button>`;
@@ -1068,6 +1090,7 @@ const roundIndex = (id) => S.quiz.rounds.findIndex((r) => r.id === id);
 function renderEditor() {
   const q = S.quiz;
   if (q.id) history.replaceState(null, '', '?quiz=' + q.id);
+  shellFor('<button class="btn btn-ghost btn-sm" id="crumbBack">← Quizzes</button>', 'quizzes');
   $('#topRight').innerHTML = '';
   view.innerHTML = `
     <div class="edhead">

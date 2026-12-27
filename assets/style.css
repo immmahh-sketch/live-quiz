@@ -1183,6 +1183,47 @@ body.tv .drawside { flex-basis: 34%; }
 .popmenu button:disabled { opacity: .4; cursor: default; }
 .popmenu button.danger { color: var(--bad); }
 .popmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.popmenu .grp { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 900; padding: 8px 10px 2px; }
+.popmenu .grp:first-child { padding-top: 2px; }
+
+/* ---------- app shell: a persistent side nav instead of a plain top bar ---------- */
+.appshell { display: flex; align-items: stretch; min-height: 100vh; }
+.sidenav { width: 230px; flex: 0 0 auto; background: var(--white); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 18px 14px; gap: 4px; position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+.sidenav.hidden { display: none; }
+.sidenav .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.1rem; color: var(--brand); padding: 4px 8px 18px; }
+.sidenav .brand img { height: 32px; width: auto; }
+.navgrp { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 900; padding: 14px 10px 4px; }
+.navitem { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 10px; color: var(--ink-2); font-weight: 800; text-decoration: none; cursor: pointer; border: none; background: none; font: inherit; width: 100%; text-align: left; }
+.navitem:hover { background: var(--paper); }
+.navitem.active { background: var(--brand-soft); color: var(--brand-2); }
+.navitem .ic { width: 22px; text-align: center; font-size: 1.05rem; }
+.navitem .ext { margin-left: auto; color: var(--ink-3); font-size: .78rem; }
+.sidenav .spacer { flex: 1; }
+.sidenav #topRight:empty { display: none; }
+.sidenav #topRight { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+.sidenav #topRight .btn { width: 100%; justify-content: flex-start; }
+.shellmain { flex: 1; min-width: 0; }
+.crumb { padding: 18px 16px 0; }
+.crumb:empty { display: none; }
+.crumb button { background: none; border: none; color: var(--ink-3); font-weight: 800; cursor: pointer; font: inherit; padding: 0; }
+.crumb button:hover { color: var(--brand); }
+@media (max-width: 760px) {
+  .appshell { flex-direction: column; }
+  .sidenav { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); }
+  .sidenav .brand { padding-bottom: 4px; }
+  .sidenav .navgrp, .sidenav .spacer { display: none; }
+  .sidenav #topRight { border-top: none; margin-top: 0; padding-top: 0; }
+}
+
+/* ---------- quiz list: two primary actions and a kebab for the rest ---------- */
+.quizcard { position: relative; }
+.quizcard .live { position: absolute; top: 16px; right: 16px; background: var(--bad); color: #fff; font-size: .72rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; letter-spacing: .02em; }
+.quizcard.haslive h3 { padding-right: 78px; }
+.quizcard .primary-actions { display: flex; gap: 8px; margin-top: auto; align-items: center; }
+.quizcard .primary-actions .btn { flex: 1; min-width: 0; }
+.kebab { width: 38px; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-weight: 900; color: var(--ink-3); cursor: pointer; font-size: 1.1rem; line-height: 1; flex: 0 0 auto; }
+.kebab:hover { background: var(--paper); }
+
 .splitbtn { display: inline-flex; }
 .splitbtn .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .splitbtn .btn + .btn { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; padding-left: 8px; padding-right: 8px; }
