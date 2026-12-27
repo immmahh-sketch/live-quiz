@@ -32,6 +32,7 @@ const xpMiniHtml = (s, skipMe) => `<div class="xpmini">${(s.xm.players || []).fi
 function xmPhoneAfter(s) {
   const x = s.xm;
   if (!x || P.view || P.teamRole === 'act') { document.body.classList.remove('xpchip-on'); for (const id of ['xpbtn', 'xpchip', 'xpsheet', 'xpfull', 'xpgain', 'xpelf', 'xppick', 'xppicked']) document.getElementById(id)?.remove(); XP.prev = null; xpCutOff(); return; }
+  XPM.applyTheme(x.theme); // the host's renamed items/characters for this quiz, if any (settings.xmas.theme)
   if (typeof XMTheme !== 'undefined') { if (LQ.brand().id !== 'xmas') LQ.setBrand('xmas'); XMTheme.on(true, { phone: true, trees: ['lobby', 'final'].includes(s.phase) }); } // the Christmas look
   xpPick(s); xpWatchPlate(s); xpButton(s); xpChip(s); xpScreen(s); xpEvents(s); xpCut(s);
   const sh = document.getElementById('xpsheet'); if (sh && sh.dataset.key !== xpSheetKey(s)) xpSheet(true);
@@ -307,9 +308,9 @@ function xpScreen(s) {
     const big = sc.kind === 'elf' ? '🧝 YOU SPOTTED HIM!' : `🤚 ${esc(sc.title || 'PINCH!')}`;
     if (sc.step === 'pick' && sc.by === P.pid) body = `<div class="xpbig">${big}</div><div class="xpmsg">${esc(sc.sub || (sc.kind === 'elf' ? 'Quick: take an item off somebody\'s plate!' : 'You were the quickest finger! Take an item off somebody\'s plate.'))}</div>${secs()}${mineRow()}${optBtns()}`;
     else if (sc.step === 'pick') body = `<div class="xpbig">${sc.kind === 'elf' ? '🧝 SPOTTED!' : '🤚 ' + esc(sc.title || 'PINCH!')}</div><div class="xpmsg">${esc(xpNm(s, sc.by))} ${sc.kind === 'elf' ? 'spotted the elf first and' : 'won the right to take an item and'} is choosing…</div>${secs()}${xpMiniHtml(s)}`;
-    else body = `<div class="xpbig">${sc.kind === 'elf' ? '🧝 ' + (sc.ok ? 'THE ELF HAS STRUCK!' : 'NOTHING HAPPENED') : sc.ok ? '🤚 GOTCHA!' : '🛡 FOILED!'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+    else body = `<div class="xpbig">${sc.kind === 'elf' ? '🧝 ' + esc(sc.ok ? (sc.head?.elf?.win || 'THE ELF HAS STRUCK!') : (sc.head?.elf?.lose || 'NOTHING HAPPENED')) : sc.ok ? '🤚 GOTCHA!' : '🛡 FOILED!'}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
   } else if (sc.kind === 'elf') {
-    spot = true; body = `<div class="xpbig">🧝 SPOT THE ELF!</div><div class="xpmsg">He's hiding somewhere on your screen. Tap him first and you take an item off somebody's plate!</div>${secs()}`;
+    spot = true; body = `<div class="xpbig">🧝 ${esc(sc.head?.elf?.spot || 'SPOT THE ELF!')}</div><div class="xpmsg">${esc(sc.head?.elf?.spotBody || "He's hiding somewhere on your screen. Tap him first and you take an item off somebody's plate!")}</div>${secs()}`;
   } else if (sc.kind === 'target') {
     if (sc.step === 'pick' && sc.by === P.pid) body = `<div class="xpbig">😈 THE CHASER WON!</div><div class="xpmsg">Choose a player. A random item comes off their plate.</div>${secs()}<div class="xpwho">${(sc.targets || []).map((p) => `<button data-tg="${p}">${esc(xpPl(s, p)?.emoji || '🙂')} ${esc(xpNm(s, p))}</button>`).join('')}</div>`;
     else if (sc.step === 'pick') body = `<div class="xpbig">😈 THE CHASER WON!</div><div class="xpmsg">${esc(xpNm(s, sc.by))} is choosing whose plate to raid…</div>${secs()}`;
@@ -328,12 +329,12 @@ function xpScreen(s) {
   } else if (sc.kind === 'cutrecap') {
     const log = sc.log || [], mine = log.map((lq, i) => ({ n: i + 1, right: lq.right, r: lq.by?.[P.pid] })), tot = mine.reduce((a, m) => a + (m.r?.points || 0), 0), got = mine.filter((m) => m.r?.correct).length;
     body = `<div class="xpbig">💡 THE LIGHTS ARE BACK ON!</div><div class="xpmsg">You got ${got} of ${log.length} right in the dark · ${tot > 0 ? '+' : ''}${tot.toLocaleString('en-GB')} points</div><div class="xpmini">${mine.map((m) => `<div class="r"><b>Q${m.n}</b><span class="n">${esc(m.right)}</span><span>${m.r?.correct ? '✔' : '✘'}</span></div>`).join('')}</div>${close}`;
-  } else if (sc.kind === 'uncle') body = `<div class="xpbig">🧔 UNCLE KEITH</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
-  else if (sc.kind === 'monopoly') body = `<div class="xpbig">🎲 THE BOARD-GAME ROW</div><div class="xpmsg">${esc(sc.line)}</div>${close}`;
+  } else if (sc.kind === 'uncle') body = `<div class="xpbig">${esc(sc.head?.uncle || '🧔 UNCLE KEITH')}</div><div class="xpmsg">${esc(sc.line)}</div>${xpPlateHtml(s, P.pid, fr, lo)}${close}`;
+  else if (sc.kind === 'monopoly') body = `<div class="xpbig">${esc(sc.head?.monopoly || '🎲 THE BOARD-GAME ROW')}</div><div class="xpmsg">${esc(sc.line)}</div>${close}`;
   else if (sc.kind === 'table') body = `<div class="xpbig">🍽 WHO HAS WHAT</div>${xpPlateHtml(s, P.pid, fr, lo)}${xpMiniHtml(s)}${close}`;
   else if (sc.kind === 'final') {
     const f = s.xm.final?.[P.pid];
-    body = `<div class="xpbig">🎄 THE DINNER IS SERVED</div>${xpPlateHtml(s, P.pid, fr, lo)}<div class="xpmsg">${f ? (f.full ? `A FULL DISH! +${f.delta.toLocaleString('en-GB')} points` : `${f.missing} item${f.missing === 1 ? '' : 's'} missing: ${f.delta.toLocaleString('en-GB')} points`) : ''}</div>${xpMiniHtml(s)}${close}`;
+    body = `<div class="xpbig">${esc(sc.head?.final || '🎄 THE DINNER IS SERVED')}</div>${xpPlateHtml(s, P.pid, fr, lo)}<div class="xpmsg">${f ? (f.full ? `A FULL DISH! +${f.delta.toLocaleString('en-GB')} points` : `${f.missing} item${f.missing === 1 ? '' : 's'} missing: ${f.delta.toLocaleString('en-GB')} points`) : ''}</div>${xpMiniHtml(s)}${close}`;
   }
   el.className = 'xpfull'; el.innerHTML = `<div class="xpin">${body}</div>`;
   el.querySelector('[data-hide]')?.addEventListener('click', () => { XP.hidden = sc.id; el.remove(); });

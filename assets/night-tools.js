@@ -245,8 +245,8 @@ window.LQNT = (() => {
   /** A question's dish (Christmas Day): which item a right answer collects. Only shown when the quiz has Christmas Day on. */
   function xmHtml(q) {
     if (!S.quiz?.settings?.xmas?.on || q.type === 'slide') return '';
-    const X = LQ.XMAS;
-    return `<div class="field" style="max-width:340px"><label>🎄 Christmas Day: the item a right answer collects</label><select id="xm_dish"><option value="">None: plain question</option>${X.ITEMS.map((i) => `<option value="${i.k}" ${q.xi === i.k ? 'selected' : ''}>${i.icon} ${esc(i.name)} (${esc(i.cat)})</option>`).join('')}</select></div>`;
+    const X = LQ.XMAS; X.applyTheme(S.quiz.settings.xmas.theme);
+    return `<div class="field" style="max-width:340px"><label>${esc(X.xmasText('night.pill', S.quiz.settings))}: the item a right answer collects</label><select id="xm_dish"><option value="">None: plain question</option>${X.ITEMS.map((i) => `<option value="${i.k}" ${q.xi === i.k ? 'selected' : ''}>${i.icon} ${esc(i.name)} (${esc(i.cat)})</option>`).join('')}</select></div>`;
   }
   function xmBind(root, q, touch) { const el = $('#xm_dish', root); if (el) el.onchange = () => { if (el.value) q.xi = el.value; else delete q.xi; touch(); }; }
   /** The mix of question types for a round of n, in the chosen style. */

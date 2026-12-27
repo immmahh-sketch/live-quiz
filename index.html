@@ -2534,7 +2534,7 @@ function settingsModal() {
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_bounty" ${s.bounty ? 'checked' : ''}> 🎯 Bounty: get a question right that the leader gets wrong and take 100 off them (the five quickest)</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_traitors" ${s.traitors?.on ? 'checked' : ''}> 🗡 The Traitors: one player is secretly the Traitor, with powers to steal, gift, block and message. The room votes to banish them at half time. A 🗡 Traitors button then appears on this quiz's card, to pick the Traitor from your phone.</label>
       <label class="check" style="margin-top:6px"><input type="checkbox" id="s_xmas" ${s.xmas?.on ? 'checked' : ''}> 🎄 Christmas Day: everyone builds a Christmas dinner (each question can carry an item, set on the question), with a family character, the elf, pinches and a 1% ketchup question. Needs the questions tagged with an item: the 🎄 Make a Christmas Day night button does it for you</label>
-      ${s.xmas?.on ? `<button class="btn btn-ghost btn-sm" type="button" id="s_xmscript" style="margin-top:8px">📝 Christmas Day: edit the power cut's script</button>` : ''}</div>
+      ${s.xmas?.on ? `<button class="btn btn-ghost btn-sm" type="button" id="s_xmscript" style="margin-top:8px">🎨 Reskin this theme${s.xmas.theme ? ' (reskinned)' : ''}</button>` : ''}</div>
     ${LQNT.hostUiHtml()}
     <div class="field mt"><label>🔑 Game code</label>
       <label class="check"><input type="radio" name="s_gc" value="auto" ${s.gameCode?.auto === false ? '' : 'checked'}> Make a new code each time the game is hosted</label>
@@ -2558,7 +2558,7 @@ function settingsModal() {
       ${(() => { const u = LQ.usageSummary(s.aiUsage); return u ? `<div class="notice" style="margin-top:8px"><b>AI used on this quiz so far:</b> about $${u.usd.toFixed(2)} at list prices.<br><span class="small">${u.rows.map(esc).join('<br>')}</span></div>` : '<div class="help">No AI used on this quiz yet.</div>'; })()}</div>
     <div class="row mt" style="justify-content:flex-end"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Done</button></div>`);
   $('[data-x]', m).onclick = () => m.remove();
-  $('#s_xmscript', m)?.addEventListener('click', () => { m.remove(); editXmasScript(); });
+  $('#s_xmscript', m)?.addEventListener('click', () => { m.remove(); editXmasTheme(); });
   $('#s_wu', m).onchange = (e) => { $('#s_wurow', m).style.display = $('#s_wurow2', m).style.display = $('#s_wurow3', m).style.display = e.target.checked ? '' : 'none'; };
   LQNT.hostUiBind(m, s);
   $('#s_gccode', m).oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('[name=s_gc][value=fixed]', m).checked = true; };
@@ -2604,20 +2604,64 @@ function settingsModal() {
     touch(); m.remove(); renderQList(); renderQForm(); toast(u ? 'Settings updated, and the times applied to every question.' : 'Settings updated', false, undoAct(u));
   };
 }
-/** Every line of the power cut's own script, grouped by the screen it is on, editable or clearable (blank = left out) for this one quiz. */
-function editXmasScript() {
-  const s = S.quiz.settings, reg = LQ.XMAS.SCRIPT, groups = [...new Set(Object.values(reg).map((r) => r.group))];
-  const rows = groups.map((g) => `<div class="field mt"><label>${esc(g)}</label>${Object.entries(reg).filter(([, r]) => r.group === g).map(([id, r]) => `
+/** Reskin this theme: rename any item or family character and give it a different emoji, and rewrite every big-moment
+ *  heading (the elf, the random moments, group-game interruptions, the power cut, the end). The mechanic never changes —
+ *  only what it is called and shown as — so the same nine-thing/eight-character night can become an Easter egg hunt, a
+ *  summer barbecue, anything, just by renaming it here. Which bank category feeds each item is set on the question itself
+ *  and never changes here. Saved as settings.xmas.theme = {items,chars} and settings.xmText (unchanged, used by xmasText). */
+function editXmasTheme() {
+  const s = S.quiz.settings, X = LQ.XMAS; X.applyTheme(null); // the true defaults, for every placeholder and ↺ below — not whatever this quiz currently has applied
+  const io = { ...(s.xmas.theme?.items || {}) }, co = { ...(s.xmas.theme?.chars || {}) }; // working copies: s.xmas is only touched on Save
+  const reg = X.SCRIPT, groups = [...new Set(Object.values(reg).map((r) => r.group))];
+  const itemRow = (i) => { const o = io[i.k] || {}, R = X.RARITY[i.rar];
+    return `<div class="row" style="align-items:center;gap:8px;margin-top:8px;padding:8px;border:1px solid var(--line,#2a2a2a);border-radius:8px">
+      <span id="xmip_${i.k}" style="width:28px;text-align:center;font-size:1.3em">${esc(o.icon || i.icon)}</span>
+      <input type="text" data-xmiicon="${i.k}" value="${esc(o.icon || '')}" placeholder="${esc(i.icon)}" maxlength="8" style="width:52px;text-align:center" title="Icon (any emoji)">
+      <input type="text" data-xminame="${i.k}" value="${esc(o.name || '')}" placeholder="${esc(i.name)}" style="flex:2;min-width:120px" title="Name">
+      <span class="small muted" style="flex:1;min-width:140px">${R.stars} ${esc(R.label)} · from ${esc(i.cat)}</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-xmireset="${i.k}" title="Back to ${esc(i.icon)} ${esc(i.name)}">↺</button>
+    </div>`; };
+  const charRow = (c) => { const o = co[c.k] || {};
+    return `<div style="border:1px solid var(--line,#2a2a2a);border-radius:8px;padding:10px;margin-top:8px">
+      <div class="row" style="align-items:center;gap:8px">
+        <span id="xmcp_${c.k}" style="width:28px;text-align:center;font-size:1.3em">${esc(o.icon || c.icon)}</span>
+        <input type="text" data-xmcicon="${c.k}" value="${esc(o.icon || '')}" placeholder="${esc(c.icon)}" maxlength="8" style="width:52px;text-align:center" title="Icon (any emoji)">
+        <input type="text" data-xmcname="${c.k}" value="${esc(o.name || '')}" placeholder="${esc(c.name)}" style="flex:1;min-width:140px" title="Name">
+        <button class="btn btn-ghost btn-sm" type="button" data-xmcreset="${c.k}" title="Back to ${esc(c.icon)} ${esc(c.name)}">↺</button>
+      </div>
+      <div class="help" style="margin-top:6px">Quirk — always on, never spent</div>
+      <textarea data-xmcquirk="${c.k}" rows="2" placeholder="${esc(c.quirk)}">${esc(o.quirk || '')}</textarea>
+      <div class="help" style="margin-top:6px">Power name</div>
+      <input type="text" data-xmcpower="${c.k}" value="${esc(o.power || '')}" placeholder="${esc(c.power)}">
+      <div class="help" style="margin-top:6px">What the power does — used once, between questions</div>
+      <textarea data-xmchow="${c.k}" rows="2" placeholder="${esc(c.how)}">${esc(o.how || '')}</textarea>
+    </div>`; };
+  const scriptRows = groups.map((g) => `<div class="field mt"><label>${esc(g)}</label>${Object.entries(reg).filter(([, r]) => r.group === g).map(([id, r]) => `
     <div class="row" style="align-items:flex-start;gap:8px;margin-top:6px"><textarea data-xs="${id}" rows="2" style="flex:1" placeholder="Blank: this line is left out">${esc(s.xmText?.[id] === undefined ? r.def : s.xmText[id])}</textarea><button class="btn btn-ghost btn-sm" type="button" data-xsreset="${id}" title="Back to: ${esc(r.def)}">↺</button></div><div class="help" style="margin-top:2px">${esc(r.label)}</div>`).join('')}</div>`).join('');
-  const m = modal(`<h3>📝 The power cut's script</h3><p class="muted small">Exactly what the screen says, line by line. Change any of them for this quiz, or clear a box to leave that line out altogether.</p>${rows}
-    <div class="row mt" style="justify-content:flex-end;gap:8px"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div>`);
-  $('[data-x]', m).onclick = () => m.remove();
+  const tabs = [['items', '🍽 Items', X.ITEMS.map(itemRow).join('')], ['chars', '👪 Family', X.CHARS.map(charRow).join('')], ['script', '📝 Screen text', scriptRows]];
+  const m = modal(`<h3>🎨 Reskin this theme</h3>
+    <p class="muted small">Same night underneath — things to collect, family characters, a run of big moments — call it whatever you like: an Easter egg hunt, a summer barbecue, anything. Rename something here and it changes everywhere: the host screen, players' phones, and the dropdown on every question. Which bank category feeds each item never changes.</p>
+    <div class="row" id="xmTabs" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">${tabs.map(([id, t], i) => `<button class="btn btn-sm ${i ? 'btn-ghost' : ''}" type="button" data-tab="${id}">${t}</button>`).join('')}</div>
+    ${tabs.map(([id, , html], i) => `<div data-pane="${id}" style="${i ? 'display:none' : ''}">${html}</div>`).join('')}
+    <div class="row mt" style="justify-content:space-between;gap:8px"><button class="btn btn-ghost btn-sm" type="button" data-resetall>↺ Reset everything to the standard Christmas Day</button><div class="row" style="gap:8px"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div></div>`);
+  $('.modal', m).style.cssText = 'max-width:760px;width:92vw;max-height:86vh;overflow:auto';
+  $('[data-x]', m).onclick = () => { X.applyTheme(s.xmas.theme); m.remove(); };
+  $$('[data-tab]', m).forEach((b) => b.onclick = () => { $$('[data-tab]', m).forEach((x) => x.classList.toggle('btn-ghost', x !== b)); $$('[data-pane]', m).forEach((p) => p.style.display = p.dataset.pane === b.dataset.tab ? '' : 'none'); });
+  $$('[data-xmiicon]', m).forEach((inp) => inp.oninput = () => { $(`#xmip_${inp.dataset.xmiicon}`, m).textContent = inp.value.trim() || X.item(inp.dataset.xmiicon).icon; });
+  $$('[data-xmcicon]', m).forEach((inp) => inp.oninput = () => { $(`#xmcp_${inp.dataset.xmcicon}`, m).textContent = inp.value.trim() || X.char(inp.dataset.xmcicon).icon; });
+  $$('[data-xmireset]', m).forEach((b) => b.onclick = () => { const k = b.dataset.xmireset; $(`[data-xmiicon="${k}"]`, m).value = ''; $(`[data-xminame="${k}"]`, m).value = ''; $(`#xmip_${k}`, m).textContent = X.item(k).icon; });
+  $$('[data-xmcreset]', m).forEach((b) => b.onclick = () => { const k = b.dataset.xmcreset; for (const sel of ['xmcicon', 'xmcname', 'xmcquirk', 'xmcpower', 'xmchow']) { const el = $(`[data-${sel}="${k}"]`, m); if (el) el.value = ''; } $(`#xmcp_${k}`, m).textContent = X.char(k).icon; });
   $$('[data-xsreset]', m).forEach((b) => b.onclick = () => { $(`[data-xs="${b.dataset.xsreset}"]`, m).value = reg[b.dataset.xsreset].def; });
+  $('[data-resetall]', m).onclick = () => { if (confirm('Clear every rename and rewrite on this quiz, back to the standard Christmas Day?')) { s.xmas.theme = { items: {}, chars: {} }; delete s.xmText; m.remove(); touch(); editXmasTheme(); } };
   $('[data-ok]', m).onclick = () => {
+    for (const i of X.ITEMS) { const icon = $(`[data-xmiicon="${i.k}"]`, m).value.trim(), name = $(`[data-xminame="${i.k}"]`, m).value.trim(); if (icon || name) io[i.k] = { ...(icon ? { icon } : {}), ...(name ? { name } : {}) }; else delete io[i.k]; }
+    for (const c of X.CHARS) { const o = { icon: $(`[data-xmcicon="${c.k}"]`, m).value.trim(), name: $(`[data-xmcname="${c.k}"]`, m).value.trim(), quirk: $(`[data-xmcquirk="${c.k}"]`, m).value.trim(), power: $(`[data-xmcpower="${c.k}"]`, m).value.trim(), how: $(`[data-xmchow="${c.k}"]`, m).value.trim() };
+      for (const kk of Object.keys(o)) if (!o[kk]) delete o[kk]; if (Object.keys(o).length) co[c.k] = o; else delete co[c.k]; }
+    if (!Object.keys(io).length && !Object.keys(co).length) delete s.xmas.theme; else s.xmas.theme = { items: io, chars: co };
     s.xmText = s.xmText || {};
     $$('[data-xs]', m).forEach((t) => { const id = t.dataset.xs, v = t.value.trim(); if (v !== reg[id].def) s.xmText[id] = v; else delete s.xmText[id]; });
     if (!Object.keys(s.xmText).length) delete s.xmText;
-    m.remove(); touch(); toast('Saved.');
+    X.applyTheme(s.xmas.theme); m.remove(); touch(); renderQForm(); toast('Saved. The host screen, phones and question list all pick this up straight away.');
   };
 }
 

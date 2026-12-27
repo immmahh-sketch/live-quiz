@@ -127,13 +127,51 @@
     'cut.phones': { group: 'The power cut', label: 'Smaller line under that', def: 'Keep your phones on!' },
     'lights.heading': { group: 'The lights come back', label: 'Heading, once the dark questions are done', def: '💡 THE LIGHTS ARE BACK ON!' },
     'lights.line': { group: 'The lights come back', label: 'Line under it', def: 'Phew. Where were we?' },
+    'mom.cutrecap.heading': { group: 'The lights come back', label: 'Heading on the recap of what happened in the dark', def: '💡 WHILE THE LIGHTS WERE OUT' },
+    'elf.spot.heading': { group: 'The elf', label: 'Heading while he is hiding, waiting to be spotted', def: 'SPOT THE ELF!' },
+    'elf.spot.body': { group: 'The elf', label: 'Line under that heading', def: "He is hiding on your phone! The first to tap him takes an item from someone's plate." },
+    'elf.spotted.suffix': { group: 'The elf', label: "After the spotter's name, once somebody taps him", def: 'SPOTTED HIM!' },
+    'elf.win.heading': { group: 'The elf', label: 'Heading when the spotter takes something', def: 'THE ELF HAS STRUCK!' },
+    'elf.lose.heading': { group: 'The elf', label: 'Heading when there was nothing left to take', def: 'THE ELF IS DISAPPOINTED' },
+    'mom.uncle.heading': { group: 'The random moments', label: 'Heading when he pinches an item and slips it to someone else', def: '🧔 UNCLE KEITH IS UP TO NO GOOD' },
+    'mom.monopoly.heading': { group: 'The random moments', label: 'Heading when the top two swap scores', def: '🎲 THE BOARD-GAME ROW' },
+    'mom.monopoly.body': { group: 'The random moments', label: 'Line under that heading', def: "Somebody flips the board over and the top two players' scores get swapped…" },
+    'mom.board.heading': { group: 'The random moments', label: 'Heading on the points scoreboard between questions', def: '🏆 THE SCOREBOARD' },
+    'mom.table.heading': { group: 'The random moments', label: "Heading on who has what on their plate", def: '🍽 WHO HAS WHAT ON THEIR PLATE' },
+    'game.race.title': { group: 'Group games', label: 'Heading when the race winner takes an item', def: 'RACE WINNER!' },
+    'game.race.sub': { group: 'Group games', label: 'Line under that heading', def: "You won the race: take an item from anyone's plate." },
+    'game.koth.title': { group: 'Group games', label: 'Heading when a King of the Hill winner takes an item', def: 'HEAD-TO-HEAD WINNER!' },
+    'game.koth.sub': { group: 'Group games', label: 'Line under that heading', def: 'You won the head-to-head: take an item off the other player.' },
+    'game.chase.title': { group: 'Group games', label: 'Heading when the Chase catches someone', def: 'THE CHASER WON!' },
+    'game.chase.sub': { group: 'Group games', label: 'Line under that heading', def: 'Choose a player: a random item comes off their plate.' },
+    'game.bb.title': { group: 'Group games', label: 'Heading when the winning Blockbusters team picks an item', def: '🏆 THE WINNING TEAM CHOOSES' },
+    'night.pill': { group: 'The night', label: 'The small pill shown in the corner of every screen', def: '🎄 Christmas Day' },
+    'night.potato': { group: 'The night', label: "Extra line on Hot Potato's title card", def: ' On Christmas Day, the bomb going off blows up a random item from your own dish.' },
+    'night.koth': { group: 'The night', label: "Extra line on King of the Hill's title card", def: " On Christmas Day, winning a head-to-head takes an item off the loser's plate (or smashes a copy of one you already have)." },
+    'night.blockbusters': { group: 'The night', label: "Extra line on Blockbusters' title card", def: " On Christmas Day, the winning team picks an item to take off every player on the losing team's plate." },
+    'night.wipeout': { group: 'The night', label: "Extra line on Wipeout's title card", def: ' On Christmas Day, anyone still in when the board is cleared wins the item for that question.' },
+    'final.heading': { group: 'The end', label: 'Heading on the very last screen', def: '🎄 THE DINNER IS SERVED' },
   };
   /** The text for script line id: a per-quiz rewrite from settings.xmText if the host wrote one (blank included — that
    *  takes the line out altogether), else the standard line. */
   const xmasText = (id, settings) => { const ov = settings && settings.xmText ? settings.xmText[id] : undefined; return ov !== undefined ? ov : (SCRIPT[id] ? SCRIPT[id].def : ''); };
 
+  // Reskinning (the builder's "Reskin this theme" panel): a quiz can rename any item or character and give it a different
+  // emoji, so the same nine-item/eight-character mechanic can become an Easter egg hunt, a summer barbecue, and so on,
+  // without touching any code. The key (and so the mechanic it drives) never changes, only what it is called and shown as.
+  // settings.xmas.theme = { items: { <key>: {name, icon} }, chars: { <key>: {name, icon, quirk, power, how} } }.
+  // applyTheme mutates the shared ITEMS/CHARS in place (everywhere reads the same two arrays), so call it once whenever the
+  // active quiz's theme might have changed — xmEnsure/xmState on the host, xmPhoneAfter on the phones, xmHtml in the builder.
+  let THEME_BASE = null;
+  function applyTheme(theme) {
+    if (!THEME_BASE) THEME_BASE = { items: ITEMS.map((i) => ({ k: i.k, name: i.name, icon: i.icon, svg: i.svg })), chars: CHARS.map((c) => ({ k: c.k, name: c.name, icon: c.icon, quirk: c.quirk, power: c.power, how: c.how })) };
+    const io = (theme && theme.items) || {}, co = (theme && theme.chars) || {};
+    for (const i of ITEMS) { const base = THEME_BASE.items.find((b) => b.k === i.k), o = io[i.k] || {}, icon = (o.icon || '').trim(); i.name = (o.name || '').trim() || base.name; i.icon = icon || base.icon; i.svg = icon ? '' : base.svg; }
+    for (const c of CHARS) { const base = THEME_BASE.chars.find((b) => b.k === c.k), o = co[c.k] || {}; c.name = (o.name || '').trim() || base.name; c.icon = (o.icon || '').trim() || base.icon; c.quirk = (o.quirk || '').trim() || base.quirk; c.power = (o.power || '').trim() || base.power; c.how = (o.how || '').trim() || base.how; }
+  }
+
   window.LQ = window.LQ || {};
-  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, SCRIPT, quota, xmasText, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
+  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, SCRIPT, quota, xmasText, applyTheme, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
   /** The clock for a share of the night gone (0 to 1): 07:00 to midnight, and the scene it falls in. */
   LQ.XMAS.clock = (p) => {
     p = Math.max(0, Math.min(1, p || 0));
