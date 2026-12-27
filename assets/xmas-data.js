@@ -159,19 +159,24 @@
   // Reskinning (the builder's "Reskin this theme" panel): a quiz can rename any item or character and give it a different
   // emoji, so the same nine-item/eight-character mechanic can become an Easter egg hunt, a summer barbecue, and so on,
   // without touching any code. The key (and so the mechanic it drives) never changes, only what it is called and shown as.
-  // settings.xmas.theme = { items: { <key>: {name, icon} }, chars: { <key>: {name, icon, quirk, power, how} } }.
-  // applyTheme mutates the shared ITEMS/CHARS in place (everywhere reads the same two arrays), so call it once whenever the
+  // settings.xmas.theme = { items: { <key>: {name, icon} }, chars: { <key>: {name, icon, quirk, power, how} }, word: 'plate' }.
+  // `word` replaces every "plate"/"dish"/"dinner" used generically in the small status lines scattered through the game
+  // logic ("fell off the plate!" and the like) — one word, since in this copy they all mean the same thing: what a player
+  // is collecting. The big moments have their own line-by-line wording in SCRIPT above; `word` is just for everything else.
+  // applyTheme mutates the shared ITEMS/CHARS/W in place (everywhere reads the same objects), so call it once whenever the
   // active quiz's theme might have changed — xmEnsure/xmState on the host, xmPhoneAfter on the phones, xmHtml in the builder.
   let THEME_BASE = null;
+  const W = { word: 'plate' };
   function applyTheme(theme) {
     if (!THEME_BASE) THEME_BASE = { items: ITEMS.map((i) => ({ k: i.k, name: i.name, icon: i.icon, svg: i.svg })), chars: CHARS.map((c) => ({ k: c.k, name: c.name, icon: c.icon, quirk: c.quirk, power: c.power, how: c.how })) };
     const io = (theme && theme.items) || {}, co = (theme && theme.chars) || {};
+    W.word = ((theme && theme.word) || '').trim() || 'plate';
     for (const i of ITEMS) { const base = THEME_BASE.items.find((b) => b.k === i.k), o = io[i.k] || {}, icon = (o.icon || '').trim(); i.name = (o.name || '').trim() || base.name; i.icon = icon || base.icon; i.svg = icon ? '' : base.svg; }
     for (const c of CHARS) { const base = THEME_BASE.chars.find((b) => b.k === c.k), o = co[c.k] || {}; c.name = (o.name || '').trim() || base.name; c.icon = (o.icon || '').trim() || base.icon; c.quirk = (o.quirk || '').trim() || base.quirk; c.power = (o.power || '').trim() || base.power; c.how = (o.how || '').trim() || base.how; }
   }
 
   window.LQ = window.LQ || {};
-  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, SCRIPT, quota, xmasText, applyTheme, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
+  LQ.XMAS = { ico, ITEMS, RARITY, CHARS, SCENES, KETCHUP_QS, CFG, SCRIPT, quota, xmasText, applyTheme, W, item: (k) => ITEMS.find((i) => i.k === k) || null, char: (k) => CHARS.find((c) => c.k === k) || null, dishes: () => ITEMS.filter((i) => !i.ketchup) };
   /** The clock for a share of the night gone (0 to 1): 07:00 to midnight, and the scene it falls in. */
   LQ.XMAS.clock = (p) => {
     p = Math.max(0, Math.min(1, p || 0));

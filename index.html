@@ -2641,6 +2641,8 @@ function editXmasTheme() {
   const tabs = [['items', '🍽 Items', X.ITEMS.map(itemRow).join('')], ['chars', '👪 Family', X.CHARS.map(charRow).join('')], ['script', '📝 Screen text', scriptRows]];
   const m = modal(`<h3>🎨 Reskin this theme</h3>
     <p class="muted small">Same night underneath — things to collect, family characters, a run of big moments — call it whatever you like: an Easter egg hunt, a summer barbecue, anything. Rename something here and it changes everywhere: the host screen, players' phones, and the dropdown on every question. Which bank category feeds each item never changes.</p>
+    <div class="field" style="margin-bottom:12px"><label>What to call a player's collection</label><input type="text" id="xmword" value="${esc(s.xmas.theme?.word || '')}" placeholder="plate" style="max-width:220px">
+      <div class="help">Replaces every "plate"/"dish" in the small status lines ("fell off the plate!", "a full plate pays 5,000" …) — try "basket" for an Easter egg hunt. Leave blank for "plate".</div></div>
     <div class="row" id="xmTabs" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">${tabs.map(([id, t], i) => `<button class="btn btn-sm ${i ? 'btn-ghost' : ''}" type="button" data-tab="${id}">${t}</button>`).join('')}</div>
     ${tabs.map(([id, , html], i) => `<div data-pane="${id}" style="${i ? 'display:none' : ''}">${html}</div>`).join('')}
     <div class="row mt" style="justify-content:space-between;gap:8px"><button class="btn btn-ghost btn-sm" type="button" data-resetall>↺ Reset everything to the standard Christmas Day</button><div class="row" style="gap:8px"><button class="btn btn-ghost" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div></div>`);
@@ -2657,7 +2659,8 @@ function editXmasTheme() {
     for (const i of X.ITEMS) { const icon = $(`[data-xmiicon="${i.k}"]`, m).value.trim(), name = $(`[data-xminame="${i.k}"]`, m).value.trim(); if (icon || name) io[i.k] = { ...(icon ? { icon } : {}), ...(name ? { name } : {}) }; else delete io[i.k]; }
     for (const c of X.CHARS) { const o = { icon: $(`[data-xmcicon="${c.k}"]`, m).value.trim(), name: $(`[data-xmcname="${c.k}"]`, m).value.trim(), quirk: $(`[data-xmcquirk="${c.k}"]`, m).value.trim(), power: $(`[data-xmcpower="${c.k}"]`, m).value.trim(), how: $(`[data-xmchow="${c.k}"]`, m).value.trim() };
       for (const kk of Object.keys(o)) if (!o[kk]) delete o[kk]; if (Object.keys(o).length) co[c.k] = o; else delete co[c.k]; }
-    if (!Object.keys(io).length && !Object.keys(co).length) delete s.xmas.theme; else s.xmas.theme = { items: io, chars: co };
+    const word = $('#xmword', m).value.trim();
+    if (!Object.keys(io).length && !Object.keys(co).length && !word) delete s.xmas.theme; else s.xmas.theme = { items: io, chars: co, ...(word ? { word } : {}) };
     s.xmText = s.xmText || {};
     $$('[data-xs]', m).forEach((t) => { const id = t.dataset.xs, v = t.value.trim(); if (v !== reg[id].def) s.xmText[id] = v; else delete s.xmText[id]; });
     if (!Object.keys(s.xmText).length) delete s.xmText;

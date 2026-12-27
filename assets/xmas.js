@@ -15,6 +15,8 @@
 const XM = LQ.XMAS, XC = XM.CFG;
 /** A line of the power-cut script: the host's own rewrite for this quiz (settings.xmText[id]) if there is one, else the standard line. */
 const xmText = (id) => XM.xmasText(id, G.quiz.settings);
+/** What to call a player's collection in the smaller status lines ("fell off the X!") — "plate" unless this quiz renamed it. */
+const xmWord = () => XM.W.word;
 const xmOn = () => !!(G?.quiz?.settings?.xmas?.on && G.xm && !WARMUP && !PREVIEW);
 const xmSet = () => G?.quiz?.settings?.xmas || {};
 const xmDish = (q) => (q?.xi && !q.xcut && XM.item(q.xi) ? q.xi : null);
@@ -123,7 +125,7 @@ function xmSteal(thief, victim, k, o = {}) {
   const why = xmProtected(victim, thief);
   if (why) return { ok: false, line: `${who} went for ${pname(victim)}'s ${xmName(k)}… but ${why}` };
   xmTakeAway(victim, k); if (!mine) xmGive(thief, k, victim);
-  xmLog(`${pname(thief)} ${mine ? 'destroyed' : 'stole'} ${XM.item(k).name} ${mine ? 'on' : 'from'} ${pname(victim)}'s plate`);
+  xmLog(`${pname(thief)} ${mine ? 'destroyed' : 'stole'} ${XM.item(k).name} ${mine ? 'on' : 'from'} ${pname(victim)}'s ${xmWord()}`);
   return { ok: true, destroyed: mine, line: mine ? `${who} already had the ${xmName(k)}, so smashed ${pname(victim)}'s!` : `${who} nicked ${pname(victim)}'s ${xmName(k)}!`, thief, victim, k };
 }
 /** Two dishes swap one item each (Mum). A side with nothing the other lacks just gives. */
@@ -220,7 +222,7 @@ function xmWrongRun(byPlayer) {
     x.wrong[pid] = (x.wrong[pid] || 0) + 1;
     if (x.wrong[pid] >= XC.WRONG_RUN) {
       x.wrong[pid] = 0; const k = xmLoseRandom(pid, `${XC.WRONG_RUN} wrong in a row`);
-      if (k) { partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), `😱 ${XC.WRONG_RUN} wrong in a row: your ${XM.item(k).icon} ${XM.item(k).name} fell off the plate!`); xmDrop(pid, k, 'wrong'); }
+      if (k) { partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), `😱 ${XC.WRONG_RUN} wrong in a row: your ${XM.item(k).icon} ${XM.item(k).name} fell off the ${xmWord()}!`); xmDrop(pid, k, 'wrong'); }
     }
   }
 }
@@ -243,13 +245,13 @@ function xmCollect(q, k, byPlayer) {
   if (item.ketchup) {
     for (const pid of rights) {
       if (xmHas(pid, 'ketchup')) continue;
-      if (xmSet().ketchupFull === false || xmFull9(pid)) take(pid, 'THE KETCHUP IS YOURS! Your plate is complete!'); else partyNote(byPlayer[pid], `🍅 Right, but the ketchup is only for a plate with all nine other items (you have ${XM.dishes().filter((i) => xmHas(pid, i.k)).length} of 9)`);
+      if (xmSet().ketchupFull === false || xmFull9(pid)) take(pid, `THE KETCHUP IS YOURS! Your ${xmWord()} is complete!`); else partyNote(byPlayer[pid], `🍅 Right, but the ketchup is only for a ${xmWord()} with all nine other items (you have ${XM.dishes().filter((i) => xmHas(pid, i.k)).length} of 9)`);
     }
   } else {
     const cand = rights.filter((pid) => !xmHas(pid, k) && !x.spilled[pid]), quota = XM.quota(item.rar);
     cand.forEach((pid, i) => { if (i < quota || arm[pid] === 'wake') take(pid); else { slow.push(pid); partyNote(byPlayer[pid], `${item.icon} Right, but not quick enough: the ${item.name} went to quicker fingers`); } });
     for (const pid of rights) if (xmHas(pid, k) && !got.some((g) => g.pid === pid) && !cand.includes(pid)) partyNote(byPlayer[pid], `${item.icon} You already have the ${item.name}`);
-    for (const pid of rights) if (x.spilled[pid] && !xmHas(pid, k)) partyNote(byPlayer[pid], `🥣 The gravy was spilled on your dish: no ${item.name} this time`);
+    for (const pid of rights) if (x.spilled[pid] && !xmHas(pid, k)) partyNote(byPlayer[pid], `🥣 The gravy was spilled on your ${xmWord()}: no ${item.name} this time`);
     for (const pid of Object.keys(arm)) {
       if (arm[pid] === 'insure' && !rights.includes(pid) && G.players[pid] && !xmHas(pid, k) && !x.spilled[pid]) take(pid, `Insurance paid out: the ${item.name} is yours even though you missed it!`);
       if (arm[pid] === 'wake' && byPlayer[pid]?.points > 0) { byPlayer[pid].points *= 2; partyNote(byPlayer[pid], '👴 Wake Up! Double points'); }
@@ -269,7 +271,7 @@ function xmCollect(q, k, byPlayer) {
 /** The group games feed the plate too. */
 function xmGroupAfter(q, byPlayer) {
   const x = G.xm, st = G.q.results?.stats || {}, note = (pid, t) => partyNote(byPlayer[pid] = byPlayer[pid] || xmBlank(), t);
-  if (q.type === 'potato') for (const e of st.exploded || []) { const k = xmLoseRandom(e.pid, 'the bomb'); note(e.pid, k ? `💥 The bomb blew up your ${XM.item(k).icon} ${XM.item(k).name}!` : '💥 The bomb went off, but there was nothing on your plate to blow up'); if (k) xmDrop(e.pid, k, 'bomb'); }
+  if (q.type === 'potato') for (const e of st.exploded || []) { const k = xmLoseRandom(e.pid, 'the bomb'); note(e.pid, k ? `💥 The bomb blew up your ${XM.item(k).icon} ${XM.item(k).name}!` : `💥 The bomb went off, but there was nothing on your ${xmWord()} to blow up`); if (k) xmDrop(e.pid, k, 'bomb'); }
   if (q.type === 'race' && st.winner?.pid && G.players[st.winner.pid]) x.queue.push({ kind: 'pinch', by: st.winner.pid, title: xmText('game.race.title'), sub: xmText('game.race.sub') });
   if (q.type === 'wipeout') {
     const k = xmDish(q), out = G.q.wipe?.out || [];
@@ -316,7 +318,7 @@ function xmOpen(e) {
   if (e.kind === 'pinch' || e.kind === 'target') {
     const opts = e.kind === 'target' ? xmPlayers().filter((p) => p !== e.by && xmItemsOf(p).length).map((p) => ({ pid: p, k: null })) : xmPinchOptions(e.by, e);
     x.screen = { id, kind: e.kind, step: opts.length ? 'pick' : 'done', by: e.by, t0: now, until: now + XC.PINCH_MS, title: e.title || '', sub: e.sub || '', onlyVictim: e.onlyVictim || null, resume: e.resume || null,
-      res: opts.length ? null : { ok: false, line: e.kind === 'target' ? 'Nobody has anything left to lose.' : `${pname(e.by)} was quickest, but there is nothing on any dish they can take!` } };
+      res: opts.length ? null : { ok: false, line: e.kind === 'target' ? 'Nobody has anything left to lose.' : `${pname(e.by)} was quickest, but there is nothing on any ${xmWord()} they can take!` } };
     if (opts.length) { xmArm(() => { if (x.screen?.id === id && x.screen.step === 'pick') xmPickAuto(); }, XC.PINCH_MS); if (xmRealBots().includes(e.by)) setTimeout(() => { if (x.screen?.id === id && x.screen.step === 'pick') xmPickAuto(); }, rnd(2500, 6000)); }
     sound('whoosh');
   } else if (e.kind === 'elf') {
@@ -379,7 +381,7 @@ function xmTargetDo(by, victim) {
   clearTimeout(xmTimer);
   const why = xmProtected(victim, by);
   if (why) sc.res = { ok: false, line: `${pname(by)} went for ${pname(victim)}… but ${why}` };
-  else { const k = xmLoseRandom(victim, 'the chaser'); sc.res = k ? { ok: true, line: `${pname(by)} picked ${pname(victim)}: their ${xmName(k)} came off the plate!`, victim, k } : { ok: false, line: `${pname(victim)} had nothing left to lose.` }; }
+  else { const k = xmLoseRandom(victim, 'the chaser'); sc.res = k ? { ok: true, line: `${pname(by)} picked ${pname(victim)}: their ${xmName(k)} came off the ${xmWord()}!`, victim, k } : { ok: false, line: `${pname(victim)} had nothing left to lose.` }; }
   sc.step = 'done'; sound(sc.res.ok ? 'caught' : 'whoosh'); persist(); render(); broadcastState(); xmPush();
 }
 /** Blockbusters: the first player on the winning team to name an item takes it off every player on the losing team. */
@@ -399,7 +401,7 @@ function xmNominateAuto() {
 /** Uncle Keith takes an item from the fullest dish that is not shielded and slips it to someone with an emptier one. */
 function xmUncle() {
   const x = G.xm, cands = xmPlayers().filter((p) => xmItemsOf(p).length && !(x.shield[p] > 0)).sort((a, b) => xmItemsOf(b).length - xmItemsOf(a).length);
-  if (!cands.length) return { ok: false, line: 'He looked at every dish… and found nothing worth pinching.' };
+  if (!cands.length) return { ok: false, line: `He looked at every ${xmWord()}… and found nothing worth pinching.` };
   const top = xmItemsOf(cands[0]).length, victim = partyPick(cands.filter((p) => xmItemsOf(p).length === top)), ks = xmItemsOf(victim);
   const k = partyPick(ks), rcv = xmPlayers().filter((p) => p !== victim && !xmHas(p, k)).sort((a, b) => Object.keys(xmPlate(a)).length - Object.keys(xmPlate(b)).length);
   if (!rcv.length) return { ok: false, line: `He eyed ${pname(victim)}'s ${xmName(k)}, but everybody already had one.` };
@@ -421,7 +423,7 @@ function xmElfTap(pid) {
   const sc = G.xm.screen; if (!sc || sc.kind !== 'elf' || sc.step !== 'spot' || sc.spotter || !G.players[pid]) return;
   clearTimeout(xmTimer);
   sc.spotter = pid; sc.by = pid; sc.until = Date.now() + XC.PINCH_MS; sound('elftap');
-  if (!xmPinchOptions(pid, sc).length) { sc.step = 'done'; sc.res = { ok: false, line: `${pname(pid)} spotted the elf first, but there is nothing on any dish they can take.` }; persist(); render(); broadcastState(); xmPush(); return; }
+  if (!xmPinchOptions(pid, sc).length) { sc.step = 'done'; sc.res = { ok: false, line: `${pname(pid)} spotted the elf first, but there is nothing on any ${xmWord()} they can take.` }; persist(); render(); broadcastState(); xmPush(); return; }
   sc.step = 'pick'; const id = sc.id; xmArm(() => { if (G.xm.screen?.id === id && G.xm.screen.step === 'pick') xmPickAuto(); }, XC.PINCH_MS);
   if (xmRealBots().includes(pid)) setTimeout(() => { if (G.xm.screen?.id === id && G.xm.screen.step === 'pick') xmPickAuto(); }, rnd(2000, 5000));
   persist(); render(); broadcastState(); xmPush();
@@ -521,21 +523,21 @@ function xmPower(pid, m) {
   }
   if (ch === 'grandad') { x.armed[pid] = 'wake'; return done(`${pname(pid)} woke up: double points on the next item question!`); }
   if (ch === 'cousin') { x.armed[pid] = 'insure'; return done(`${pname(pid)} took out insurance on the next item question.`); }
-  if (ch === 'teen') { x.shield[pid] = XC.HIDE_Q; return done(`${pname(pid)} has gone to their room. Nobody can touch their dish for a while.`); }
-  if (ch === 'maureen') { if (!tgt) return xmNo(pid, 'Pick someone else.'); x.spilled[tgt] = true; return done(`${pname(pid)} spilled the gravy on ${pname(tgt)}'s dish!`); }
+  if (ch === 'teen') { x.shield[pid] = XC.HIDE_Q; return done(`${pname(pid)} has gone to their room. Nobody can touch their ${xmWord()} for a while.`); }
+  if (ch === 'maureen') { if (!tgt) return xmNo(pid, 'Pick someone else.'); x.spilled[tgt] = true; return done(`${pname(pid)} spilled the gravy on ${pname(tgt)}'s ${xmWord()}!`); }
   if (ch === 'mum') {
     if (!tgt) return xmNo(pid, 'Pick someone to swap with.');
     const r = xmSwap(pid, tgt, { by: pid }); if (!r.ok) return xmNo(pid, r.line);
     return done(`${pname(pid)} swapped seats with ${pname(tgt)}: ${r.line}`);
   }
   if (ch === 'dog') {
-    if (!tgt || !xmHas(tgt, m.k) || m.k === 'ketchup') return xmNo(pid, 'Pick someone and an item from their dish.');
+    if (!tgt || !xmHas(tgt, m.k) || m.k === 'ketchup') return xmNo(pid, `Pick someone and an item from their ${xmWord()}.`);
     const r = xmSteal(pid, tgt, m.k, { open: true }); if (!r.ok && !/swatted|hiding/.test(r.line)) return xmNo(pid, r.line);
-    return done(r.ok ? `Something went missing from ${pname(tgt)}'s dish… and the dog looks very pleased with itself.` : r.line.replace(pname(pid), 'The dog'));
+    return done(r.ok ? `Something went missing from ${pname(tgt)}'s ${xmWord()}… and the dog looks very pleased with itself.` : r.line.replace(pname(pid), 'The dog'));
   }
   if (ch === 'keith') {
     const cands = xmPlayers().filter((p) => p !== pid && xmItemsOf(p).length).sort((a, b) => xmItemsOf(b).length - xmItemsOf(a).length);
-    if (!cands.length) return xmNo(pid, 'There is nothing on any dish to take.');
+    if (!cands.length) return xmNo(pid, `There is nothing on any ${xmWord()} to take.`);
     const top = xmItemsOf(cands[0]).length, v = partyPick(cands.filter((p) => xmItemsOf(p).length === top)), lacks = xmItemsOf(v).filter((k) => !xmHas(pid, k)), k = partyPick(lacks.length ? lacks : xmItemsOf(v));
     const r = xmSteal(pid, v, k, { open: true }); return done(`${pname(pid)} did a dodgy deal: ${r.line}`);
   }
@@ -637,12 +639,12 @@ function xmRenderScreen() {
   const secs = (ms) => `<div class="xmclock" id="xmCount" data-end="${Date.now() + Math.max(0, ms)}">${Math.max(0, Math.ceil(ms / 1000))}</div>`;
   const elfPic = (cls) => (typeof xmElfHtml === 'function' ? xmElfHtml(cls) : '🧝');
   if (sc.kind === 'pinch') {
-    if (sc.step === 'pick') return wrap(`<div class="xmbig">🤚 ${esc(sc.title || 'PINCH!')}</div><p class="xmline"><b>${esc(pem(sc.by))} ${esc(pname(sc.by))}</b> ${sc.sub ? esc(sc.sub.replace('You won', 'won').replace('Take', 'takes').replace(/^you /i, '')) : 'was the quickest finger on that question. They may take any item from another dish: if they already have it, they smash the other copy.'} They are choosing on their phone right now…</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Pick for them ▶'));
+    if (sc.step === 'pick') return wrap(`<div class="xmbig">🤚 ${esc(sc.title || 'PINCH!')}</div><p class="xmline"><b>${esc(pem(sc.by))} ${esc(pname(sc.by))}</b> ${sc.sub ? esc(sc.sub.replace('You won', 'won').replace('Take', 'takes').replace(/^you /i, '')) : `was the quickest finger on that question. They may take any item from another ${xmWord()}: if they already have it, they smash the other copy.`} They are choosing on their phone right now…</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Pick for them ▶'));
     return wrap(`<div class="xmbig">🤚 ${sc.res?.ok ? (sc.res.destroyed ? 'SMASHED!' : 'GOTCHA!') : 'FOILED!'}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   }
   if (sc.kind === 'target') {
-    if (sc.step === 'pick') return wrap(`<div class="xmbig">😈 ${esc(sc.title || 'THE CHASER WON!')}</div><p class="xmline"><b>${esc(pem(sc.by))} ${esc(pname(sc.by))}</b> chooses a player: a random item comes off their plate. They are choosing on their phone right now…</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Choose for them ▶'));
-    return wrap(`<div class="xmbig">😈 ${sc.res?.ok ? 'OFF THE PLATE!' : 'FOILED!'}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
+    if (sc.step === 'pick') return wrap(`<div class="xmbig">😈 ${esc(sc.title || xmText('game.chase.title'))}</div><p class="xmline"><b>${esc(pem(sc.by))} ${esc(pname(sc.by))}</b> chooses a player: a random item comes off their ${xmWord()}. They are choosing on their phone right now…</p>${secs(sc.until - Date.now())}${xmTableHtml()}`, next('Choose for them ▶'));
+    return wrap(`<div class="xmbig">😈 ${sc.res?.ok ? `OFF THE ${xmWord().toUpperCase()}!` : 'FOILED!'}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   }
   if (sc.kind === 'nominate') {
     const names = (sc.win || []).map(pname).join(', ');
@@ -656,7 +658,7 @@ function xmRenderScreen() {
   }
   if (sc.kind === 'ketchup') {
     const names = (l) => l.map((p) => `${esc(pem(p))} ${esc(pname(p))}`).join(', ');
-    return wrap(`<div class="xmbig">🍅 THE KETCHUP QUESTION IS NEXT</div><p class="xmline">Only a plate with all nine other items can win the ketchup. Everyone with a full plate who gets the next question right wins it.</p>${sc.elig.length ? `<p class="xmline big">In the running: ${names(sc.elig)}</p>` : '<p class="xmline big">Nobody has a full plate yet, so nobody can win it this time. Answer for points!</p>'}${sc.have.length ? `<p class="xmline small">Already won it: ${names(sc.have)}</p>` : ''}${xmTableHtml()}`, next('Ketchup question ▶'));
+    return wrap(`<div class="xmbig">🍅 THE KETCHUP QUESTION IS NEXT</div><p class="xmline">Only a ${xmWord()} with all nine other items can win the ketchup. Everyone with a full ${xmWord()} who gets the next question right wins it.</p>${sc.elig.length ? `<p class="xmline big">In the running: ${names(sc.elig)}</p>` : `<p class="xmline big">Nobody has a full ${xmWord()} yet, so nobody can win it this time. Answer for points!</p>`}${sc.have.length ? `<p class="xmline small">Already won it: ${names(sc.have)}</p>` : ''}${xmTableHtml()}`, next('Ketchup question ▶'));
   }
   if (sc.kind === 'cutrecap') {
     const log = sc.log || [], tot = {}; for (const pid of xmPlayers()) tot[pid] = 0;
@@ -667,11 +669,11 @@ function xmRenderScreen() {
   }
   if (sc.kind === 'uncle') return wrap(`<div class="xmbig">${esc(xmText('mom.uncle.heading'))}</div><p class="xmline big">${esc(sc.res?.line || '')}</p>${xmTableHtml()}`, next('Continue ▶'));
   if (sc.kind === 'monopoly') return wrap(`<div class="xmbig">${esc(xmText('mom.monopoly.heading'))}</div><p class="xmline">${esc(xmText('mom.monopoly.body'))}</p><p class="xmline big">${esc(sc.res?.line || '')}</p>`, next('Continue ▶'));
-  if (sc.kind === 'board') return wrap(`<div class="xmbig">${esc(xmText('mom.board.heading'))}</div><p class="xmline small">After ${sc.qn} questions: points, and how many of the ${XM.ITEMS.length} items each player has on their plate</p>${xmTableHtml(null, true)}`, next('Carry on ▶'));
+  if (sc.kind === 'board') return wrap(`<div class="xmbig">${esc(xmText('mom.board.heading'))}</div><p class="xmline small">After ${sc.qn} questions: points, and how many of the ${XM.ITEMS.length} items each player has on their ${xmWord()}</p>${xmTableHtml(null, true)}`, next('Carry on ▶'));
   if (sc.kind === 'table') return wrap(`<div class="xmbig">${esc(xmText('mom.table.heading'))}</div><p class="xmline small">${XM.ITEMS.map((i) => `${XM.ico(i)} ${i.name} · ${xmLeft(i.k)} left`).join(' &nbsp;·&nbsp; ')}</p>${xmTableHtml()}`, next('Carry on ▶'));
   if (sc.kind === 'final') {
     const fin = G.xm.final || {}, full = xmPlayers().filter((p) => fin[p]?.full);
-    return wrap(`<div class="xmbig">${esc(xmText('final.heading'))}</div><p class="xmline">${full.length ? `A full dish: ${esc(full.map(pname).join(', '))}. +${XC.FULL.toLocaleString('en-GB')} each!` : 'Nobody completed their dish.'} Every missing item costs ${Math.abs(XC.MISSING).toLocaleString('en-GB')}.</p>${xmTableHtml(fin)}`, next('Final results 🏆'));
+    return wrap(`<div class="xmbig">${esc(xmText('final.heading'))}</div><p class="xmline">${full.length ? `A full ${xmWord()}: ${esc(full.map(pname).join(', '))}. +${XC.FULL.toLocaleString('en-GB')} each!` : `Nobody completed their ${xmWord()}.`} Every missing item costs ${Math.abs(XC.MISSING).toLocaleString('en-GB')}.</p>${xmTableHtml(fin)}`, next('Final results 🏆'));
   }
   return wrap('', next('Continue ▶'));
 }
@@ -697,7 +699,7 @@ function xmDecorate() {
   if (!G.xm.cutOn) parts.push(`<span id="xmclock" class="xh xh-clock"><span>${cl.icon}</span><b>${cl.time}</b><small>${esc(cl.scene)}</small></span>`);
   if (k && !G.xm.cutOn) {
     const it = XM.item(k), R = XM.RARITY[it.rar], left = xmLeft(k), grp = !partyPlain(q);
-    if (it.ketchup) parts.push(`<span id="xmchip" class="xh xh-chip ketchup">${XM.ico(it)} <b>THE KETCHUP QUESTION</b><small>Only a full plate (all nine other items) can win it. It can never be stolen.</small></span>`);
+    if (it.ketchup) parts.push(`<span id="xmchip" class="xh xh-chip ketchup">${XM.ico(it)} <b>THE KETCHUP QUESTION</b><small>Only a full ${xmWord()} (all nine other items) can win it. It can never be stolen.</small></span>`);
     else parts.push(`<span id="xmchip" class="xh xh-chip">${XM.ico(it)} <b>${grp ? 'Survive to win' : 'Win'} the ${esc(it.name)}</b><small>${esc(it.cat)} · ${R.stars} ${R.label}${grp ? '' : ' · ' + esc(R.how)} · ${left} left</small></span>`);
   }
   // "coming next": from the question onwards
