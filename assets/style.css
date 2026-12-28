@@ -1202,17 +1202,23 @@ body.tv .drawside { flex-basis: 34%; }
 .sidenav #topRight:empty { display: none; }
 .sidenav #topRight { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
 .sidenav #topRight .btn { width: 100%; justify-content: flex-start; }
+.sidenav .navtoggle { display: none; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-size: 1.2rem; cursor: pointer; flex: 0 0 auto; }
 .shellmain { flex: 1; min-width: 0; }
 .crumb { padding: 18px 16px 0; }
 .crumb:empty { display: none; }
 .crumb button { background: none; border: none; color: var(--ink-3); font-weight: 800; cursor: pointer; font: inherit; padding: 0; }
 .crumb button:hover { color: var(--brand); }
 @media (max-width: 760px) {
+  /* Collapsed to a slim bar (logo + ☰) by default, so editing a quiz doesn't lose a quarter of the screen to navigation
+     chrome; tapping ☰ drops the same nav list down over the top instead of beside the content. */
   .appshell { flex-direction: column; }
-  .sidenav { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); }
-  .sidenav .brand { padding-bottom: 4px; }
+  .sidenav { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: none; border-bottom: 1px solid var(--line); padding: 10px 14px; gap: 10px; }
+  .sidenav .brand { padding: 0; flex: 1; }
+  .sidenav .navtoggle { display: flex; }
   .sidenav .navgrp, .sidenav .spacer { display: none; }
-  .sidenav #topRight { border-top: none; margin-top: 0; padding-top: 0; }
+  .sidenav:not(.navopen) .navitem, .sidenav:not(.navopen) #topRight { display: none; }
+  .sidenav.navopen { flex-direction: column; align-items: stretch; }
+  .sidenav.navopen #topRight { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; width: 100%; }
 }
 
 /* ---------- quiz list: two primary actions and a kebab for the rest ---------- */

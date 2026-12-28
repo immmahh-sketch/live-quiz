@@ -17,6 +17,7 @@
 <div class="appshell">
   <nav class="sidenav hidden" id="sidenav">
     <div class="brand"><img src="assets/brand/mark.png" alt=""> Let's Quiz!</div>
+    <button class="navtoggle" id="navToggle" type="button" aria-label="Menu">☰</button>
     <button class="navitem" id="navQuizzes" data-nav="quizzes"><span class="ic">🏠</span> Quizzes</button>
     <a class="navitem" href="build.html"><span class="ic">✨</span> One-click builder</a>
     <div class="navgrp">Quick links</div>
@@ -65,7 +66,8 @@ function shellFor(crumbHtml, navKey) {
   $('#crumb').innerHTML = crumbHtml;
   if ($('#crumbBack')) $('#crumbBack').onclick = async () => { if (S.dirty) await save(); loadList(); };
 }
-$('#navQuizzes').onclick = async () => { if (S.dirty) await save(); loadList(); };
+$('#navToggle').onclick = () => $('#sidenav').classList.toggle('navopen');
+$('#navQuizzes').onclick = async () => { $('#sidenav').classList.remove('navopen'); if (S.dirty) await save(); loadList(); };
 
 let toastT;
 /** A message at the foot of the screen. `action` ({ label, fn }) adds a button, e.g. Undo, and keeps it up longer. */
