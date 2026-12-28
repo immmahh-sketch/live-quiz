@@ -621,9 +621,7 @@ function renderList() {
   view.innerHTML = `
     <div class="row" style="margin-bottom:18px"><h1 style="margin:0">Your quizzes</h1><div class="grow"></div>
       <a class="btn btn-primary" href="build.html" title="This week's format, filled from the bank, checked by the AI editor, with a report to read before you confirm">✨ One-click quiz builder</a>
-      <button class="btn btn-primary" id="newTraitors" title="A whole quiz with the Traitors set up: Round Tables, half-time break and the Traitor's 20 Questions, filled from the bank">🗡 Make a Traitors night</button>
-      <button class="btn btn-primary" id="newXmas" title="A whole quiz played as one Christmas Day: everyone builds a Christmas dinner, with the elf, a family of characters and a 1% ketchup question">🎄 Make a Christmas Day night</button>
-      <button class="btn btn-primary" id="newBoxes" title="Choose the categories, the number of boxes, the bots and the game code, and make a Box Clever game from the bank">📦 Make a Box Clever game</button>
+      <button class="btn btn-ghost" id="newThemed" title="A whole quiz, already set up: Traitors, Christmas Day or Box Clever">🎉 Make a themed night ▾</button>
       <button class="btn btn-ghost" id="newQuiz" title="A blank quiz, one written by AI, a Kahoot, or a build on your phone">+ New quiz ▾</button></div>
     ${tpls.length ? `<div class="tplsec"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📋 Weekly formats</h2><span class="muted small">Saved set-ups: rounds, types and prompts. One click writes a fresh quiz in that format.</span></div>
       <div class="quizgrid">${tpls.map(tplCard).join('')}</div></div>` : ''}
@@ -632,9 +630,11 @@ function renderList() {
     <div class="quizgrid">${quizzes.map(quizCard).join('')}
       ${quizzes.length ? '' : '<div class="card newcard" id="newQuiz2">Create your first quiz</div>'}</div>
     <div id="games" class="mt"></div>`;
-  $('#newBoxes').onclick = () => LQBX.open();
-  $('#newTraitors').onclick = () => LQNT.traitorsNight();
-  $('#newXmas').onclick = () => LQNT.xmasNight();
+  $('#newThemed').onclick = (e) => popMenu(e.currentTarget, [
+    { label: '🗡 Make a Traitors night', title: "A whole quiz with the Traitors set up: Round Tables, half-time break and the Traitor's 20 Questions, filled from the bank", fn: () => LQNT.traitorsNight() },
+    { label: '🎄 Make a Christmas Day night', title: 'A whole quiz played as one Christmas Day: everyone builds a Christmas dinner, with the elf, a family of characters and a 1% ketchup question', fn: () => LQNT.xmasNight() },
+    { label: '📦 Make a Box Clever game', title: 'Choose the categories, the number of boxes, the bots and the game code, and make a Box Clever game from the bank', fn: () => LQBX.open() },
+  ]);
   $('#newQuiz').onclick = (e) => popMenu(e.currentTarget, [
     { label: '📝 Blank quiz', fn: newQuiz },
     { label: '✨ Write with AI', title: 'Give it a topic and the AI writes a quiz', fn: () => aiModal(true) },
