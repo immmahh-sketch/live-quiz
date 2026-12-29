@@ -636,6 +636,22 @@ const LIST_VIEWS = {
   warmups: { title: '🔥 Warm-ups', heading: '', empty: 'No warm-ups yet \u2014 switch one on from a quiz\u2019s \u22ef menu, or Settings \u2192 Codes & warm-up.' },
   special: { title: '🎪 Special quizzes', heading: '', empty: 'Nothing here yet \u2014 a quiz titled with "Win a Wedding" or "Training" shows up here.' },
 };
+// The builder's own workflow tag on a quiz card: not used by the game itself, just to keep track of where each quiz is up to.
+const QUIZ_STATUSES = {
+  test: { label: '🧪 Test', cls: 'st-test' },
+  editing: { label: '✏️ Editing', cls: 'st-editing' },
+  ready: { label: '✅ Ready to play', cls: 'st-ready' },
+  done: { label: '🏁 Completed', cls: 'st-done' },
+};
+const statusPill = (q) => { const s = QUIZ_STATUSES[q.status]; return `<button class="statuspill ${s ? s.cls : 'st-none'}" data-statusbtn="${q.id}" title="Mark this quiz's status">${s ? s.label : '+ Status'}</button>`; };
+function statusItems(q) {
+  return [...Object.entries(QUIZ_STATUSES).map(([k, s]) => ({ label: (q.status === k ? '✓ ' : '') + s.label, fn: () => setQuizStatus(q, k) })),
+    '-', { label: 'Clear status', disabled: !q.status, fn: () => setQuizStatus(q, '') }];
+}
+async function setQuizStatus(q, status) {
+  try { await api('quiz_status', { id: q.id, status }); q.status = status; renderList(); }
+  catch (e) { toast(e.message, true); }
+}
 function renderList() {
   history.replaceState(null, '', location.pathname);
   S.quiz = null; S.undo = [];
@@ -645,8 +661,10 @@ function renderList() {
   const buckets = { warmups: all.filter(isWarmup), special: all.filter((q) => !isWarmup(q) && isSpecial(q)) };
   buckets.main = all.filter((q) => !isWarmup(q) && !isSpecial(q));
   const bucket = buckets[lv], nHidden = bucket.filter((q) => q.hidden).length;
-  const quizzes = bucket.filter((q) => S.showHidden || !q.hidden);
+  const shown = bucket.filter((q) => S.showHidden || !q.hidden);
+  const quizzes = shown.filter((q) => !S.statusFilter || (S.statusFilter === 'none' ? !q.status : q.status === S.statusFilter));
   const V = LIST_VIEWS[lv];
+  const filterLabel = S.statusFilter === 'none' ? 'No status' : QUIZ_STATUSES[S.statusFilter]?.label || 'All statuses';
   $('#topRight').innerHTML = `<button class="btn btn-ghost btn-sm" id="logout">Sign out</button>`;
   $('#logout').onclick = () => { LQ.setHostPassword(''); viewLogin(); };
   view.innerHTML = `
@@ -656,9 +674,9 @@ function renderList() {
       <button class="btn btn-ghost" id="newQuiz" title="A blank quiz, one written by AI, a Kahoot, or a build on your phone">+ New quiz ▾</button></div>
     ${lv === 'main' && tpls.length ? `<div class="tplsec"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📋 Weekly formats</h2><span class="muted small">Saved set-ups: rounds, types and prompts. One click writes a fresh quiz in that format.</span></div>
       <div class="quizgrid">${tpls.map(tplCard).join('')}</div></div>` : ''}
-    <div class="row" style="margin:${lv === 'main' && tpls.length ? '22px' : '0'} 0 8px">${V.heading ? `<h2 style="margin:0">${V.heading}</h2>` : ''}${nHidden ? `<button class="btn btn-ghost btn-sm" id="toggleHidden" style="margin-left:10px">${S.showHidden ? 'Put the hidden ones away' : `👁 Show ${nHidden} hidden`}</button>` : ''}</div>
+    <div class="row" style="margin:${lv === 'main' && tpls.length ? '22px' : '0'} 0 8px">${V.heading ? `<h2 style="margin:0">${V.heading}</h2>` : ''}${shown.length ? `<button class="btn btn-ghost btn-sm" id="statusFilterBtn" style="margin-left:10px">${S.statusFilter ? filterLabel : 'Filter: All statuses'} ▾</button>` : ''}${nHidden ? `<button class="btn btn-ghost btn-sm" id="toggleHidden" style="margin-left:10px">${S.showHidden ? 'Put the hidden ones away' : `👁 Show ${nHidden} hidden`}</button>` : ''}</div>
     <div class="quizgrid">${quizzes.map(quizCard).join('')}
-      ${quizzes.length ? '' : lv === 'main' ? '<div class="card newcard" id="newQuiz2">Create your first quiz</div>' : `<div class="card muted" style="cursor:default">${esc(V.empty)}</div>`}</div>
+      ${quizzes.length ? '' : S.statusFilter ? `<div class="card muted" style="cursor:default">Nothing marked “${esc(filterLabel)}” here.</div>` : lv === 'main' ? '<div class="card newcard" id="newQuiz2">Create your first quiz</div>' : `<div class="card muted" style="cursor:default">${esc(V.empty)}</div>`}</div>
     ${lv === 'main' ? '<div id="games" class="mt"></div>' : ''}`;
   if ($('#newThemed')) $('#newThemed').onclick = (e) => popMenu(e.currentTarget, [
     { label: '🗡 Make a Traitors night', title: "A whole quiz with the Traitors set up: Round Tables, half-time break and the Traitor's 20 Questions, filled from the bank", fn: () => LQNT.traitorsNight() },
@@ -675,12 +693,18 @@ function renderList() {
   ]);
   if ($('#newQuiz2') && lv === 'main') $('#newQuiz2').onclick = newQuiz;
   if ($('#toggleHidden')) $('#toggleHidden').onclick = () => { S.showHidden = !S.showHidden; renderList(); };
+  if ($('#statusFilterBtn')) $('#statusFilterBtn').onclick = (e) => popMenu(e.currentTarget, [
+    { label: (S.statusFilter ? '' : '✓ ') + 'All statuses', fn: () => { S.statusFilter = null; renderList(); } },
+    ...Object.entries(QUIZ_STATUSES).map(([k, s]) => ({ label: (S.statusFilter === k ? '✓ ' : '') + s.label, fn: () => { S.statusFilter = k; renderList(); } })),
+    { label: (S.statusFilter === 'none' ? '✓ ' : '') + 'No status set', fn: () => { S.statusFilter = 'none'; renderList(); } },
+  ]);
   $$('[data-open]').forEach((b) => b.onclick = () => openQuiz(b.dataset.open));
   $$('[data-tnew]').forEach((b) => b.onclick = () => newFromTemplate(b.dataset.tnew));
   $$('[data-host]').forEach((b) => b.onclick = () => window.open('host.html?quiz=' + b.dataset.host, '_blank'));
   $$('[data-hostpanel]').forEach((b) => b.onclick = () => { window.open('host.html?quiz=' + b.dataset.hostpanel, '_blank'); panelWin(b.dataset.hostpanel); });
   $$('[data-panel]').forEach((b) => b.onclick = () => panelWin(b.dataset.panel));
   $$('[data-kebab]').forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.kebab); if (q) popMenu(e.currentTarget, kebabItems(q)); });
+  $$('[data-statusbtn]').forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.statusbtn); if (q) popMenu(e.currentTarget, statusItems(q)); });
   // tplCard's own Delete (quizCard's Delete now lives in kebabItems)
   $$('[data-del]').forEach((b) => b.onclick = async () => {
     const q = S.quizzes.find((x) => x.id === b.dataset.del);
@@ -759,7 +783,9 @@ function quizCard(q) {
     : live
       ? `<button class="btn btn-primary" data-panel="${q.id}" title="This quiz is being hosted now: opens the host panel in a window of its own, which you can move, resize or make full screen">🖥 Host panel</button>`
       : `<button class="btn btn-primary" data-host="${q.id}" ${q.count ? '' : 'disabled'}>▶ Host</button>`;
-  return `<div class="card quizcard${live ? ' haslive' : ''}" ${q.hidden ? 'style="opacity:.6"' : ''}>${live ? '<span class="live">🔴 Live now</span>' : ''}<h3>${q.hidden ? '🙈 ' : ''}${esc(q.title)}</h3>${q.play ? `<div class="row" style="gap:8px;margin:2px 0 6px">${playSwitch(q.id, q.play)}<span class="muted small">${q.play.fun ? 'Game' : 'Warm-up'} code <b>${esc(q.play.code)}</b></span></div>` : ''}
+  return `<div class="card quizcard${live ? ' haslive' : ''}" ${q.hidden ? 'style="opacity:.6"' : ''}>${live ? '<span class="live">🔴 Live now</span>' : ''}<h3>${q.hidden ? '🙈 ' : ''}${esc(q.title)}</h3>
+    <div class="row" style="margin:-2px 0 2px">${statusPill(q)}</div>
+    ${q.play ? `<div class="row" style="gap:8px;margin:2px 0 6px">${playSwitch(q.id, q.play)}<span class="muted small">${q.play.fun ? 'Game' : 'Warm-up'} code <b>${esc(q.play.code)}</b></span></div>` : ''}
     ${q.gameCode ? `<div class="muted small" style="margin:2px 0 4px">🔑 Game code <b>${esc(q.gameCode)}</b></div>` : ''}
     <div class="muted small">${q.count} question${q.count === 1 ? '' : 's'} · updated ${fmtDate(q.updated_at)}</div>
     <div class="types">${(q.types = q.types.filter((t) => t !== 'slide')).slice(0, 4).map((t) => `<span class="tag">${esc(TYPES[t]?.label || t)}</span>`).join('')}${q.types.length > 4 ? `<span class="tag" style="background:var(--paper);color:var(--ink-3)">+${q.types.length - 4} more</span>` : ''}</div>

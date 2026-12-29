@@ -51,6 +51,7 @@ function usageOf(msg: Anthropic.Message, model: string) {
   return { model, input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, searches: u.server_tool_use?.web_search_requests || 0 };
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const QUIZ_STATUSES = ["test", "editing", "ready", "done"]; // the builder's workflow tag on a quiz card
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -1426,6 +1427,7 @@ Deno.serve(async (req) => {
         bank: !!(r.settings && r.settings.bank),
         share: r.settings?.share === true, // the play link is on
         hidden: r.settings?.hidden === true, // hidden from the builder's list (and the TV's) until unhidden
+        status: QUIZ_STATUSES.includes(r.settings?.status) ? r.settings.status : "", // the builder's own workflow tag: test, editing, ready or done
         warmups: warmFor.get(r.id) || 0,
         traitors: r.settings?.traitors?.on === true, // Traitors mode is switched on
         gameCode: r.settings?.gameCode?.auto === false ? String(r.settings.gameCode.code || "") : "", // a game code made in advance (empty: a new one each time it is hosted)
@@ -2213,6 +2215,18 @@ Deno.serve(async (req) => {
       const settings = { ...(q.settings || {}) }; if (body.on) settings.hidden = true; else delete settings.hidden;
       await rest(`quiz_quizzes?id=eq.${q.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ settings }) });
       return json({ ok: true, hidden: !!body.on });
+    }
+
+    if (action === "quiz_status") {
+      // The builder's workflow tag on a quiz card: test, editing, ready to play, or completed (or cleared back to none).
+      if (!UUID_RE.test(String(body.id))) return json({ error: "Bad quiz id." }, 400);
+      const status = String(body.status || "");
+      if (status && !QUIZ_STATUSES.includes(status)) return json({ error: "Not a valid status." }, 400);
+      const q = (await rest(`quiz_quizzes?id=eq.${body.id}&select=id,settings`))?.[0];
+      if (!q) return json({ error: "That quiz no longer exists." }, 404);
+      const settings = { ...(q.settings || {}) }; if (status) settings.status = status; else delete settings.status;
+      await rest(`quiz_quizzes?id=eq.${q.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ settings }) });
+      return json({ ok: true, status });
     }
 
     if (action === "quiz_share") {
