@@ -623,10 +623,11 @@ async function createFromKahoot(r, m) {
 // The host's own panel window: never shared into the call, so it can sit anywhere on the quizmaster's screens. It
 // finds the live game by itself (used by both the list view's Traitors buttons and the editor's Host button).
 const panelWin = (id) => { const w = window.open('hostpanel.html?quiz=' + id, 'lqHostPanel', 'width=540,height=860'); if (!w) toast('Your browser blocked the panel window. Allow pop-ups for this site, then press the host panel button again.', true); else try { w.focus(); } catch {} return w; };
-// A quiz is a warm-up if it has its own open-by-code warm-up switch and isn't the "just for fun" variant of one.
+// A quiz counts as a warm-up if it's a self-play game opened by its own code (a real warm-up or a "just for fun" one -
+// both are the same kind of thing from here: not a proper hosted quiz night).
 // "Special" is a title-based guess (the list API doesn't expose settings.brand yet): Win a Wedding and training quizzes
 // are named consistently enough in practice that this catches them without needing a backend change.
-const isWarmup = (q) => !!(q.play && !q.play.fun);
+const isWarmup = (q) => !!q.play; // any self-play game opened by its own code: a real warm-up or a "just for fun" one
 const isSpecial = (q) => /win a wedding|\btraining\b/i.test(q.title || '');
 const LIST_VIEWS = {
   main: { title: 'Your quizzes', heading: 'Quizzes', empty: 'Create your first quiz' },
