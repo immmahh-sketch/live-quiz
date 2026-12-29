@@ -19,7 +19,10 @@
     <div class="brand"><img src="assets/brand/mark.png" alt=""> Let's Quiz!</div>
     <button class="navtoggle" id="navToggle" type="button" aria-label="Menu">☰</button>
     <button class="navitem" id="navQuizzes" data-nav="quizzes"><span class="ic">🏠</span> Quizzes</button>
+    <button class="navitem" id="navWarmups" data-nav="warmups"><span class="ic">🔥</span> Warm-ups</button>
+    <button class="navitem" id="navSpecial" data-nav="special"><span class="ic">🎪</span> Special quizzes</button>
     <a class="navitem" href="build.html"><span class="ic">✨</span> One-click builder</a>
+    <button class="navitem" id="navBank"><span class="ic">🏦</span> Question bank</button>
     <div class="navgrp">Quick links</div>
     <a class="navitem" href="https://gathercall.uk/notice.html" target="_blank" rel="noopener" title="Set what players see on the waiting page at gathercall.uk/quiz/ before the call starts"><span class="ic">🔔</span> Quiz night waiting page<span class="ext">↗</span></a>
     <div class="spacer"></div>
@@ -67,7 +70,11 @@ function shellFor(crumbHtml, navKey) {
   if ($('#crumbBack')) $('#crumbBack').onclick = async () => { if (S.dirty) await save(); loadList(); };
 }
 $('#navToggle').onclick = () => $('#sidenav').classList.toggle('navopen');
-$('#navQuizzes').onclick = async () => { $('#sidenav').classList.remove('navopen'); if (S.dirty) await save(); loadList(); };
+const gotoList = async (view) => { $('#sidenav').classList.remove('navopen'); S.listView = view; if (S.dirty) await save(); loadList(); };
+$('#navQuizzes').onclick = () => gotoList('main');
+$('#navWarmups').onclick = () => gotoList('warmups');
+$('#navSpecial').onclick = () => gotoList('special');
+$('#navBank').onclick = () => { $('#sidenav').classList.remove('navopen'); openBankPanel(); };
 
 let toastT;
 /** A message at the foot of the screen. `action` ({ label, fn }) adds a button, e.g. Undo, and keeps it up longer. */
@@ -236,22 +243,28 @@ async function loadList() {
 // ------------------------------------------------------------------ the question bank
 /** Counts per type, with a warning when a type is running low. Click a type to browse it. */
 function renderBankPanel(r) {
-  const el = $('#bankpanel'); if (!el) return;
+  S.bankStatus = r; // cached so opening the 🏦 Question bank panel later doesn't need to refetch
   S.bank = r.bank || {};
   const types = Object.keys(TYPES).filter((t) => S.bank[t]);
   const low = types.filter((t) => S.bank[t].low);
+  if (low.length && !S.bankWarned) { S.bankWarned = true; toast(`Question bank running low: ${low.map((t) => TYPES[t].label).join(', ')}`, true); }
+  const el = $('#bankpanel'); if (!el) return; // not open right now: just the cache and the low-stock toast above
   const sum = (k) => types.reduce((n, t) => n + (S.bank[t][k] || 0), 0);
-  // Folded to one line unless opened (the user's choice, remembered): the quizzes and games below are a short scroll away.
-  let open = false; try { open = localStorage.getItem('lq_bankpanel') === 'open'; } catch {}
-  el.innerHTML = `<details class="banksec" ${open ? 'open' : ''}><summary class="banksum"><span class="bankarrow">▸</span><b>🏦 Question bank</b>${types.length ? `<span class="muted small">· ${sum('total').toLocaleString('en-GB')} questions · ${sum('unused').toLocaleString('en-GB')} unused</span>` : ''}${low.length ? `<span class="banklow">⚠ ${low.length} running low</span>` : ''}</summary>
-    <p class="muted small" style="margin:8px 0">Pre-written questions the AI writer uses first, free. Each is marked off once it goes into a quiz and never comes round again.</p>
+  el.innerHTML = `<p class="muted small" style="margin:0 0 8px">${types.length ? `${sum('total').toLocaleString('en-GB')} questions · ${sum('unused').toLocaleString('en-GB')} unused. ` : ''}Pre-written questions the AI writer uses first, free. Each is marked off once it goes into a quiz and never comes round again.</p>
     ${low.length ? `<div class="error" style="margin-bottom:10px">⚠ Running low: ${low.map((t) => `${TYPES[t].label} (${S.bank[t].unused} left)`).join(', ')}. Time to top the bank up.</div>` : ''}
     <div class="bankgrid">${types.map((t) => `<button class="bankcell ${S.bank[t].low ? 'low' : ''}" data-bank="${t}"><span>${TYPES[t].icon} ${esc(TYPES[t].label)}</span><b>${S.bank[t].unused}</b><small>of ${S.bank[t].total} unused</small>${mixLine(S.bank[t].mix)}</button>`).join('')}${types.length ? '' : '<p class="muted small">Empty. Import a bank to get started.</p>'}</div>
-    <div id="bankcats"></div></details>`;
-  $('details.banksec', el).ontoggle = (e) => { try { localStorage.setItem('lq_bankpanel', e.target.open ? 'open' : 'closed'); } catch {} };
-  $$('[data-bank]').forEach((b) => b.onclick = () => bankBrowse(b.dataset.bank));
-  if (low.length && !S.bankWarned) { S.bankWarned = true; toast(`Question bank running low: ${low.map((t) => TYPES[t].label).join(', ')}`, true); }
+    <div id="bankcats"></div>`;
+  $$('[data-bank]', el).forEach((b) => b.onclick = () => bankBrowse(b.dataset.bank));
   renderBankCats(r.categories || {});
+}
+/** The 🏦 Question bank nav item: the same panel as before, now in a modal of its own instead of sitting inline on the
+ *  quiz list pushing everything else down. Uses the status already fetched in the background if it has landed yet. */
+function openBankPanel() {
+  const m = modal('<h3 style="margin-top:0">🏦 Question bank</h3><div id="bankpanel"><p class="muted">Loading…</p></div><div class="row mt" style="justify-content:flex-end"><button class="btn btn-primary" data-x>Close</button></div>');
+  $('.modal', m).style.cssText = 'max-width:980px;width:94vw;max-height:88vh;overflow:auto';
+  $('[data-x]', m).onclick = () => m.remove();
+  if (S.bankStatus) renderBankPanel(S.bankStatus);
+  else api('bank_status').then(renderBankPanel).catch((e) => { $('#bankpanel', m).innerHTML = `<div class="error">${esc(e.message)}</div>`; });
 }
 const mixLine = (mix) => mix ? `<small class="mix">${mix.easy} easy · ${mix.medium} medium · ${mix.hard} hard${mix.unrated ? ` · ${mix.unrated} unrated` : ''}</small>` : '';
 /** The same bank cut by category (the topic each question was written for), grouped as bank/topics.json groups them. */
@@ -610,27 +623,41 @@ async function createFromKahoot(r, m) {
 // The host's own panel window: never shared into the call, so it can sit anywhere on the quizmaster's screens. It
 // finds the live game by itself (used by both the list view's Traitors buttons and the editor's Host button).
 const panelWin = (id) => { const w = window.open('hostpanel.html?quiz=' + id, 'lqHostPanel', 'width=540,height=860'); if (!w) toast('Your browser blocked the panel window. Allow pop-ups for this site, then press the host panel button again.', true); else try { w.focus(); } catch {} return w; };
+// A quiz is a warm-up if it has its own open-by-code warm-up switch and isn't the "just for fun" variant of one.
+// "Special" is a title-based guess (the list API doesn't expose settings.brand yet): Win a Wedding and training quizzes
+// are named consistently enough in practice that this catches them without needing a backend change.
+const isWarmup = (q) => !!(q.play && !q.play.fun);
+const isSpecial = (q) => /win a wedding|\btraining\b/i.test(q.title || '');
+const LIST_VIEWS = {
+  main: { title: 'Your quizzes', heading: 'Quizzes', empty: 'Create your first quiz' },
+  warmups: { title: '🔥 Warm-ups', heading: '', empty: 'No warm-ups yet \u2014 switch one on from a quiz\u2019s \u22ef menu, or Settings \u2192 Codes & warm-up.' },
+  special: { title: '🎪 Special quizzes', heading: '', empty: 'Nothing here yet \u2014 a quiz titled with "Win a Wedding" or "Training" shows up here.' },
+};
 function renderList() {
   history.replaceState(null, '', location.pathname);
   S.quiz = null; S.undo = [];
-  shellFor('', 'quizzes');
-  const tpls = S.quizzes.filter((q) => q.template && !q.bank), all = S.quizzes.filter((q) => !q.template && !q.bank), nHidden = all.filter((q) => q.hidden).length;
-  const quizzes = all.filter((q) => S.showHidden || !q.hidden);
+  const lv = LIST_VIEWS[S.listView] ? S.listView : 'main';
+  shellFor('', lv === 'main' ? 'quizzes' : lv);
+  const tpls = S.quizzes.filter((q) => q.template && !q.bank), all = S.quizzes.filter((q) => !q.template && !q.bank);
+  const buckets = { warmups: all.filter(isWarmup), special: all.filter((q) => !isWarmup(q) && isSpecial(q)) };
+  buckets.main = all.filter((q) => !isWarmup(q) && !isSpecial(q));
+  const bucket = buckets[lv], nHidden = bucket.filter((q) => q.hidden).length;
+  const quizzes = bucket.filter((q) => S.showHidden || !q.hidden);
+  const V = LIST_VIEWS[lv];
   $('#topRight').innerHTML = `<button class="btn btn-ghost btn-sm" id="logout">Sign out</button>`;
   $('#logout').onclick = () => { LQ.setHostPassword(''); viewLogin(); };
   view.innerHTML = `
-    <div class="row" style="margin-bottom:18px"><h1 style="margin:0">Your quizzes</h1><div class="grow"></div>
-      <a class="btn btn-primary" href="build.html" title="This week's format, filled from the bank, checked by the AI editor, with a report to read before you confirm">✨ One-click quiz builder</a>
-      <button class="btn btn-ghost" id="newThemed" title="A whole quiz, already set up: Traitors, Christmas Day or Box Clever">🎉 Make a themed night ▾</button>
+    <div class="row" style="margin-bottom:18px"><h1 style="margin:0">${V.title}</h1><div class="grow"></div>
+      ${lv === 'main' ? `<a class="btn btn-primary" href="build.html" title="This week's format, filled from the bank, checked by the AI editor, with a report to read before you confirm">✨ One-click quiz builder</a>
+      <button class="btn btn-ghost" id="newThemed" title="A whole quiz, already set up: Traitors, Christmas Day or Box Clever">🎉 Make a themed night ▾</button>` : ''}
       <button class="btn btn-ghost" id="newQuiz" title="A blank quiz, one written by AI, a Kahoot, or a build on your phone">+ New quiz ▾</button></div>
-    ${tpls.length ? `<div class="tplsec"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📋 Weekly formats</h2><span class="muted small">Saved set-ups: rounds, types and prompts. One click writes a fresh quiz in that format.</span></div>
+    ${lv === 'main' && tpls.length ? `<div class="tplsec"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📋 Weekly formats</h2><span class="muted small">Saved set-ups: rounds, types and prompts. One click writes a fresh quiz in that format.</span></div>
       <div class="quizgrid">${tpls.map(tplCard).join('')}</div></div>` : ''}
-    <div id="bankpanel"></div>
-    <div class="row" style="margin:${tpls.length ? '22px' : '0'} 0 8px"><h2 style="margin:0">Quizzes</h2>${nHidden ? `<button class="btn btn-ghost btn-sm" id="toggleHidden" style="margin-left:10px">${S.showHidden ? 'Put the hidden ones away' : `👁 Show ${nHidden} hidden`}</button>` : ''}</div>
+    <div class="row" style="margin:${lv === 'main' && tpls.length ? '22px' : '0'} 0 8px">${V.heading ? `<h2 style="margin:0">${V.heading}</h2>` : ''}${nHidden ? `<button class="btn btn-ghost btn-sm" id="toggleHidden" style="margin-left:10px">${S.showHidden ? 'Put the hidden ones away' : `👁 Show ${nHidden} hidden`}</button>` : ''}</div>
     <div class="quizgrid">${quizzes.map(quizCard).join('')}
-      ${quizzes.length ? '' : '<div class="card newcard" id="newQuiz2">Create your first quiz</div>'}</div>
-    <div id="games" class="mt"></div>`;
-  $('#newThemed').onclick = (e) => popMenu(e.currentTarget, [
+      ${quizzes.length ? '' : lv === 'main' ? '<div class="card newcard" id="newQuiz2">Create your first quiz</div>' : `<div class="card muted" style="cursor:default">${esc(V.empty)}</div>`}</div>
+    ${lv === 'main' ? '<div id="games" class="mt"></div>' : ''}`;
+  if ($('#newThemed')) $('#newThemed').onclick = (e) => popMenu(e.currentTarget, [
     { label: '🗡 Make a Traitors night', title: "A whole quiz with the Traitors set up: Round Tables, half-time break and the Traitor's 20 Questions, filled from the bank", fn: () => LQNT.traitorsNight() },
     { label: '🎄 Make a Christmas Day night', title: 'A whole quiz played as one Christmas Day: everyone builds a Christmas dinner, with the elf, a family of characters and a 1% ketchup question', fn: () => LQNT.xmasNight() },
     { label: '📦 Make a Box Clever game', title: 'Choose the categories, the number of boxes, the bots and the game code, and make a Box Clever game from the bank', fn: () => LQBX.open() },
@@ -643,7 +670,7 @@ function renderList() {
     { label: '📱 Quick build on a phone', title: 'A big-button wizard that builds a whole quiz in a few taps', fn: () => { location.href = 'tv.html?m=1'; } },
     { label: '🎲 Demo on a phone', title: 'Play the demo on one phone held sideways: the big screen and your player screen side by side', fn: () => { location.href = 'demo.html'; } },
   ]);
-  if ($('#newQuiz2')) $('#newQuiz2').onclick = newQuiz;
+  if ($('#newQuiz2') && lv === 'main') $('#newQuiz2').onclick = newQuiz;
   if ($('#toggleHidden')) $('#toggleHidden').onclick = () => { S.showHidden = !S.showHidden; renderList(); };
   $$('[data-open]').forEach((b) => b.onclick = () => openQuiz(b.dataset.open));
   $$('[data-tnew]').forEach((b) => b.onclick = () => newFromTemplate(b.dataset.tnew));
@@ -2936,16 +2963,27 @@ function addMoreModal(roundId) {
   setTimeout(() => (r.title ? $('#am_n', m) : $('#am_title', m))?.select(), 50);
 }
 /** A new quiz written by the AI from a topic (the quiz list's "Write with AI"). For an existing quiz, addMoreModal. */
+// The AI can't write the hand-made types (HAND_MADE), so they never appear as an option here. Grouped for
+// scannability instead of one flat wall of 29 checkboxes.
+const AI_TYPE_GROUPS = [
+  ['Standard', ['choice', 'text', 'order', 'pin', 'match', 'tf', 'sort', 'nearest']],
+  ['Wordplay & logic', ['club', 'dingbat', 'catchphrase', 'conundrum', 'rhyme', 'highlow', 'wheel', 'smash']],
+  ['Picture & music', ['reveal', 'tune']],
+  ['Everyone joins in', ['unique', 'survey', 'draw', 'twenty']],
+  ['Group games', ['wipeout', 'race', 'potato', 'koth', 'chase', 'blockbusters', 'cards']],
+];
 function aiModal(fresh, roundId) {
   if (!fresh && S.quiz) return addMoreModal(roundId);
   const round = !fresh && S.quiz ? (S.quiz.rounds.find((r) => r.id === roundId) || roundOf(cur() || {}) || S.quiz.rounds[0]) : null;
+  const checkedTypes = new Set(round?.types?.length ? round.types : ['choice', 'text']);
+  const typesHtml = AI_TYPE_GROUPS.map(([g, ks]) => `<div class="small muted" style="flex-basis:100%;margin:6px 0 1px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;font-size:.72rem">${esc(g)}</div>${ks.filter((k) => TYPES[k]).map((k) => `<label class="check"><input type="checkbox" data-gt="${k}" ${checkedTypes.has(k) ? 'checked' : ''}> ${TYPES[k].icon} ${esc(TYPES[k].label)}</label>`).join('')}`).join('');
   const m = modal(`<h3>✨ Write questions with AI${round ? ` <span class="muted">· Round ${roundIndex(round.id) + 1}</span>` : ''}</h3>
     ${S.ai ? '' : '<div class="error" style="margin-bottom:12px">AI isn\'t switched on for this server yet. Add an <b>ANTHROPIC_API_KEY</b> secret to the Supabase project and it will light up.</div>'}
     <div class="field"><label>${round ? 'Round name' : 'Topic or round'}</label><input type="text" id="g_topic" value="${esc(round ? round.title : '')}" placeholder="e.g. 1990s music, British geography, Christmas films, general knowledge" ${round && round.title ? '' : 'autofocus'}></div>
     <div class="field"><label>Brief for the AI <span class="muted">— optional</span></label><textarea id="g_brief" placeholder="Tell it what you want, as you'd tell a quizmaster. e.g. A sports round where every question is about Harry Kane: clubs, records, goals, England career.">${esc(round ? round.brief : '')}</textarea>${round ? '<div class="help">Saved on the round, so writing more later follows the same brief.</div>' : ''}</div>
     <div class="row"><div class="field grow"><label>How many</label><input type="number" id="g_count" value="${round ? Math.max(1, (round.count || 8) - S.quiz.questions.filter((q) => q.round === round.id).length) : 8}" min="1" max="40"></div>
       <div class="field grow"><label>Difficulty</label><select id="g_diff"><option value="mixed">Mixed</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div></div>
-    <div class="field"><label>Question types</label><div class="row">${Object.entries(TYPES).map(([k, t]) => `<label class="check"><input type="checkbox" data-gt="${k}" ${(round?.types?.length ? round.types : ['choice', 'text']).includes(k) ? 'checked' : ''}> ${t.icon} ${esc(t.label)}</label>`).join('')}</div>
+    <div class="field"><label>Question types</label><div class="row">${typesHtml}</div>
       <div class="help">Drop-the-pin questions use a world map, so they suit places. Match-up questions get pictures when the pictures box is ticked.</div></div>
     <label class="check"><input type="checkbox" id="g_pics" checked> Find pictures for the questions (from Wikipedia)</label><br>
     <label class="check" style="margin-top:8px"><input type="checkbox" id="g_web" checked> Search the web to check facts and cover recent events</label>
