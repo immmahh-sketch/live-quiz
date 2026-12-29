@@ -170,7 +170,9 @@ const fmtDate = (s) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric',
   if (params.get('game')) return openReport(params.get('game'));
   const id = params.get('quiz');
   if (id) return openQuiz(id, params.get('q'));
-  loadList();
+  if (params.get('view') === 'warmups' || params.get('view') === 'special') S.listView = params.get('view');
+  await loadList();
+  if (params.get('bank')) openBankPanel();
 })();
 
 // ------------------------------------------------------------------ reports
