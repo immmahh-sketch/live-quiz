@@ -26,7 +26,7 @@ function mzStandings() {
     return { ...T, t, size: ps.length, avg: ps.length ? Math.round(ps.reduce((a, p) => a + G.players[p].score, 0) / ps.length) : 0, wins: G.mzTeams.wins?.[t] || 0 };
   }).sort((a, b) => b.avg - a.avg);
 }
-const mzStandingsHtml = () => mzStandings().map((s) => `<span class="mzteamchip" style="--tc:${s.colour}">${s.icon} ${s.name} <b>${s.avg}</b>${s.wins ? ` · 🏆${s.wins}` : ''}</span>`).join('');
+const mzStandingsHtml = () => mzStandings().map((s) => `<span class="mzteamchip" style="--tc:${s.colour}">${s.icon} ${s.name} <b>${s.avg}</b>${mzCellMode() ? ` · 💎${mzGems(s.t)}` : s.wins ? ` · 🏆${s.wins}` : ''}</span>`).join('');
 
 /** Under the scoreboard and the final results: the team table, and at the end the winning team. Part of the screen, so it never covers anything. */
 function mzShowStandings() {
@@ -181,6 +181,7 @@ function mazeTeamFinish(g) {
   }
   const M = MZ_GAMES[g.game], prog = Array.from({ length: g.n }, (_, t) => (mzMembers(t).length ? M.progress(g, t) : 0)), best = Math.max(...prog);
   g.win = best > 0 ? prog.map((p, t) => (p >= best - 0.001 ? t : -1)).filter((t) => t >= 0) : [];
+  if (mzCellMode()) for (const t of g.win) mzGemAdd(t, 1);
   G.mzTeams.wins = G.mzTeams.wins || {}; for (const t of g.win) G.mzTeams.wins[t] = (G.mzTeams.wins[t] || 0) + 1;
   for (const pid of livePids()) {
     if (!G.players[pid]) continue;

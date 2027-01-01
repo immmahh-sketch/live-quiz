@@ -2213,3 +2213,41 @@ body.panelctl .stage-bottom .hostbar [data-act="back"], body.panelctl .stage-bot
 .mzopened { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 10px; font-size: 1.1rem; animation: mzpop .3s ease-out; }
 .mzopened div { font-size: 5rem; } .mzopened b { font-size: 1.6rem; }
 @keyframes mzpop { from { transform: scale(.6); opacity: 0; } }
+
+/* ---- Crystal Maze: into the cell ---- */
+.mzcellstage { justify-content: flex-start; }
+.stage-main.mzcellstage { gap: 6px; padding: 8px 14px; }
+.mzcellstage .mzicon { font-size: clamp(1.8rem, 5vh, 3.2rem); } .mzcellstage .mzhead h1 { font-size: clamp(1.3rem, 3.6vh, 2.5rem); } .mzcellstage .mzzonename { display: none; }
+.mzcellstage .mzsay { font-size: clamp(.95rem, 2.2vh, 1.35rem); }
+.mzchow { margin: 0; max-width: 900px; text-align: center; opacity: .85; font-size: clamp(.9rem, 2vh, 1.2rem); }
+.mzcrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 14px; }
+.mzcell .mzmirror .mzhint { display: none; }
+.mzcells { display: grid; gap: 14px; width: min(1500px, 100%); flex: 1; min-height: 0; }
+.mzcell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 0; border-radius: 16px; padding: 8px; background: rgba(0,0,0,.3); border-top: 8px solid var(--tc); text-align: center; }
+.mzcell.won { background: rgba(38,137,12,.35); } .mzcell.lost { background: rgba(160,20,40,.35); } .mzcell.idle { opacity: .6; }
+.mzcname { font-weight: 900; font-size: clamp(1.1rem, 3vh, 1.9rem); }
+.mzclocks { font-size: clamp(1.1rem, 3vh, 1.8rem); letter-spacing: .15em; }
+.mzcbig { font-size: clamp(3rem, 14vh, 7rem); margin: 0; }
+.mzcvotes { font-weight: 800; font-size: 1.2rem; }
+.mzcpicks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: 30vh; overflow: auto; }
+.mzcpicks button { border: 0; border-radius: 99px; padding: 5px 14px; font: inherit; font-weight: 800; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }
+.mzcwindow { position: relative; width: 100%; height: clamp(240px, 52vh, 620px); }
+.mzcwindow .mzmbox { width: 100%; height: 100%; }
+.mzcstamp { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(-8deg); white-space: nowrap; font-weight: 900; font-size: clamp(1.6rem, 5vh, 3rem); padding: 8px 22px; border-radius: 14px; background: rgba(0,0,0,.82); border: 4px solid var(--tc); color: #fff; }
+.mzmbox { position: relative; overflow: hidden; }
+.mzmbox > .mzmirror, .mzmbox > .mzpings { position: absolute; left: 0; top: 0; transform-origin: 0 0; margin: 0; }
+.mzmirror { pointer-events: none; color: #fff; }
+.mzmirror img.mzboard { display: block; min-width: 0; max-width: none; }
+.mzmirror .mzpart, .mzmirror .mzstageh { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mzmirror button { opacity: 1; }
+.mzwait { opacity: .7; font-weight: 800; text-align: center; padding: 40px 10px; }
+.mzpings { pointer-events: none; z-index: 3; }
+.mzpings.own { position: absolute; inset: 0; }
+.mzping { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; border: 6px solid #ffd60a; box-shadow: 0 0 0 3px rgba(0,0,0,.55); animation: mzping 1.1s ease-out forwards; }
+@keyframes mzping { 0% { transform: scale(1.7); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(.45); opacity: 0; } }
+.mzcfloat { position: fixed; bottom: 8vh; z-index: 70; font-size: clamp(2.4rem, 7vh, 4.5rem); pointer-events: none; animation: mzcfloat 2.5s ease-out forwards; }
+@keyframes mzcfloat { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-55vh) scale(1.2); opacity: 0; } }
+.mzcinfo { margin: 0; text-align: center; font-weight: 800; font-size: .95rem; }
+#mzwatch { width: 100%; } #mzwatch .mzmbox { width: 100%; height: min(52vh, 430px); border-radius: 14px; background: #14172c; touch-action: none; cursor: crosshair; }
+.mzreacts { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.mzreacts button { font-size: 1.5rem; border: 0; border-radius: 12px; background: rgba(127,127,160,.2); padding: 5px 7px; cursor: pointer; }

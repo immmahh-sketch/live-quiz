@@ -2,16 +2,18 @@
  * The game's own element is kept between redraws, so a state update never restarts an attempt half way through. */
 let mazeLive = null; // { key, node, handle }
 let mazeSentAt = 0;
-function mazeDrop() { if (mazeLive) { mazeLive.handle?.destroy(); mazeLive = null; } }
-const mazeKey = (s) => { const g = s.maze, me = P.pid; return ['maze', g.step, g.done.includes(me), g.team ? g.of?.[me] ?? '' : ''].join('|'); };
+function mazeDrop() { if (mazeLive) { mazeLive.handle?.destroy(); mazeLive = null; } window.mzpCellDrop?.(); }
+const mazeKey = (s) => { const g = s.maze, me = P.pid; return ['maze', g.step, g.done.includes(me), g.team || g.cell ? g.of?.[me] ?? '' : '', g.cell ? mzpCellKey(g) + g.done.includes(g.who?.[g.of?.[me]]) : ''].join('|'); };
 function mazeSend(s, answer) { send('answer', { pid: P.pid, qId: s.q.id, answer }); }
 
 /** Draws the maze question into #app (top = the usual name and score bar). */
 function mazePhone(s, top) {
   if (s.maze.team) return mazeTeamPhone(s, top);
+  if (s.maze.cell) return mzpCellPhone(s, top);
   const g = s.maze, m = LQMaze.GAMES[g.game], me = P.pid, done = g.done.includes(me), mine = g.crystals?.[me] || 0, dome = g.game === 'dome';
   app.className = 'app';
   const head = `<div class="mzphead"><b>${m.icon} ${esc(m.name)}</b><span>💎 ${mine}</span></div>`;
+  if (dome && g.locked?.includes(me)) { mazeDrop(); app.innerHTML = top + head + '<div class="state"><div class="em">🔒</div><h2>You’re locked in</h2><p class="muted">No Dome for you. Cheer your team on!</p></div>'; return; }
   if (g.step === 'over' || done) {
     mazeDrop();
     const pts = g.pts?.[me] || 0;
