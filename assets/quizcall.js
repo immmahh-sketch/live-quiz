@@ -149,13 +149,15 @@ window.QuizCall = (() => {
   // Gather can go night-vision on everyone's camera (itself included) during the power cut.
   function payload() {
     const live = !!(S.pc && S.pc.connectionState === 'connected');
-    return { name: NAME, mic: false, cam: false, sessionId: live ? S.sessionId : null, tracks: live ? S.published.slice() : [], screen: live ? S.screenName : null, shareKind: 'screen', hand: null, tv: true, quiz: true, tvFull: true, nv: !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv) };
+    return { name: NAME, mic: false, cam: false, sessionId: live ? S.sessionId : null, tracks: live ? S.published.slice() : [], screen: live ? S.screenName : null, shareKind: 'screen', hand: null, tv: true, quiz: true, tvFull: true, nv: !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv), huddle: huddleNow() };
   }
   function track() { if (S.channel && S.subscribed) S.channel.track(payload()).catch(() => {}); }
-  let lastNv = false;
+  // huddle: teams are talking in private (a murder mystery's questioning round), so Gather mutes its callers in this room
+  const huddleNow = () => typeof mysHuddle === 'function' && mysHuddle();
+  let lastNv = false, lastHuddle = false;
   // Called from xmas-cut.js whenever the power-cut night-vision flag flips, so the call picks it up
   // within a redraw instead of waiting for the next unrelated presence update.
-  function syncNv() { const nv = !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv); if (nv !== lastNv) { lastNv = nv; track(); } }
+  function syncNv() { const nv = !!(typeof G !== 'undefined' && G && G.xm && G.xm.nv), huddle = huddleNow(); if (nv !== lastNv || huddle !== lastHuddle) { lastNv = nv; lastHuddle = huddle; track(); } }
 
   function joinPresence() {
     S.supa = S.supa || LQ.client();

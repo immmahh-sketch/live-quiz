@@ -96,3 +96,14 @@ body.mys .mysfoot .btn-ghost, body.mys .mysp .btn-ghost, body.mys .mysover .btn-
   .host .mysevshow, .host .mysevshow .mysplan { width: 94vw; max-width: 94vw; height: auto; }
   .mysfaces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* team talk: a team's private voice room, above the case file button */
+.ttalk { position: fixed; left: 12px; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 14px; background: #1a1c27; border: 1px solid rgba(232,180,90,.5); color: #f1e8d4; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.tthead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .86rem; }
+.tthead span { min-width: 0; }
+.tthead button { flex: none; border: 1px solid rgba(232,180,90,.5); background: none; color: #f1e8d4; border-radius: 99px; padding: 3px 12px; font: inherit; cursor: pointer; }
+.ttbtn { border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 800; background: #e8b45a; color: #1b130a; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ttbtn small { display: block; font-weight: 600; opacity: .75; }
+.ttbtn.on { background: #d6453d; color: #fff; }
+body.teamtalk #mysroot { padding-bottom: 150px; }
+body.teamtalk-on .callbar [data-ptt] { display: none; } /* one talk button at a time: the team's */

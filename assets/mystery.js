@@ -135,7 +135,7 @@ function mysRenderQuestions(q, g) {
   }).join('');
   const left = Math.max(0, Math.ceil((g.until - (G.paused ? G.pausedAt : Date.now())) / 1000));
   stage.innerHTML = `<div class="mysbg dim"></div><div class="stage-main mysq"><div class="mysqhead"><h1>${mysEsc(q.text)}</h1><div class="mysclock" id="mysClock">${LQ.clockText(left * 1000)}</div></div>
-    <p class="mysnote">Captains: pick a suspect on your phone and ask. Only your team hears the answer. Talk it over on <b>Team talk</b>.</p>
+    <p class="mysnote">Pick a suspect on your phone and ask. Only your team hears the answer.${mysHasTeams() ? ' Talk it over on <b>Team talk</b>.' : ''}</p>
     <div class="mysfaces">${Q.suspects.map((k) => { const p = mysFace(k) || {}; return `<figure>${mysMedia({ image: p.img })}<figcaption>${mysEsc(p.name)}</figcaption></figure>`; }).join('')}</div>
     <div class="mysteams">${teams}</div></div>${mysButtons('End questions ▶')}`;
   mysBind();
@@ -147,9 +147,16 @@ function mysFinal() {
   bind();
 }
 
+// ------------------------------------------------------------------ private team rooms (assets/teamtalk.js)
+/** Is anyone playing with teammates on other phones, and is the quiz call there to carry their talk? */
+const mysHasTeams = () => onCall() && Object.values(G?.team || {}).some((t) => t.members?.length);
+/** True while those teams are talking it over, which is when the main room should be quiet. */
+function mysHuddle() { return !!(G?.quiz?.settings?.mystery && G.phase === 'question' && G.q?.mys && question()?.step === 'questions' && mysHasTeams()); }
+
 // ------------------------------------------------------------------ what the phones are told
 function mysState(s) {
   const Q = mysQuiz(); if (!Q) return;
+  window.QuizCall?.syncNv?.(); // tells the call page when the teams go private, and when they come back
   const m = mysData(), on = G.phase === 'question' && G.q?.mys ? G.q.mys : null, q = on ? question() : null;
   const known = new Set([...m.met, 'inspector']);
   s.mys = { title: Q.title, met: m.met, people: Object.fromEntries([...known].filter((k) => Q.people[k]).map((k) => [k, { ...Q.people[k], statement: m.said[k] }])), file: m.file, asked: m.asked, used: m.used, allow: m.allow };

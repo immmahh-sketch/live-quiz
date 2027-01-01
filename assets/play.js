@@ -221,7 +221,7 @@ async function keepAwake() {
 function letSleep() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
 document.addEventListener('pointerdown', () => keepAwake(), { passive: true });
-function leave() { letSleep(); if (window.PhoneCam && PhoneCam.state !== 'off') PhoneCam.stop('left the game'); try { localStorage.removeItem('lq_call_on'); } catch {} try { sb.removeChannel(ch); } catch {} ch = null; P.joined = false; P.state = null; P.viewKey = ''; }
+function leave() { letSleep(); if (window.TeamTalk) { TT.wanted = false; TeamTalk.stop(); document.getElementById('teamTalk')?.remove(); document.body.classList.remove('teamtalk', 'teamtalk-on'); } if (window.PhoneCam && PhoneCam.state !== 'off') PhoneCam.stop('left the game'); try { localStorage.removeItem('lq_call_on'); } catch {} try { sb.removeChannel(ch); } catch {} ch = null; P.joined = false; P.state = null; P.viewKey = ''; }
 function onState(s) {
   if (!s || typeof s.phase !== 'string') return;
   if (P.partner) return; // still knocking at a teammate's door: not in the game yet, so its screens are not for this phone
@@ -231,6 +231,7 @@ function onState(s) {
   P.pausedRem = s.paused && s.phase === 'question' ? (s.wipe ? s.wipe.remainingMs : s.remainingMs) : null;
   syncPauseUi(s);
   syncCallBar(s);
+  if (typeof teamTalkSync === 'function') teamTalkSync(s); // a murder mystery's private team room (assets/teamtalk.js)
   syncBgMusic(s);
   if (!P.joined) { P.joined = true; clearInterval(helloT); if (!P.view && !P.test && !P.partner && /^[A-Z0-9]{6}$/.test(P.code || '')) store(LASTGAME, { code: P.code, name: P.name, emoji: P.emoji, at: Date.now() }); }
   if (s.phase === 'final') unstore(LASTGAME);
