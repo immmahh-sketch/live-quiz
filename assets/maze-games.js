@@ -5,10 +5,10 @@
 window.LQMaze = (() => {
   'use strict';
   const ZONES = {
-    aztec: { name: 'Aztec Zone', icon: '🏺', colour: '#d98324', dark: '#3a1f08', intro: 'Sun, stone and temple traps. Three games, then a few questions.' },
-    medieval: { name: 'Medieval Zone', icon: '🏰', colour: '#9a7bd0', dark: '#1f1533', intro: 'Dungeons, chests and drawbridges. Three games, then a few questions.' },
-    industrial: { name: 'Industrial Zone', icon: '🏭', colour: '#e2b93b', dark: '#2a2208', intro: 'Steam, pipes and pressure. Three games, then a few questions.' },
-    futuristic: { name: 'Futuristic Zone', icon: '🚀', colour: '#2bc4d8', dark: '#06252b', intro: 'Lights, lasers and falling crystals. Three games, then a few questions.' },
+    aztec: { name: 'Aztec Zone', icon: '🏺', colour: '#d98324', dark: '#3a1f08', intro: 'Sun, stone and temple traps. Games, then a few questions.' },
+    medieval: { name: 'Medieval Zone', icon: '🏰', colour: '#9a7bd0', dark: '#1f1533', intro: 'Dungeons, chests and drawbridges. Games, then a few questions.' },
+    industrial: { name: 'Industrial Zone', icon: '🏭', colour: '#e2b93b', dark: '#2a2208', intro: 'Steam, pipes and pressure. Games, then a few questions.' },
+    futuristic: { name: 'Futuristic Zone', icon: '🚀', colour: '#2bc4d8', dark: '#06252b', intro: 'Lights, lasers and falling crystals. Games, then a few questions.' },
   };
   const DOME_BASE = 10, DOME_PER = 5; // seconds in the Crystal Dome: a start for everyone, plus more for each crystal
 
@@ -417,7 +417,12 @@ window.LQMaze = (() => {
     return { destroy: stop };
   }
 
+  /** Drawbridge Winch's red light, green light, from the seed so the screen and every phone agree. sec = seconds since the start. */
+  const light = (seed, sec) => { const r = rng(seed); let t = 0; for (let i = 0; i < 60; i++) { const go = 3 + r() * 3, stop = 1.2 + r() * 1.2; if (sec < t + go) return true; t += go; if (sec < t + stop) return false; t += stop; } return true; };
+
   const G = (zone, name, icon, secs, how, mount) => ({ zone, name, icon, secs, how, mount });
+  // team games: played on the big screen with the phones as controllers (assets/maze-team.js), one crystal between the teams
+  const T = (zone, name, icon, secs, how) => ({ zone, name, icon, secs, how, team: true });
   const GAMES = {
     steady: G('aztec', 'Steady Hand', '✋', 45, 'Drag the stone through the temple passage to the crystal. Touch a wall and you start again.', steady),
     key: G('aztec', 'Hidden Key', '🗝️', 45, 'Find three golden keys hidden in the clutter. Hot and cold clues show how near you are.', key),
@@ -432,6 +437,11 @@ window.LQMaze = (() => {
     catch: G('futuristic', 'Crystal Catch', '🧺', 40, 'Slide your tray to catch twelve falling crystals. Dodge the bombs.', catcher),
     laser: G('futuristic', 'Laser Run', '🚨', 45, 'Hold to walk and let go to stop. Get past the lasers to the crystal.', laser),
     dome: G('dome', 'The Crystal Dome', '💎', DOME_BASE, `Your time is ${DOME_BASE} seconds plus ${DOME_PER} for every crystal you won. Tap gold tokens, dodge silver.`, dome),
+    pick: T('teams', 'Pick your team', '🤝', 30, 'Tap a colour on your phone to join that team for the night.'),
+    order: T('aztec', 'Idol Order', '🗿', 75, 'TEAM GAME. Your idols are on your phone. Tap them in the order shown on the big screen: shout for each other! A wrong one restarts the round.'),
+    winch: T('medieval', 'Drawbridge Winch', '🏰', 60, 'TEAM GAME. Tap to wind your drawbridge up. PULL on green, HOLD on red, or it slips back. First to the top wins.'),
+    valves: T('industrial', 'Pressure Valves', '♨️', 75, 'TEAM GAME. Some of you pump, some vent. Keep your team’s needle in the green for 15 seconds.'),
+    drone: T('futuristic', 'Drone Run', '🛸', 90, 'TEAM GAME. Half steer left, half steer right. Catch 8 crystals with your drone and dodge the bombs.'),
   };
-  return { ZONES, GAMES, DOME_BASE, DOME_PER, rng };
+  return { ZONES, GAMES, DOME_BASE, DOME_PER, rng, light };
 })();

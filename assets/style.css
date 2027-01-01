@@ -2159,3 +2159,48 @@ body.panelctl .stage-bottom .hostbar [data-act="back"], body.panelctl .stage-bot
 .mzlamp.c0 { background: #e21b3c; color: #e21b3c; } .mzlamp.c1 { background: #1368ce; color: #1368ce; } .mzlamp.c2 { background: #d89e00; color: #d89e00; } .mzlamp.c3 { background: #26890c; color: #26890c; }
 @media (max-width: 760px) { .mzrunners { grid-template-columns: 1fr; } }
 .modal .error:empty { visibility: hidden; }
+
+/* Crystal Maze team games (assets/maze-team.js) */
+.mzboardteam { width: min(1240px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mzlane { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 8em; align-items: center; gap: 12px; width: 100%; background: color-mix(in srgb, var(--tc) 30%, transparent); border: 3px solid var(--tc); border-radius: 16px; padding: 8px 14px; font-weight: 900; font-size: clamp(1rem, 2.6vh, 1.5rem); }
+.mzlane.bad, .mzsky.bad { animation: mzshake .3s 2; background: rgba(226,27,60,.55); }
+@keyframes mzshake { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+.mzseq { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.mzseq span { width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 12px; background: rgba(255,255,255,.14); font-size: clamp(1.6rem, 5.5vh, 3.2rem); }
+.mzseq span.next { outline: 4px solid #ffd60a; background: rgba(255,214,10,.3); } .mzseq span.got { background: rgba(38,137,12,.75); opacity: .65; }
+.mzlight { font-size: clamp(1.8rem, 6vh, 3.4rem); font-weight: 900; border-radius: 99px; padding: 4px 40px; } .mzlight.go { background: var(--ok); } .mzlight.stop { background: var(--bad); }
+.mzwinches, .mzgauges, .mzskies, .mzrosters { display: flex; gap: clamp(10px, 2.5vw, 36px); justify-content: center; width: 100%; align-items: stretch; }
+.mzwinch { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 900; font-size: 1.2rem; }
+.mzshaft { position: relative; width: clamp(70px, 9vw, 130px); height: clamp(170px, 36vh, 420px); background: rgba(255,255,255,.1); border: 3px solid var(--tc); border-radius: 14px; overflow: hidden; }
+.mzshaft i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tc); opacity: .6; transition: height .3s; }
+.mzshaft span { position: absolute; left: 0; right: 0; text-align: center; font-size: clamp(2rem, 6vh, 3.6rem); line-height: 1.1; transition: bottom .3s; }
+.mzgauges { flex-direction: column; max-width: 900px; gap: 12px; }
+.mzvalve { border: 3px solid var(--tc); border-radius: 16px; padding: 8px 16px; background: color-mix(in srgb, var(--tc) 25%, transparent); font-weight: 900; }
+.mzdial { position: relative; height: clamp(30px, 6vh, 54px); background: rgba(0,0,0,.4); border-radius: 10px; margin: 5px 0; overflow: hidden; }
+.mzdial .band { position: absolute; top: 0; bottom: 0; left: 45%; width: 25%; background: rgba(38,137,12,.85); }
+.mzdial span { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #fff; transition: left .15s linear; } .mzvalve.ok .mzdial span { background: #ffd60a; }
+.mztankbar { height: 14px; background: rgba(0,0,0,.35); border-radius: 99px; overflow: hidden; } .mztankbar i { display: block; height: 100%; width: 0; background: var(--tc, #2bc4d8); filter: brightness(1.35); }
+.mzsky { flex: 1 1 0; max-width: 420px; border: 3px solid var(--tc); border-radius: 16px; padding: 8px; background: color-mix(in srgb, var(--tc) 22%, transparent); text-align: center; font-weight: 900; }
+.mzair { position: relative; height: clamp(190px, 40vh, 460px); overflow: hidden; }
+.mzair span, .mzair i { position: absolute; transform: translateX(-50%); font-size: clamp(1.6rem, 4.6vh, 3rem); font-style: normal; line-height: 1; }
+.mzair i { bottom: 2px; transition: left .25s; }
+.mzroster { flex: 1 1 0; max-width: 300px; display: flex; flex-direction: column; gap: 4px; border: 3px solid var(--tc); border-radius: 16px; padding: 10px; background: color-mix(in srgb, var(--tc) 30%, transparent); text-align: center; font-weight: 800; } .mzroster b { font-size: 1.5rem; } .mzroster.won { box-shadow: 0 0 34px var(--tc); background: color-mix(in srgb, var(--tc) 65%, transparent); }
+.mzwinner { font-size: clamp(1.6rem, 5vh, 3rem); font-weight: 900; text-align: center; }
+.mzstand { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; } .mzteamchip { background: var(--tc); color: #fff; border-radius: 99px; padding: 6px 18px; font-weight: 900; font-size: 1.2rem; }
+/* controllers */
+.mzpicks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.mzpick { min-height: 110px; border: 4px solid transparent; border-radius: 18px; background: var(--tc); color: #fff; font-size: 1.5rem; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; } .mzpick small { font-size: .85rem; opacity: .85; } .mzpick.on { border-color: var(--ink); box-shadow: 0 0 0 4px #ffd60a; }
+.mzctl .mzbig { background: var(--tc); } .mzctl .mzbig.red { background: #55597a; } .mzctl .hit { filter: brightness(1.4); transform: translateY(3px); }
+.mzidols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: min(100%, 340px); } .mzidol:only-child { grid-column: 1 / -1; }
+.mzidol { min-height: 104px; border: 0; border-radius: 18px; background: var(--tc); font-size: 3.2rem; }
+.mzseq.big span { font-size: 1.5rem; background: #e7e8f3; } .mzseq.big span.got { background: rgba(38,137,12,.55); } .mzseq.big span.next { background: #fff1a8; }
+.mzmine { width: min(100%, 340px); display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-weight: 800; }
+@media (max-width: 760px) { .mzrosters, .mzskies { flex-wrap: wrap; } }
+/* a team game's board has to fit the screen: a smaller heading and heights taken from the screen */
+.stage-main.mzstage.teamgame { gap: 6px; padding: 8px 16px; }
+.teamgame .mzhead h1 { font-size: clamp(1.3rem, 4vh, 2.8rem); } .teamgame .mzicon { font-size: clamp(1.8rem, 5vh, 4rem); } .teamgame .mzzonename { font-size: .75rem; }
+.teamgame .mzsay { font-size: clamp(.85rem, 2.2vh, 1.4rem); }
+.teamgame .mzlight { font-size: clamp(1.3rem, 4.4vh, 3rem); padding: 2px 30px; }
+.teamgame .mzshaft { height: clamp(100px, 24vh, 400px); } .teamgame .mzshaft span { font-size: clamp(1.4rem, 4.5vh, 3.2rem); }
+.teamgame .mzair { height: clamp(140px, 28vh, 440px); }
+.mzfoot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; font-size: 1.15rem; flex: none; }

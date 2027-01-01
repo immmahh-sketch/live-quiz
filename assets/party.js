@@ -173,6 +173,7 @@ function partyDecorate() {
   }
   if (G.phase === 'reveal' && G.q?.bounty) chips.push(`🎯 Bounty! ${G.q.bounty.hunters.map((p) => esc(pname(p))).join(', ')} took ${100 * G.q.bounty.hunters.length} off ${esc(pname(G.q.bounty.lead))}`);
   if (powerWindow() && (G.fxPend || []).length) chips.push(`🃏 Waiting for the next question: ${(G.fxPend || []).map((f) => `${POWER[f.kind].icon} ${esc(pname(f.by))}${f.target ? ' → ' + esc(pname(f.target)) : ''}`).join(' · ')}`);
+  if (G.mzTeams && ['scoreboard', 'final'].includes(G.phase)) mzShowStandings();
   if (chips.length) { const el = document.createElement('div'); el.id = 'fxstrip'; el.className = 'fxstrip'; el.innerHTML = chips.map((c) => `<span>${c}</span>`).join(''); document.body.appendChild(el); }
   if (G.phase === 'scoreboard' && G.test && powerOn() && G.botCardsAt !== G.qIndex) {
     G.botCardsAt = G.qIndex; const qi = G.qIndex;
