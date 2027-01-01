@@ -287,7 +287,7 @@ function render() {
   // the murder mystery night draws (and keeps) its own screens
   document.body.classList.toggle('mys', !!s.mys);
   if (s.mys && s.phase === 'question' && !P.view) { P.viewKey = 'mys'; clearInterval(timerT); app.className = 'app'; return mysPhone(s); }
-  mysPhoneDrop();
+  window.mysPhoneDrop?.(); // (the training and wedding pages have no mystery screens)
   if (s.wheel && P.viewKey.startsWith(`${s.phase}:${qId}:`)) {
     // redraw only when a letter has turned, and flip only the new one (the rest stay put)
     const b = $('#pwof');
@@ -302,13 +302,13 @@ function render() {
   // a Box Clever clip ('bx…') is stopped by the boxes screen itself when its answer shows, not by every state update
   if (P.tuneFor && !String(P.tuneFor).startsWith('bx') && (s.phase !== 'question' || qId !== P.tuneFor)) { stopPhoneTune(); P.tuneFor = null; }
   if (s.wipe?.studyMs) { const el = $('#studyLeft'); if (el) el.textContent = Math.ceil(s.wipe.studyMs / 1000); }
-  const key = [s.phase, qId, s.qIndex, s.round?.n || '', s.raceIntro ? s.raceIntro.step + s.raceIntro.n : '', P.answered[qId] ? 'a' : '', P.teamAns[qId] ? 't' : '', s.wipe ? `${s.wipe.turnPid}:${s.wipe.gone.length}:${s.wipe.out.length}:${s.wipe.over}:${s.wipe.studyMs ? 'study' : ''}:${(s.wipe.order || []).length}` : '', rc ? `${rc.idx}:${rc.pending}:${rc.out}:${rc.done}:${s.race?.winner || ''}` : '', gameKey(s), twentyKey(s), s.warm ? 'w' + s.warm.count : ''].join(':');
+  const key = [s.mys?.hosted ? JSON.stringify([s.mys.mode, s.mys.pickBy, s.mys.teams]) : '', s.phase, qId, s.qIndex, s.round?.n || '', s.raceIntro ? s.raceIntro.step + s.raceIntro.n : '', P.answered[qId] ? 'a' : '', P.teamAns[qId] ? 't' : '', s.wipe ? `${s.wipe.turnPid}:${s.wipe.gone.length}:${s.wipe.out.length}:${s.wipe.over}:${s.wipe.studyMs ? 'study' : ''}:${(s.wipe.order || []).length}` : '', rc ? `${rc.idx}:${rc.pending}:${rc.out}:${rc.done}:${s.race?.winner || ''}` : '', gameKey(s), twentyKey(s), s.warm ? 'w' + s.warm.count : ''].join(':');
   // A break clock: keep the phone's countdown in step with the host's, which the host can stretch or shorten.
   if (s.phase === 'slide' && s.brk) { P.brk = { end: Date.now() + s.brk.remainingMs, total: s.brk.totalMs, frozen: s.paused ? s.brk.remainingMs : null }; }
   if (key === P.viewKey) { tickTimer(); tickBreak(); if (s.draw) drawUpdate(s); if (s.maze) mazeSync(s); return; }
   P.viewKey = key;
   clearInterval(timerT);
-  if (!(s.phase === 'question' && s.maze)) mazeDrop();
+  if (!(s.phase === 'question' && s.maze)) window.mazeDrop?.();
   if (!(s.phase === 'question' && s.wipe)) app.className = 'app';
   const r = myResult();
   document.body.classList.toggle('noscores', !!s.noScores);
@@ -327,6 +327,7 @@ function render() {
     app.innerHTML = top + top2 + '<div class="state"><div class="em">🎮</div><h2>Here we go…</h2></div>';
     if (!P.autoStarted) { P.autoStarted = true; send('ctrl', { pid: P.pid, cmd: 'start' }); }
   }
+  else if (s.phase === 'lobby' && s.mys?.hosted) mysPhoneLobby(s, top + top2); // one team or teams (assets/mystery-phone.js)
   else if (s.phase === 'lobby') app.innerHTML = top + top2 + `<div class="state"><div class="em">🎉</div><h2>You're in, ${esc(P.name)}!</h2><p class="muted">${s.auto ? 'The game runs itself. When everyone is in, start it from here.' : TRAIN ? 'Watch the screen. The session starts when your trainer presses go.' : 'Watch the shared screen. The quiz starts when the host presses go.'}</p>${typeof teamLobbyCard === 'function' ? teamLobbyCard() : ''}${ctrl('start', TRAIN ? 'Start the session ▶' : 'Start the quiz ▶')}</div>`;
   else if (s.phase === 'round' && /^\s*Taskmaster/i.test(s.round?.title || '')) app.innerHTML = top + top2 + `<div class="state tmstate">${tmLetterHtml({ kicker: `${BRAND.round} ${s.round?.n || ''}`, sub: String(s.round?.title || '').replace(/^\s*Taskmaster:?\s*/i, ''), body: s.round?.intro || '', foot: s.round?.count ? `${s.round.count} question${s.round.count === 1 ? '' : 's'}` : '' })}${ctrl('next', 'Start round ▶')}</div>`;
   else if (s.phase === 'round') app.innerHTML = top + top2 + `<div class="state"><div class="em">🎯</div><p class="muted" style="margin:0">${BRAND.round} ${s.round?.n || ''}</p><h2>${esc(s.round?.title || '')}</h2>${s.round?.intro ? `<p style="font-weight:700">${esc(s.round.intro)}</p>` : ''}<p class="muted">${s.round?.count || ''} question${s.round?.count === 1 ? '' : 's'} coming up</p>${s.round?.practice ? '<div class="practicebar">🧪 Practice round · no points</div>' : ''}${ctrl('next', 'Start round ▶')}</div>`;

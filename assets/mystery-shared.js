@@ -28,6 +28,25 @@ function mysKeepClips(root, draw) {
   }
 }
 
+/** A four-number keypad. `me` keeps what is typed across redraws and gets a clear(words); `tryIt(guess)` takes a
+ *  full code. */
+function mysPinPad(box, me, tryIt) {
+  box.innerHTML = `<div class="mzdials">${'<b></b>'.repeat(4)}</div><p class="mysnote" data-say></p><div class="mzpad" style="grid-template-columns:repeat(3,1fr)">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button class="mzkey" data-n="${n}">${n}</button>`).join('')}<button class="mzkey" data-n="del">⌫</button><button class="mzkey" data-n="0">0</button></div>`;
+  const dials = [...box.querySelectorAll('.mzdials b')], say = box.querySelector('[data-say]');
+  const show = () => dials.forEach((d, i) => { d.textContent = me.typed[i] ?? ''; });
+  me.clear = (words) => { me.typed = ''; me.busy = false; say.textContent = words; show(); };
+  box.querySelectorAll('.mzkey').forEach((k) => k.onclick = () => {
+    if (me.busy) return;
+    if (k.dataset.n === 'del') me.typed = me.typed.slice(0, -1); else { me.typed += k.dataset.n; say.textContent = ''; }
+    show();
+    if (me.typed.length === 4) { me.busy = true; say.textContent = 'Trying it…'; tryIt(me.typed); }
+  });
+}
+/** What a room playing as one team achieved, on the big screen and the phones. */
+function mysCasebookHtml(c) {
+  return `<div class="myscase"><h2>${mysEsc(c.title)}</h2><p class="mysscore">${mysEsc(c.score)}</p><ul>${c.marks.map((x) => `<li class="${x.ok ? 'yes' : ''}"><span>${x.ok ? '✔' : '✘'}</span>${mysEsc(x.t)}</li>`).join('')}${c.extra.map(([t, v]) => `<li class="stat"><span>•</span>${mysEsc(t)}<b>${mysEsc(v)}</b></li>`).join('')}</ul></div>`;
+}
+
 /** The plan of the house: a picture that comes with the quiz. */
 function mysPlanImg(src) { return src ? `<img class="mysplan" src="${mysEsc(src)}" alt="Plan">` : ''; }
 

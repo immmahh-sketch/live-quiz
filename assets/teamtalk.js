@@ -179,19 +179,25 @@ window.TeamTalk = (() => {
 // ---------- the panel on the phone ----------
 // Drawn outside the game's own area, so a redraw of the screen never takes the button from under a finger.
 const TT = { wanted: false, pointer: null, downAt: 0, wasLatched: false, asked: 0 };
+/** The team whose room this phone belongs in: its murder mystery team, or (solo-style games) its team code. */
+const teamTalkTag = (s) => (s?.mys?.teams ? mysTeam(s.mys)?.id || '' : TM.tag);
 function teamTalkStart() {
   const s = P.state; if (!s?.call) return;
+  const tag = teamTalkTag(s); if (!tag) return;
+  TT.tag = tag;
   if (window.PhoneCam) PhoneCam.setMic(false);
   const own = window.PhoneCam?.stream?.getAudioTracks()[0];
-  TeamTalk.start({ room: `lqt-${P.code}-${TM.tag}`.toLowerCase(), pass: s.call.pass, name: teamMe(), key: P.pid + '-' + DEVID.slice(-5), client: sb, mic: own && own.readyState === 'live' ? own.clone() : null });
+  TeamTalk.start({ room: `lqt-${P.code}-${tag}`.toLowerCase(), pass: s.call.pass, name: teamMe(), key: P.pid + '-' + DEVID.slice(-5), client: sb, mic: own && own.readyState === 'live' ? own.clone() : null });
 }
 /** Called with every update: offers the team room in a questioning round, to anyone with a teammate on another phone. */
 function teamTalkSync(s) {
   if (!window.TeamTalk) return;
-  const round = !!(s?.mys && s.phase === 'question' && ['questions', 'lock', 'hunch', 'accuse'].includes(s.mys.step) && s.call && !P.view && TeamTalk.supported());
+  const teams = !!s?.mys?.teams; // a hosted night in teams: also while picking a leader
+  const round = !!(s?.mys && (s.phase === 'question' ? ['questions', 'lock', 'hunch', 'accuse'].includes(s.mys.step) : teams && s.phase === 'lobby') && s.call && !P.view && TeamTalk.supported());
   // a phone that reloaded part way through asks for its team again
-  if (round && !TM.tag && Date.now() - TT.asked > 3000) { TT.asked = Date.now(); teamAsk(); }
-  const offer = round && !!TM.tag && (P.member || TM.members.length > 0);
+  if (round && !s.mys.hosted && !TM.tag && Date.now() - TT.asked > 3000) { TT.asked = Date.now(); teamAsk(); }
+  const offer = round && (teams ? (mysTeam(s.mys)?.members.length || 0) > 1 : !s.mys.hosted && !!TM.tag && (P.member || TM.members.length > 0));
+  if (TeamTalk.state !== 'off' && offer && TT.tag !== teamTalkTag(s)) TeamTalk.stop(); // moved to another team
   if (!offer) { if (TeamTalk.state !== 'off') TeamTalk.stop(); } // `wanted` is kept: the next round joins by itself
   else if (TT.wanted && TeamTalk.state === 'off') teamTalkStart();
   teamTalkDraw(offer);
@@ -210,7 +216,7 @@ function teamTalkDraw(offer) {
       ? `<div class="tthead"><span>🔒 <b>Team talk</b> · ${names.length ? esc(names.join(', ')) : 'waiting for your team to join'}</span><button type="button" data-tt="leave">Leave</button></div>
          ${TeamTalk.blocked ? '<button type="button" class="ttbtn" data-tt="hear">🔈 Tap to hear your team</button>' : '<button type="button" class="ttbtn" data-ttalk></button>'}`
       : st === 'joining' ? '<div class="tthead"><span>Joining your team…</span></div>'
-        : `${st === 'error' ? `<div class="tthead"><span>⚠️ ${esc(TeamTalk.error)}</span></div>` : ''}<button type="button" class="ttbtn join" data-tt="join">👥 Join team talk <small>only your team hears it</small></button>`;
+        : `${st === 'error' ? `<div class="tthead"><span>⚠️ ${esc(TeamTalk.error)}</span></div>` : ''}<button type="button" class="ttbtn join" data-tt="join">👥 Join team talk <small>only your team hears it${P.state?.mys?.teams ? ' · in the same room? one of you is enough' : ''}</small></button>`;
   }
   const b = el.querySelector('[data-ttalk]');
   if (b) { b.classList.toggle('on', TeamTalk.talking); b.textContent = TeamTalk.latched ? '🎙️ Mic on · tap to stop' : TeamTalk.talking ? '🎙️ Talking to your team…' : '🎤 Hold or tap to talk'; }

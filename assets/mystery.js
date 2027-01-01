@@ -65,26 +65,28 @@ function mysEnter() {
 /** Next: the next card, or on to the next part of the night. */
 function mysNext() {
   const q = question(), g = G.q?.mys; if (!g) return;
+  if (mysOneNext()) return;
   if (MYS_CARDS.includes(g.step) && g.card < (q.cards?.length || 0) - 1) { g.card++; return mysEnter(); }
   mysOver();
 }
 function mysOver() {
   if (G.q?.mys?.step === 'reveal') mysSettle(); // any points a skipped card would have given
-  mysStopAudio(); mysBotStop(); clearInterval(tickT); if (typeof musicStop === 'function') musicStop();
+  mysStopAudio(); mysBotStop(); mysHostClose(); MYSH.pick = ''; MYSH.confirm = false; clearInterval(tickT); if (typeof musicStop === 'function') musicStop();
   G.q = null; persist(); nextFrom(G.qIndex);
 }
 /** The clock has run out. A lock opens itself; the interval waits for the host unless the night is running itself. */
 function mysStepDone() {
   const q = question(), g = G.q?.mys; if (!g) return;
   sound('gong');
-  if (g.step === 'lock') { const open = mysData().locks[q.id] || (mysData().locks[q.id] = {}); for (const p of players()) open[p.id] = open[p.id] || 'auto'; }
+  if (mysOne()) { persist(); mysRender(); broadcastState(); return; } // the clock only sets the pace: the host moves on
+  if (g.step === 'lock') { const open = mysData().locks[q.id] || (mysData().locks[q.id] = {}); for (const u of mysUnits()) open[u.id] = open[u.id] || 'auto'; }
   if (g.step === 'interval' && !G.auto) { persist(); mysRender(); return; }
   if (g.step === 'lock' && mysSolo()) { persist(); mysRender(); broadcastState(); return; } // let the player read what was inside
   mysOver();
 }
 /** Every team has done its part: a few seconds to see it, then on. */
 function mysAllDone() {
-  const q = question(), g = G.q?.mys, m = mysData(), all = players(); if (!g || !all.length || mysSolo()) return; // alone, the player moves on
+  const q = question(), g = G.q?.mys, m = mysData(), all = mysUnits(); if (!g || !all.length || mysSolo() || mysOne()) return; // alone, or as one team, someone moves it on
   const done = g.step === 'lock' ? all.every((p) => m.locks[q.id]?.[p.id]) : g.step === 'hunch' ? all.every((p) => m.hunch[p.id]) : g.step === 'accuse' ? all.every((p) => m.lockedAt[p.id]) : false;
   if (done && !g.allDone) { g.allDone = true; const id = q.id; mysAutoT = setTimeout(() => { if (G.phase === 'question' && !G.paused && G.q?.mys && question()?.id === id) mysOver(); else if (G.q?.mys) g.allDone = false; }, 5000); }
 }
@@ -105,20 +107,26 @@ function mysSettle(which) {
   for (const part of Q?.marking || []) {
     if ((which && part.k !== which) || m.awarded[part.k]) continue;
     m.awarded[part.k] = 1;
-    for (const p of players()) {
-      const give = (k, n) => { p.score += n; (m.won[p.id] = m.won[p.id] || {})[k] = n; };
+    for (const p of mysUnits()) {
+      const give = (k, n) => { mysGive(p.id, n); (m.won[p.id] = m.won[p.id] || {})[k] = n; };
       if (m.picks[p.id]?.[part.k] === part.right) give(part.k, part.points);
       if (part.hunch && m.hunch[p.id] === part.right) give('hunch', part.hunch);
     }
   }
 }
 /** Best first; a tie goes to the team that locked its accusation in first. */
-const mysStandings = () => players().slice().sort((a, b) => b.score - a.score || (mysData().lockedAt[a.id] || Infinity) - (mysData().lockedAt[b.id] || Infinity) || a.joinedAt - b.joinedAt);
+const mysStandings = () => mysUnits().slice().sort((a, b) => b.score - a.score || (mysData().lockedAt[a.id] || Infinity) - (mysData().lockedAt[b.id] || Infinity) || a.joinedAt - b.joinedAt);
 
-/** Anything a team sends from a phone. */
+/** Anything a phone sends: it counts for whoever that phone chooses for. */
 function mysAnswer(pid, a) {
-  const q = question(), Q = mysQuiz(), g = G.q?.mys; if (!Q || !g || !a || typeof a !== 'object' || G.paused) return;
+  if (!a || typeof a !== 'object') return;
   if (a.next && mysSolo()) return mysSoloNext(pid, String(a.next));
+  const unit = mysUnitFor(pid);
+  if (unit) mysApply(unit, a); else broadcastState();
+}
+/** A choice made by a team (or a player alone, or the host for the whole room). */
+function mysApply(pid, a) {
+  const q = question(), Q = mysQuiz(), g = G.q?.mys; if (!Q || !g || G.paused) return;
   if (g.step === 'questions') return mysAsk(pid, a);
   const m = mysData();
   if (g.step === 'lock') {
@@ -173,13 +181,14 @@ function mysAsk(pid, a) {
 function mysBots() {
   const q = question(), Q = mysQuiz(), m = mysData(), id = q.id;
   const later = (ms, fn) => { let done = false; const job = () => { if (done) return; done = true; if (question()?.id === id) fn(); }; mysBotJobs.push(job); mysBotTs.push(setTimeout(job, ms)); };
-  for (const b of players().filter((p) => p.id.startsWith('p_bot'))) {
+  const botUnits = mysOne() ? [] : mysMode() === 'teams' ? mysTeams().filter((t) => mysBot(t.leader)).map((t) => ({ id: t.id })) : players().filter((p) => mysBot(p.id));
+  for (const b of botUnits) {
     if (q.step === 'questions') {
       const n = Math.max(0, m.allow - (m.used[b.id] || 0));
-      for (let i = 0; i < n; i++) later(3000 + Math.random() * 40000, () => mysAnswer(b.id, { w: shuffle(Q.suspects)[0], k: shuffle(q.menu)[0].k }));
-    } else if (q.step === 'lock') later(5000 + Math.random() * 30000, () => mysAnswer(b.id, q.kind === 'pin' ? { guess: q.code } : { solved: true }));
-    else if (q.step === 'hunch') later(3000 + Math.random() * 12000, () => mysAnswer(b.id, { hunch: shuffle(Q.suspects)[0] }));
-    else if (q.step === 'accuse') later(5000 + Math.random() * 20000, () => { for (const x of q.parts) mysAnswer(b.id, { part: x.k, v: shuffle(x.options)[0].k }); mysAnswer(b.id, { lock: true }); });
+      for (let i = 0; i < n; i++) later(3000 + Math.random() * 40000, () => mysApply(b.id, { w: shuffle(Q.suspects)[0], k: shuffle(q.menu)[0].k }));
+    } else if (q.step === 'lock') later(5000 + Math.random() * 30000, () => mysApply(b.id, q.kind === 'pin' ? { guess: q.code } : { solved: true }));
+    else if (q.step === 'hunch') later(3000 + Math.random() * 12000, () => mysApply(b.id, { hunch: shuffle(Q.suspects)[0] }));
+    else if (q.step === 'accuse') later(5000 + Math.random() * 20000, () => { for (const x of q.parts) mysApply(b.id, { part: x.k, v: shuffle(x.options)[0].k }); mysApply(b.id, { lock: true }); });
   }
 }
 
@@ -195,8 +204,8 @@ function mysBind() {
 function mysRender() {
   const q = question(), g = G.q?.mys; if (!g) return;
   if (mysSolo()) { if (!stage.querySelector('.mysolo')) stage.innerHTML = '<div class="stage-main mysolo"></div>'; return; } // hidden: nothing to load
-  if (g.step === 'questions') return mysRenderQuestions(q, g);
-  if (!MYS_CARDS.includes(g.step)) return mysRenderStep(q, g);
+  if (g.step === 'questions') return mysOne() ? mysHostQuestions(q, g) : mysRenderQuestions(q, g);
+  if (!MYS_CARDS.includes(g.step)) return mysOne() && g.step !== 'interval' ? mysHostStep(q, g) : mysRenderStep(q, g);
   const c = q.cards?.[g.card]; if (!c) return;
   const key = `${q.id}:${g.card}:${mysBlocked ? 'b' : ''}`;
   const next = g.card < q.cards.length - 1 ? 'Next ▶' : G.qIndex + 1 < G.quiz.questions.length ? 'Carry on ▶' : 'Finish';
@@ -223,7 +232,7 @@ function mysRender() {
 }
 function mysRenderQuestions(q, g) {
   const Q = mysQuiz(), m = mysData();
-  const teams = players().map((p) => {
+  const teams = mysUnits().map((p) => {
     const used = m.used[p.id] || 0;
     return `<div class="mysteam${used >= m.allow ? ' done' : ''}"><span>${mysEsc(p.emoji || '🕵️')} ${mysEsc(p.name)}</span><b>${'●'.repeat(Math.min(used, m.allow))}${'○'.repeat(Math.max(0, m.allow - used))}</b></div>`;
   }).join('');
@@ -236,19 +245,19 @@ function mysRenderQuestions(q, g) {
 }
 const mysClockHtml = (g) => `<div class="mysclock" id="mysClock">${LQ.clockText(Math.max(0, Math.ceil((g.until - (G.paused ? G.pausedAt : Date.now())) / 1000)) * 1000)}</div>`;
 /** A chip for every team: its padlock, open or shut. */
-const mysChips = (done, on, off) => `<div class="mysteams">${players().map((p) => `<div class="mysteam${done(p.id) ? ' ready' : ''}"><span>${mysEsc(p.emoji || '🕵️')} ${mysEsc(p.name)}</span><b>${done(p.id) ? on : off}</b></div>`).join('')}</div>`;
+const mysChips = (done, on, off) => `<div class="mysteams">${mysUnits().map((p) => `<div class="mysteam${done(p.id) ? ' ready' : ''}"><span>${mysEsc(p.emoji || '🕵️')} ${mysEsc(p.name)}</span><b>${done(p.id) ? on : off}</b></div>`).join('')}</div>`;
 const mysFaceRow = (out = [], struck = []) => `<div class="mysfaces">${mysQuiz().suspects.map((k) => { const p = mysFace(k) || {}; return `<figure class="${out.includes(k) ? 'out' : ''}${struck.includes(k) ? ' now' : ''}">${mysMedia({ image: p.img })}<figcaption>${mysEsc(p.name)}</figcaption></figure>`; }).join('')}</div>`;
 /** Lock, hunch, interval and accusation: a heading, the clock, and what the teams have done so far. */
 function mysRenderStep(q, g) {
-  const m = mysData(), n = players().length;
-  const head = `<div class="mysqhead"><h1>${mysEsc(q.title || q.text)}</h1>${mysClockHtml(g)}</div>${q.line ? `<p class="mysnote">${mysEsc(q.line)}</p>` : ''}`;
+  const m = mysData(), n = mysUnits().length;
+  const head = `<div class="mysqhead"><h1>${mysEsc(q.title || q.text)}</h1>${mysClockHtml(g)}</div>${q.line ? `<p class="mysnote">${mysEsc(mysSay(q.line))}</p>` : ''}`;
   let body = '', next = 'Carry on ▶', extra = '', cls = '';
   if (g.step === 'lock') {
-    const open = m.locks[q.id] || {}, have = players().filter((p) => open[p.id]).length;
+    const open = m.locks[q.id] || {}, have = mysUnits().filter((p) => open[p.id]).length;
     body = `${q.image ? `<img class="mysobject" src="${mysEsc(q.image)}" alt="">` : ''}${g.hinted ? `<p class="myshint">💡 ${mysEsc(q.hint)}</p>` : ''}<p class="mysnote">${have} of ${n} team${n === 1 ? '' : 's'} in</p>${mysChips((id) => open[id], '🔓', '🔒')}`;
     next = 'Open it and move on ▶';
   } else if (g.step === 'hunch') {
-    const have = players().filter((p) => m.hunch[p.id]).length;
+    const have = mysUnits().filter((p) => m.hunch[p.id]).length;
     body = `${mysFaceRow()}<p class="mysnote">${have} of ${n} team${n === 1 ? ' has' : 's have'} given a hunch</p>${mysChips((id) => m.hunch[id], '✔', '…')}`;
     next = 'Close the vote ▶';
   } else if (g.step === 'interval') {
@@ -275,7 +284,8 @@ function mysRevealHtml(c) {
 }
 function mysAwardHtml(c) {
   const part = c.award && (mysQuiz().marking || []).find((x) => x.k === c.award); if (!part) return '';
-  const m = mysData(), names = (k) => players().filter((p) => m.won[p.id]?.[k]).map((p) => p.name).join(', ');
+  const m = mysData(), names = (k) => mysUnits().filter((p) => m.won[p.id]?.[k]).map((p) => p.name).join(', ');
+  if (mysOne()) { const ok = !!m.won[MYS_ONE]?.[part.k]; return `<div class="mysaward"><b>${mysEsc(part.answer)}</b><p>${ok ? '✔ You had it!' : '✘ Not this time.'}</p>${part.hunch && m.won[MYS_ONE]?.hunch ? '<p>✔ And your first hunch was right.</p>' : ''}</div>`; }
   const who = names(part.k), hunch = part.hunch ? names('hunch') : '';
   return `<div class="mysaward"><b>${mysEsc(part.answer)}</b><p>${who ? `+${part.points} to ${mysEsc(who)}` : 'No team had that one.'}</p>${part.hunch ? `<p>${hunch ? `+${part.hunch} first hunch: ${mysEsc(hunch)}` : 'Nobody named them on a first hunch.'}</p>` : ''}<ol>${mysStandings().slice(0, 5).map((p) => `<li><span>${mysEsc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol></div>`;
 }
@@ -283,7 +293,7 @@ function mysFinal() {
   const last = mysData(), Q = mysQuiz(), judged = Object.keys(last.picks).length > 0 && (Q?.marking || []).length > 0;
   if (judged) mysSettle();
   const rk = judged ? mysStandings() : [];
-  const words = judged
+  const words = judged && mysOne() ? mysCasebookHtml(mysCasebook()) : judged
     ? `<div class="mystag">Best detective team</div><h1>🕵️ ${mysEsc(rk[0]?.name || '')}</h1><ol class="mysboard">${rk.slice(0, 8).map((p) => `<li><span>${mysEsc(p.emoji || '')} ${mysEsc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>`
     : `<h1>To be continued…</h1><p class="myswords">${last.file.length} exhibits in the case file. Hold on to your notes.</p>`;
   mysStopAudio(); if (typeof musicStop === 'function') musicStop();
@@ -294,7 +304,7 @@ function mysFinal() {
 
 // ------------------------------------------------------------------ private team rooms (assets/teamtalk.js)
 /** Is anyone playing with teammates on other phones, and is the quiz call there to carry their talk? */
-const mysHasTeams = () => onCall() && Object.values(G?.team || {}).some((t) => t.members?.length);
+const mysHasTeams = () => onCall() && mysMode() === 'teams' && mysTeams().some((t) => mysMembers(t.id).filter((p) => !mysBot(p.id)).length > 1);
 /** True while those teams are talking it over, which is when the main room should be quiet. */
 function mysHuddle() { return !!(G?.quiz?.settings?.mystery && G.phase === 'question' && G.q?.mys && ['questions', 'lock', 'hunch', 'accuse'].includes(question()?.step) && mysHasTeams()); }
 
@@ -306,12 +316,13 @@ function mysState(s) {
   const known = new Set([...m.met, 'inspector', ...(on && ['hunch', 'accuse', 'reveal'].includes(question()?.step) ? Q.suspects : [])]);
   s.mys = { title: Q.title, met: m.met, people: Object.fromEntries([...known].filter((k) => Q.people[k]).map((k) => [k, { ...Q.people[k], statement: m.said[k] }])), file: m.file, asked: m.asked, used: m.used, allow: m.allow, suspects: Q.suspects };
   if (mysSolo()) s.mys.solo = true;
+  mysModeState(s);
   if (G.phase === 'final' && Object.keys(m.picks).length) { s.mys.board = mysStandings().map((p) => ({ pid: p.id, name: p.name, score: p.score })); s.mys.won = m.won; s.mys.people = Q.people; }
   if (!on) return;
   s.mys.step = q.step; s.mys.item = q.id; s.mys.card = on.card;
   if (!MYS_CARDS.includes(q.step)) {
     s.mys.remainingMs = on.until ? Math.max(0, on.until - (G.paused ? G.pausedAt : Date.now())) : 0;
-    s.mys.head = q.title || q.text; s.mys.line = q.line || '';
+    s.mys.head = q.title || q.text; s.mys.line = mysSay(q.line);
     if (on && s.mys.solo) s.mys.audio = q.audio || '';
     if (q.step === 'questions') s.mys.menu = q.menu;
     else if (q.step === 'lock') s.mys.lock = { kind: q.kind, image: q.image || '', hint: on.hinted ? q.hint : '', open: m.locks[q.id] || {}, wrong: m.wrong[q.id] || {}, ex: q.exhibits || [] }; // the code itself stays here

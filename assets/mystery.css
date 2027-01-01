@@ -174,3 +174,61 @@ body.teamtalk-on .callbar [data-ptt] { display: none; } /* one talk button at a 
 .mysresult { border-radius: 14px; padding: 12px; margin-bottom: 12px; font-weight: 900; background: #3a1d1d; text-align: center; }
 .mysresult.yes { background: #1e4a1a; }
 @media (max-width: 900px) { .mysparts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- the two ways of playing live: the lobby, the host's own controls, teams on phones, the casebook ---- */
+.lobby.myslobby { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.6fr); align-items: start; gap: 28px; }
+.lobby.myslobby .qr { transform: none; }
+.lobby.myslobby .code { font-size: clamp(2.4rem, 5vw, 4rem); }
+#mysLobby h2 { margin: 0 0 12px; }
+.mysmodes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+.mysmode { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px; border-radius: 18px; border: 3px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: inherit; cursor: pointer; font: inherit; }
+.mysmode span { font-size: 2rem; } .mysmode b { font-size: 1.35rem; } .mysmode small { opacity: .8; }
+.mysmode.on { border-color: #e8b45a; background: rgba(232,180,90,.2); }
+.myspick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 800; }
+.myspick b { font-size: 1.5rem; min-width: 1.4em; }
+.myspick .btn.on { background: #e8b45a; color: #1b1640; }
+.mysrooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.mysroom { border-radius: 14px; background: rgba(255,255,255,.08); padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: flex-start; max-height: 24vh; overflow: auto; }
+.mysroom h3 { width: 100%; margin: 0; }
+.mysroom button { border: 0; border-radius: 99px; padding: 4px 12px; background: rgba(255,255,255,.14); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.mysroom button.lead { background: #e8b45a; color: #1b1640; }
+.mysnames { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mysone .mysfaces.tap figure { cursor: pointer; transition: transform .12s; }
+.mysone .mysfaces.tap figure:hover { transform: translateY(-4px); }
+.mysone .mysfaces.tap figure.now { outline: 5px solid #e8b45a; border-radius: 12px; }
+.mysone .mysfaces.tap figure.off { opacity: .4; cursor: default; transform: none; }
+.mysaskbox { display: grid; grid-template-columns: minmax(130px, .6fr) 1fr 1fr; gap: 18px; width: min(1100px, 94vw); margin: 0 auto; text-align: left; align-items: start; }
+.mysaskwho { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.mysaskwho img { width: 100%; max-height: 38vh; object-fit: cover; border-radius: 14px; }
+.mysasklist { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow: auto; }
+.mysone .mysopt { cursor: pointer; } .mysone .mysopt:disabled { cursor: default; }
+.mystold { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; max-width: 1100px; }
+.mystold button { border: 1px solid rgba(232,180,90,.5); background: #1a1c27; color: #f1e8d4; border-radius: 99px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: .85rem; }
+.mysworking { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 36px; }
+.mysworking .mysobject { max-height: 44vh; }
+#mysHostLock { width: min(340px, 90vw); } #mysHostLock > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mysopened { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; max-height: 66vh; overflow: auto; }
+.mysopened > div { max-width: 520px; }
+.mysone .mysparts .mysopt { display: block; width: 100%; margin-bottom: 6px; font-size: .95rem; }
+.mysone .mysgo { margin-top: 10px; }
+.mysover.host .mysoverin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px; max-width: 1000px; }
+.mysover.host .mysportrait { width: auto; height: min(62vh, 520px); aspect-ratio: 9 / 16; object-fit: cover; border-radius: 18px; }
+.mysover.host .mysoverin > div { max-width: 440px; text-align: left; }
+.mysover.host .myswords { font-size: 1.5rem; }
+.mysteambar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 8px 12px; margin: 6px 10px 0; border-radius: 12px; background: #1a1c27; border: 1px solid rgba(232,180,90,.35); color: #f1e8d4; font-size: .92rem; }
+.mysgrid.teams { grid-template-columns: 1fr 1fr; }
+.mysteampick { border: 2px solid rgba(232,180,90,.4); border-radius: 14px; background: #1a1c27; color: #f1e8d4; padding: 14px 8px; font: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.mysteampick b { font-size: 1.15rem; } .mysteampick small { color: #8f99ad; }
+.mysroster { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
+.mysroster span { border-radius: 99px; padding: 5px 12px; background: #1a1c27; color: #f1e8d4; font-weight: 800; }
+.mysroster span.lead { background: #e8b45a; color: #1b1640; } .mysroster span.off { opacity: .45; }
+.myscase { text-align: center; max-width: 620px; margin: 0 auto; width: 100%; }
+.myscase h2 { font-family: Georgia, serif; margin: 0; font-size: 2rem; }
+.myscase .mysscore { font-weight: 900; color: #e8b45a; font-size: 1.3rem; margin: 4px 0 10px; }
+.myscase ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.myscase li { display: flex; gap: 10px; align-items: center; padding: 7px 14px; border-radius: 10px; background: rgba(12,13,20,.72); color: #f1e8d4; font-weight: 800; }
+.myscase li.yes { background: rgba(38,110,70,.85); }
+.myscase li.stat { font-weight: 600; } .myscase li b { margin-left: auto; }
+@media (max-width: 900px) { .lobby.myslobby { grid-template-columns: 1fr; } .mysaskbox { grid-template-columns: 1fr; } }
+.mysover.host { display: flex; align-items: center; justify-content: center; }
+.mysover.host .mysoverin { margin: 0 auto; min-height: 0; }

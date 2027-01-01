@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
 <link rel="stylesheet" href="assets/xmas.css?v=20261217a">
-<link rel="stylesheet" href="assets/mystery.css?v=20270101e">
+<link rel="stylesheet" href="assets/mystery.css?v=20270101f">
 </head>
 <body class="host">
 <div class="stage" id="stage"><div class="stage-main"><span class="spinner"></span></div></div>
@@ -35,8 +35,9 @@
 <script src="assets/maze-games.js?v=20270101d"></script>
 <script src="assets/maze.js?v=20270102a"></script>
 <script src="assets/maze-team.js?v=20270102a"></script>
-<script src="assets/mystery-shared.js?v=20270101d"></script>
-<script src="assets/mystery.js?v=20270101e"></script>
+<script src="assets/mystery-shared.js?v=20270101f"></script>
+<script src="assets/mystery.js?v=20270101f"></script>
+<script src="assets/mystery-teams.js?v=20270101f"></script>
 <script src="assets/party.js?v=20270102a"></script>
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
@@ -629,6 +630,7 @@ function connect() {
   ch.on('broadcast', { event: 'camlink' }, ({ payload }) => onCamLink(payload || {})); // a player picking their own name on the call
   ch.on('broadcast', { event: 'card' }, ({ payload }) => onCard(payload || {})); // a power card (assets/party.js)
   ch.on('broadcast', { event: 'xm' }, ({ payload }) => { if (typeof onXm === 'function') onXm(payload || {}); }); // Christmas Day: a family power, a pinch, the elf (assets/xmas.js)
+  ch.on('broadcast', { event: 'mystm' }, ({ payload }) => mysTeamMsg(payload || {})); // a murder mystery team: join, lead (assets/mystery-teams.js)
   ch.on('broadcast', { event: 'team' }, ({ payload }) => teamHandle(payload || {})); // a teammate's phone, and a Traitor's second phone (assets/team.js, assets/traitors.js)
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => onTr(payload || {})); // the Traitor's menu and the vote (assets/traitors.js)
   ch.on('broadcast', { event: 'trctl' }, ({ payload }) => onTrCtl(payload || {})); // the host's phone control, sealed
@@ -917,7 +919,7 @@ function toggleAuto() {
 }
 /** A phone pressed Start or Next. Only honoured in self-play, from a player in the game. */
 function onCtrl({ pid, cmd }) {
-  if (!G.auto || !G.players[pid] || document.querySelector('.modal-bg')) return;
+  if (!G.auto || !G.players[pid] || mysOne() || document.querySelector('.modal-bg')) return; // one team: the host drives
   if (cmd === 'pause') return togglePause(true);
   if (cmd === 'resume') return togglePause(false);
   if (cmd === 'start' && G.phase === 'lobby') return primaryAction();
@@ -935,7 +937,8 @@ function primaryAction() {
   // a Traitors letter waiting for the big screen comes up on this click (and the click is given back when it has been read)
   if (trOn() && !G.tr.screen && G.tr.notices?.length && ['round', 'slide', 'typecard', 'reveal', 'scoreboard'].includes(G.phase) && trInterlude(false, true)) return;
   if (G.phase === 'lobby') {
-    if (!players().length) return toast('Waiting for at least one player.');
+    if (!players().length && !mysOne()) return toast('Waiting for at least one player.'); // one team needs no phones
+    if (!mysBegin()) return;
     if (trOn() && !G.tr.traitor && !G.test) { // no Traitor picked: no steals, no Round Table, no last round
       const real = players().filter((p) => !p.id.startsWith('p_bot'));
       return ask('No Traitor picked yet', 'Open 🗡 Traitors on your phone (on this quiz\'s card in the builder) to pick one, or let the game pick one at random now.', 'Pick at random', 'Go back').then((ok) => {
@@ -3257,10 +3260,10 @@ function renderLobby() {
   if (G.warmup) return renderWarmLobby();
   const url = playUrl(G.code);
   stage.innerHTML = `<div class="stage-top">${lobbyLogo()}<div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span><span class="hpill">${total()} questions</span>${trOn() ? `<span class="hpill">🗡 The Traitors${G.tr.traitor ? ' · a Traitor is picked' : ' · no Traitor picked yet'}</span>` : ''}${G.test ? '<span class="hpill" style="background:#ffd60a;color:#1b1640">🧪 Test game · nothing is saved</span>' : ''}</div></div>
-    <div class="stage-main"><div class="lobby">
-      <div class="center"><div class="qr" id="qr"></div><p class="joinurl mt">${BHB() ? 'Scan with your phone camera, or open <b>BHB Training</b> on your phone' : `Scan, or go to <b>${esc(shortPlayUrl())}</b>`}</p></div>
-      <div class="center"><div style="opacity:.8;font-weight:800;font-size:1.3rem">and enter the code</div><div class="code">${G.code}</div>
-        ${typeof xmLobbyBar === 'function' ? xmLobbyBar() : ''}<div class="players" id="players"></div>
+    <div class="stage-main"><div class="lobby${mysHosted() ? ' myslobby' : ''}">
+      <div class="center"><div class="qr" id="qr"></div><p class="joinurl mt">${BHB() ? 'Scan with your phone camera, or open <b>BHB Training</b> on your phone' : `Scan, or go to <b>${esc(shortPlayUrl())}</b>`}</p>${mysHosted() ? `<div class="code">${G.code}</div>` : ''}</div>
+      <div class="center">${mysHosted() ? '<div id="mysLobby"></div><div class="players" id="players" hidden></div>' : `<div style="opacity:.8;font-weight:800;font-size:1.3rem">and enter the code</div><div class="code">${G.code}</div>
+        ${typeof xmLobbyBar === 'function' ? xmLobbyBar() : ''}<div class="players" id="players"></div>`}
         </div>
     </div></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="builder">${TV ? '🏠 Home' : PREVIEW ? 'Close preview' : 'Back to builder'}</button><button class="btn btn-ghost ${musicOn() ? 'on' : ''}" data-act="music" title="Background music while the clock runs (M)">${musicOn() ? '🎵 Music: on' : '🔇 Music: off'}</button><button class="btn btn-ghost ${G.auto ? 'on' : ''}" data-act="auto" title="Self-play: the screen moves on by itself and players can press Start and Next on their phones, so nobody has to sit at this screen">${G.auto ? '🎮 Runs itself: on' : '🎮 Runs itself: off'}</button>${TV ? '' : `<button class="btn btn-ghost ${G.solo ? 'on' : ''}" data-act="solo" title="Test by yourself: adds three bots and opens a player panel here so you can answer on this screen">${G.solo ? '🧪 Testing solo: on' : '🧪 Test by myself'}</button>`}<button class="btn btn-ghost" data-act="bots" ${(G.bots?.length || 0) >= MAX_BOTS ? 'disabled' : ''} title="Test mode: add simulated players who answer on their own (three, then five at a time, up to ${MAX_BOTS})">${(G.bots?.length || 0) >= MAX_BOTS ? `🤖 ${G.bots.length} bots (the most)` : G.bots?.length ? `🤖 ${G.bots.length} bots · add 5` : '🤖 Add test bots'}</button>${(G.bots?.length || 0) < MAX_BOTS ? `<button class="btn btn-ghost" data-act="bots20" title="Fill up to ${MAX_BOTS} bots to see a big game">🤖×${MAX_BOTS}</button>` : ''}${window.QuizCam?.on ? '<button class="btn btn-ghost" data-act="camlinks" title="Which camera on the call belongs to which player (matched by name; fix any here)">🎥 Cameras${camAskCount()}</button>' : ''}${!DEMO && !PREVIEW ? `<button class="btn btn-ghost ${G.bonuses?.length ? 'on' : ''}" data-act="bonus" title="Give a player bonus points before the first question, like the warm-up's top scorer">🎁 Bonus points${G.bonuses?.length ? ' · ' + G.bonuses.length : ''}</button>` : ''}<button class="btn btn-primary btn-lg" data-act="primary" id="startBtn">Start ▶</button>`)}`;
@@ -3479,6 +3482,7 @@ function renderLobbyPlayers() {
   const xch = (id) => { const c = typeof xmOn === 'function' && xmOn() ? LQ.XMAS.char(G.xm.chars[id]) : null; return c ? ` <span title="${esc(c.name)}">${c.icon}</span>` : ''; };
   el.innerHTML = ps.length ? ps.map((p) => `<span class="pill" data-kick="${p.id}" style="${present.has(p.id) ? '' : 'opacity:.45'}">${p.emoji ? p.emoji + ' ' : ''}${esc(p.name)}${xch(p.id)}${p.bonus ? ` <b class="bonustag">🎁 ${p.bonus > 0 ? '+' : ''}${p.bonus}</b>` : ''}</span>`).join('') : '<span style="opacity:.6;font-weight:800">Waiting for players…</span>';
   const b = $('#startBtn'); if (b) b.disabled = !ps.length;
+  if ($('#mysLobby')) { el.innerHTML = ''; return mysLobbyPaint(); } // its own lobby, with the ways of playing
   $$('[data-kick]', el).forEach((x) => { x.style.cursor = 'pointer'; x.title = 'Click to remove this player'; x.onclick = () => kickPlayer(x.dataset.kick); });
 }
 /** The starting pistol: a raised pistol that kicks back, a muzzle flash, BANG! and a puff of smoke. */
