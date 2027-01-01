@@ -15,14 +15,17 @@ function mysData() {
   return m;
 }
 const MYS_CARDS = ['story', 'statements', 'evidence', 'reveal'];
+/** Play solo (and any warm-up): the big screen is a hidden frame, so the phone shows, speaks and moves everything on. */
+const mysSolo = () => !!WARMUP && !TV && !TVQ;
 
 const mysAudio = new Audio();
-let mysAutoT = null, mysBotTs = [], mysBlocked = false;
+let mysAutoT = null, mysBotTs = [], mysBotJobs = [], mysBlocked = false;
 function mysStopAudio() { clearTimeout(mysAutoT); mysAudio.onended = null; mysAudio.pause(); }
-function mysBotStop() { mysBotTs.forEach(clearTimeout); mysBotTs = []; }
+function mysBotStop() { mysBotTs.forEach(clearTimeout); mysBotTs = []; mysBotJobs = []; }
 /** Plays a card's recording; with auto on, the next card follows it (or follows after reading time if there is no sound). */
 function mysPlay(url, words = '') {
   mysStopAudio(); mysBlocked = false;
+  if (mysSolo()) return; // the phone reads it out, and its Next button moves on
   const key = `${G.qIndex}:${G.q?.mys?.card}`;
   const onwards = (ms) => { mysAutoT = setTimeout(() => { if (G.auto && !G.paused && G.q?.mys && MYS_CARDS.includes(G.q.mys.step) && `${G.qIndex}:${G.q.mys.card}` === key && !document.querySelector('.modal-bg')) primaryAction(); }, ms); };
   const reading = 3000 + String(words).split(/\s+/).length * 380;
@@ -34,7 +37,7 @@ function mysPlay(url, words = '') {
 /** Pause and resume from the game's own Pause button. */
 function mysPause(want) { if (!G?.q?.mys) return; if (want) { clearTimeout(mysAutoT); mysAudio.pause(); } else if (mysAudio.src && !mysAudio.ended && G.q.mys.step !== 'questions') mysAudio.play().catch(() => {}); }
 /** The interval has the quiz's own background music, once the Inspector has finished speaking. */
-function mysMusic() { if (musicOn()) loadYT().then((p) => { if (p && G.q?.mys?.step === 'interval' && !G.paused) playLoop(); }).catch(() => {}); }
+function mysMusic() { if (!mysSolo() && musicOn()) loadYT().then((p) => { if (p && G.q?.mys?.step === 'interval' && !G.paused) playLoop(); }).catch(() => {}); }
 
 function mysStart() {
   const q = question(), m = mysData();
@@ -44,7 +47,7 @@ function mysStart() {
   if (MYS_CARDS.includes(q.step)) return mysEnter();
   if (q.step === 'questions' && !m.opened[q.id]) { m.opened[q.id] = 1; m.allow += +q.tokens || 2; } // tokens not used last time carry over
   const ms = (+q.time || 360) * 1000;
-  G.q.mys.until = Date.now() + ms; G.q.mys.total = ms;
+  if (!(mysSolo() && q.step === 'interval')) { G.q.mys.until = Date.now() + ms; G.q.mys.total = ms; } // alone, the interval has no clock
   mysBots();
   persist(); mysRender(); broadcastState();
   if (q.audio) mysPlay(q.audio, q.say || '');
@@ -76,11 +79,12 @@ function mysStepDone() {
   sound('gong');
   if (g.step === 'lock') { const open = mysData().locks[q.id] || (mysData().locks[q.id] = {}); for (const p of players()) open[p.id] = open[p.id] || 'auto'; }
   if (g.step === 'interval' && !G.auto) { persist(); mysRender(); return; }
+  if (g.step === 'lock' && mysSolo()) { persist(); mysRender(); broadcastState(); return; } // let the player read what was inside
   mysOver();
 }
 /** Every team has done its part: a few seconds to see it, then on. */
 function mysAllDone() {
-  const q = question(), g = G.q?.mys, m = mysData(), all = players(); if (!g || !all.length) return;
+  const q = question(), g = G.q?.mys, m = mysData(), all = players(); if (!g || !all.length || mysSolo()) return; // alone, the player moves on
   const done = g.step === 'lock' ? all.every((p) => m.locks[q.id]?.[p.id]) : g.step === 'hunch' ? all.every((p) => m.hunch[p.id]) : g.step === 'accuse' ? all.every((p) => m.lockedAt[p.id]) : false;
   if (done && !g.allDone) { g.allDone = true; const id = q.id; mysAutoT = setTimeout(() => { if (G.phase === 'question' && !G.paused && G.q?.mys && question()?.id === id) mysOver(); else if (G.q?.mys) g.allDone = false; }, 5000); }
 }
@@ -114,6 +118,7 @@ const mysStandings = () => players().slice().sort((a, b) => b.score - a.score ||
 /** Anything a team sends from a phone. */
 function mysAnswer(pid, a) {
   const q = question(), Q = mysQuiz(), g = G.q?.mys; if (!Q || !g || !a || typeof a !== 'object' || G.paused) return;
+  if (a.next && mysSolo()) return mysSoloNext(pid, String(a.next));
   if (g.step === 'questions') return mysAsk(pid, a);
   const m = mysData();
   if (g.step === 'lock') {
@@ -134,6 +139,16 @@ function mysAnswer(pid, a) {
     else { const part = (q.parts || []).find((x) => x.k === a.part); if (!part?.options.some((o) => o.k === a.v)) return; mine[part.k] = a.v; }
   } else return;
   persist(); mysRender(); broadcastState(); mysAllDone();
+}
+/** Play solo: the player's phone moves the night on, a card or a part at a time. `at` names the one they were
+ *  looking at, so a second tap skips nothing. */
+function mysSoloNext(pid, at) {
+  const q = question(), g = G.q.mys, m = mysData();
+  if (pid.startsWith('p_bot') || at !== `${q.id}:${g.card}`) return broadcastState();
+  if (MYS_CARDS.includes(g.step)) return mysNext();
+  if (g.step === 'lock' && !m.locks[q.id]?.[pid]) { (m.locks[q.id] = m.locks[q.id] || {})[pid] = 'auto'; persist(); return broadcastState(); } // gave up: show what was inside
+  mysBotJobs.forEach((job) => job()); // the other teams finish what they were doing
+  mysOver();
 }
 /** A captain's question: { w: suspect, k: question } or { w, ex: exhibit }. */
 function mysAsk(pid, a) {
@@ -157,7 +172,7 @@ function mysAsk(pid, a) {
 /** Test games: the bots take their turn at whatever the teams are doing. */
 function mysBots() {
   const q = question(), Q = mysQuiz(), m = mysData(), id = q.id;
-  const later = (ms, fn) => mysBotTs.push(setTimeout(() => { if (question()?.id === id) fn(); }, ms));
+  const later = (ms, fn) => { let done = false; const job = () => { if (done) return; done = true; if (question()?.id === id) fn(); }; mysBotJobs.push(job); mysBotTs.push(setTimeout(job, ms)); };
   for (const b of players().filter((p) => p.id.startsWith('p_bot'))) {
     if (q.step === 'questions') {
       const n = Math.max(0, m.allow - (m.used[b.id] || 0));
@@ -179,6 +194,7 @@ function mysBind() {
 }
 function mysRender() {
   const q = question(), g = G.q?.mys; if (!g) return;
+  if (mysSolo()) { if (!stage.querySelector('.mysolo')) stage.innerHTML = '<div class="stage-main mysolo"></div>'; return; } // hidden: nothing to load
   if (g.step === 'questions') return mysRenderQuestions(q, g);
   if (!MYS_CARDS.includes(g.step)) return mysRenderStep(q, g);
   const c = q.cards?.[g.card]; if (!c) return;
@@ -289,12 +305,14 @@ function mysState(s) {
   const m = mysData(), on = G.phase === 'question' && G.q?.mys ? G.q.mys : null, q = on ? question() : null;
   const known = new Set([...m.met, 'inspector', ...(on && ['hunch', 'accuse', 'reveal'].includes(question()?.step) ? Q.suspects : [])]);
   s.mys = { title: Q.title, met: m.met, people: Object.fromEntries([...known].filter((k) => Q.people[k]).map((k) => [k, { ...Q.people[k], statement: m.said[k] }])), file: m.file, asked: m.asked, used: m.used, allow: m.allow, suspects: Q.suspects };
+  if (mysSolo()) s.mys.solo = true;
   if (G.phase === 'final' && Object.keys(m.picks).length) { s.mys.board = mysStandings().map((p) => ({ pid: p.id, name: p.name, score: p.score })); s.mys.won = m.won; s.mys.people = Q.people; }
   if (!on) return;
   s.mys.step = q.step; s.mys.item = q.id; s.mys.card = on.card;
   if (!MYS_CARDS.includes(q.step)) {
     s.mys.remainingMs = on.until ? Math.max(0, on.until - (G.paused ? G.pausedAt : Date.now())) : 0;
     s.mys.head = q.title || q.text; s.mys.line = q.line || '';
+    if (on && s.mys.solo) s.mys.audio = q.audio || '';
     if (q.step === 'questions') s.mys.menu = q.menu;
     else if (q.step === 'lock') s.mys.lock = { kind: q.kind, image: q.image || '', hint: on.hinted ? q.hint : '', open: m.locks[q.id] || {}, wrong: m.wrong[q.id] || {}, ex: q.exhibits || [] }; // the code itself stays here
     else if (q.step === 'hunch') s.mys.hunch = m.hunch;
@@ -303,6 +321,7 @@ function mysState(s) {
     const c = q.cards?.[on.card] || {};
     s.mys.n = q.cards?.length || 0;
     s.mys.c = { title: c.title || '', text: c.text || '', who: c.who || '', image: c.image || '', video: c.video || '', plan: !!c.plan, portrait: !!c.portrait, ex: c.ex?.k || '' };
+    if (s.mys.solo) Object.assign(s.mys.c, { audio: c.audio || '', note: c.note || '' });
     if (q.step === 'reveal') { Object.assign(s.mys.c, { show: c.ex || null, out: c.out || null, struck: c.struck || [], award: c.award || '' }); s.mys.won = m.won; }
   }
 }

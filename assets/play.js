@@ -202,7 +202,7 @@ function connect() {
 }
 function hello() {
   send('hello', { pid: P.pid, name: P.name, emoji: P.emoji, ...(P.test ? { test: true } : {}), ...(P.view ? { view: true } : {}) });
-  if (bootQ.get('solo') === '1' && !P.view && typeof lqLocalPids === 'function') { // everyone sharing this phone joins the game too (they take turns on it)
+  if (bootQ.get('solo') === '1' && !P.view && !P.state?.mys && typeof lqLocalPids === 'function') { // everyone sharing this phone joins the game too (they take turns on it)
     let names = []; try { names = JSON.parse(localStorage.getItem('lq_locals') || '[]'); } catch {}
     lqLocalPids().forEach((pid, i) => send('hello', { pid, name: String(names[i] || 'Player').slice(0, 20), emoji: LQ.EMOJIS[(i * 5 + 3) % LQ.EMOJIS.length], local: true }));
   }
@@ -235,7 +235,7 @@ function onState(s) {
   syncBgMusic(s);
   if (!P.joined) { P.joined = true; clearInterval(helloT); if (!P.view && !P.test && !P.partner && /^[A-Z0-9]{6}$/.test(P.code || '')) store(LASTGAME, { code: P.code, name: P.name, emoji: P.emoji, at: Date.now() }); }
   if (s.phase === 'final') unstore(LASTGAME);
-  if (Array.isArray(s.roster) && !P.view && (!s.roster.some((p) => p.id === P.pid) || (typeof lqLocalPids === 'function' && lqLocalPids().some((id) => !s.roster.some((p) => p.id === id)))) && Date.now() - (P.helloAt || 0) > 1500) { P.helloAt = Date.now(); hello(); } // a game restarted by someone else's phone never heard our hello: say it again
+  if (Array.isArray(s.roster) && !P.view && (!s.roster.some((p) => p.id === P.pid) || (!s.mys && typeof lqLocalPids === 'function' && lqLocalPids().some((id) => !s.roster.some((p) => p.id === id)))) && Date.now() - (P.helloAt || 0) > 1500) { P.helloAt = Date.now(); hello(); } // a game restarted by someone else's phone never heard our hello: say it again
   keepAwake();
   if (typeof teamBtnSync === 'function') teamBtnSync();
   if (s.phase === 'question' && typeof s.remainingMs === 'number') { P.deadline = Date.now() + (s.wipe ? s.wipe.remainingMs : s.remainingMs); partyDeadline(s); }
@@ -406,7 +406,7 @@ function syncCamAsk(s) {
 }
 function syncHurry(s, qId) {
   if (s.bx) P.sawBx = true; // Box Clever's bots already move fast, Hot Potato in the same go included
-  const want = s.phase === 'question' && !P.sawBx && s.bots > 0 && !s.hurried && !P.view && P.hurriedQ !== qId;
+  const want = s.phase === 'question' && !s.mys && !P.sawBx && s.bots > 0 && !s.hurried && !P.view && P.hurriedQ !== qId;
   let b = $('#hurryBots');
   document.body.classList.toggle('hurry-on', want);
   if (!want) { if (b) b.remove(); return; }

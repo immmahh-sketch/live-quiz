@@ -106,6 +106,12 @@ body.mys .mysfoot .btn-ghost, body.mys .mysp .btn-ghost, body.mys .mysover .btn-
 .ttbtn small { display: block; font-weight: 600; opacity: .75; }
 .ttbtn.on { background: #d6453d; color: #fff; }
 body.teamtalk #mysroot { padding-bottom: 150px; }
+/* playing alone: the footer carries the buttons that move the night on */
+.mysfoot.solo { display: flex; flex-wrap: wrap; gap: 6px; background: linear-gradient(transparent, #0c0d14 18%); }
+.mysfoot.solo .btn { flex: 1 1 40%; width: auto; margin: 0; }
+.mysfoot.solo [data-mysnext] { flex-basis: 100%; order: -1; }
+#mysroot.solo .mysp { padding-bottom: 150px; }
+.mysfoot.solo .btn:disabled { opacity: .5; }
 body.teamtalk-on .callbar [data-ptt] { display: none; } /* one talk button at a time: the team's */
 
 /* evidence made of several things: photos, a film, a call log, a heart trace */

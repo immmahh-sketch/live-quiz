@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
 <link rel="stylesheet" href="assets/xmas.css?v=20261217a">
-<link rel="stylesheet" href="assets/mystery.css?v=20270101d">
+<link rel="stylesheet" href="assets/mystery.css?v=20270101e">
 </head>
 <body class="host">
 <div class="stage" id="stage"><div class="stage-main"><span class="spinner"></span></div></div>
@@ -36,7 +36,7 @@
 <script src="assets/maze.js?v=20270102a"></script>
 <script src="assets/maze-team.js?v=20270102a"></script>
 <script src="assets/mystery-shared.js?v=20270101d"></script>
-<script src="assets/mystery.js?v=20270101d"></script>
+<script src="assets/mystery.js?v=20270101e"></script>
 <script src="assets/party.js?v=20270102a"></script>
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
@@ -398,7 +398,7 @@ async function bootPlayQuiz() {
   try { r = await api('play_open', { id: PLAYQ }, { timeout: 30000 }); }                  // shared with a play link: anyone can
   catch { try { r = await api('get', { id: PLAYQ }, { timeout: 30000 }); }                 // not shared: the owner, signed in to the builder
     catch (e) { return fail(e.status === 401 || !LQ.hostPassword() ? "This quiz isn't shared for play. Ask whoever sent you the link to share it again." : e.message); } }
-  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid', 'maze', 'mystery']), all = quiz.questions.length;
+  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid', 'maze']), all = quiz.questions.length;
   quiz.questions = quiz.questions.filter((q) => !skip.has(q.type) && LQ.validate(q).length === 0);
   quiz.rounds = quiz.rounds.filter((x) => quiz.questions.some((q) => q.round === x.id));
   quiz.settings = { ...quiz.settings, power: { on: false }, bounty: false };
@@ -788,6 +788,7 @@ function onHello({ pid, name, emoji, test, view, local }) {
   if (view === true || G.viewers?.[pid]) return addViewer(pid, name, emoji);
   name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player';
   emoji = LQ.EMOJIS.includes(emoji) || (pid.startsWith('p_bot') && emoji) ? emoji : ''; // a bot may wear any emoji its quiz gives it (the reindeer)
+  if (local === true && G.quiz.settings?.mystery) return; // a shared phone plays the murder mystery as one team
   if (!G.players[pid]) { G.players[pid] = { id: pid, name, emoji, score: 0, joinedAt: Date.now(), ...(local === true ? { local: true } : {}) }; if (G.phase !== 'lobby') powerDeal(pid); persist(); if (G.phase === 'lobby') renderLobbyPlayers(); warmupGate(pid); if (G.wbonus) warmBonusGive(G.players[pid]); else warmBonusLoad(); if (typeof xmLobbyJoin === 'function') xmLobbyJoin(); }
   else if ((G.players[pid].name !== name || G.players[pid].emoji !== emoji) && G.phase === 'lobby') { G.players[pid].name = name; G.players[pid].emoji = emoji; persist(); renderLobbyPlayers(); }
   if (test === true && !G.test) makeTest();
