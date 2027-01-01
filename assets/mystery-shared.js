@@ -31,9 +31,30 @@ function mysKeepClips(root, draw) {
 /** The plan of the house: a picture that comes with the quiz. */
 function mysPlanImg(src) { return src ? `<img class="mysplan" src="${mysEsc(src)}" alt="Plan">` : ''; }
 
-/** One exhibit, drawn in full. `ex` is { k, title, kind, image, text, chat, chatName, members }. */
+/** A heart-rate trace: readings as [["time", beats a minute]], the last one 0 when it stops, drawn on to `end`. */
+function mysTraceSvg(points, end) {
+  const min = (t) => { const [h, m] = String(t).split('.').map(Number); return h * 60 + (m || 0); };
+  const t0 = min(points[0][0]), t1 = Math.max(min(end || points[points.length - 1][0]), t0 + 1);
+  const x = (t) => 40 + ((min(t) - t0) / (t1 - t0)) * 520, y = (v) => 190 - (Math.min(v, 100) / 100) * 160;
+  // two times close together are pushed apart: the earlier one ends at its point, the later one starts at it
+  const near = (i, j) => !!points[j] && Math.abs(x(points[j][0]) - x(points[i][0])) < 70;
+  const label = (i, t) => { const [anchor, dx] = near(i, i + 1) ? ['end', 10] : near(i, i - 1) ? ['start', -10] : ['middle', 0]; return `<text class="t" x="${(x(t) + dx).toFixed(1)}" y="214" text-anchor="${anchor}">${mysEsc(t)}</text>`; };
+  const line = points.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ') + ` 560,${y(points[points.length - 1][1]).toFixed(1)}`;
+  return `<svg class="mystrace" viewBox="0 0 600 220" role="img" aria-label="Heart rate trace"><path d="M40 30V190H560" fill="none" stroke="#3b465c" stroke-width="2"/><polyline points="${line}" fill="none" stroke="#ff6a5c" stroke-width="4" stroke-linejoin="round"/>${points.map(([t, v], i) => `<circle cx="${x(t).toFixed(1)}" cy="${y(v).toFixed(1)}" r="6" fill="#ff6a5c"/><text x="${x(t).toFixed(1)}" y="${(y(v) - 13).toFixed(1)}" text-anchor="middle">${v ? mysEsc(v) : 'stops'}</text>${label(i, t)}`).join('')}</svg>`;
+}
+
+/** One exhibit, drawn in full. `ex` is { k, title, kind, text } and, by kind: image; chat, chatName, members;
+ *  or for a 'set' any of video, pics [{src, cap}], trace (with traceEnd) and rows [[left, right]]. */
 function mysExhibitHtml(ex) {
   if (!ex) return '';
+  if (ex.kind === 'set') {
+    const film = ex.video ? `<div class="mysfilm">${mysMedia({ video: ex.video })}<button class="btn btn-ghost" data-mysagain>▶ Watch it again</button></div>` : '';
+    const pics = (ex.pics || []).map((x) => `<figure><img src="${mysEsc(x.src)}" alt="">${x.cap ? `<figcaption>${mysEsc(x.cap)}</figcaption>` : ''}</figure>`).join('');
+    const media = film || pics ? `<div class="mypics n${(ex.pics || []).length + (ex.video ? 1 : 0)}">${film}${pics}</div>` : '';
+    const trace = ex.trace ? mysTraceSvg(ex.trace, ex.traceEnd) : '';
+    const rows = ex.rows ? `<table class="mysrows">${ex.rows.map(([a, b]) => `<tr><th>${mysEsc(a)}</th><td>${mysEsc(b)}</td></tr>`).join('')}</table>` : '';
+    return `<div class="mysdoc mysset${ex.trace || ex.rows ? ' busy' : ''}">${media}${trace}${rows}<p>${mysEsc(ex.text)}</p></div>`;
+  }
   if (ex.kind === 'chat') {
     return `<div class="myschat"><div class="myschathead">🕯 ${mysEsc(ex.chatName || 'Group chat')} <span>${mysEsc(ex.members || '')}</span></div>${(ex.chat || []).map((m) => `<div class="mysmsg"><b>${mysEsc(m.who)}</b>${m.voice ? `<div class="mysvoice">▶ <i></i><span>${mysEsc(m.voice)}</span></div><div class="mysquote">“${mysEsc(m.quote)}”</div>` : `<div>${mysEsc(m.text)}</div>`}<small>${mysEsc(m.at)}</small></div>`).join('')}</div>`;
   }
@@ -41,3 +62,13 @@ function mysExhibitHtml(ex) {
   if (ex.kind === 'note') return `<div class="mysdoc note">${ex.image ? `<img src="${mysEsc(ex.image)}" alt="">` : ''}<p>${mysEsc(ex.text)}</p></div>`;
   return `<div class="mysdoc">${mysMedia(ex)}<p>${mysEsc(ex.text)}</p></div>`;
 }
+
+// tap a picture in the evidence to look closely; tap again to put it down
+document.addEventListener('click', (e) => {
+  const again = e.target.closest?.('[data-mysagain]');
+  if (again) { const v = again.parentElement.querySelector('video'); if (v) { v.currentTime = 0; v.play().catch(() => {}); } return; }
+  const zoom = e.target.closest?.('.myszoom');
+  if (zoom) return zoom.remove();
+  const pic = e.target.closest?.('.mysdoc img, img.mysplan');
+  if (pic) document.body.insertAdjacentHTML('beforeend', `<div class="myszoom"><img src="${mysEsc(pic.getAttribute('src'))}" alt=""><span>Tap to close</span></div>`);
+});

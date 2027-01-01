@@ -489,5 +489,5 @@ window.LQMaze = (() => {
     valves: T('industrial', 'Pressure Valves', '♨️', 120, 'TEAM GAME. Some of you pump, some vent. Keep your team’s needle in the green for 45 seconds.'),
     drone: T('futuristic', 'Drone Run', '🛸', 120, 'TEAM GAME. Half steer left, half steer right. Catch 30 crystals with your drone and dodge the bombs.'),
   };
-  return { ZONES, GAMES, DOME_BASE, DOME_PER, rng, light };
+  return { ZONES, GAMES, DOME_BASE, DOME_PER, rng, light, lock };
 })();

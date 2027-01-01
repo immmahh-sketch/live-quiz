@@ -107,3 +107,64 @@ body.mys .mysfoot .btn-ghost, body.mys .mysp .btn-ghost, body.mys .mysover .btn-
 .ttbtn.on { background: #d6453d; color: #fff; }
 body.teamtalk #mysroot { padding-bottom: 150px; }
 body.teamtalk-on .callbar [data-ptt] { display: none; } /* one talk button at a time: the team's */
+
+/* evidence made of several things: photos, a film, a call log, a heart trace */
+.mysset .mypics { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-start; }
+.mysset .mypics figure, .mysset .mysfilm { margin: 0; flex: 1 1 0; min-width: 0; }
+.mysset .mypics figcaption { font-weight: 800; color: #c9bfa8; margin-top: 2px; }
+.host .mysset .mypics img, .host .mysset .mypics video { max-width: 100%; max-height: 56vh; width: auto; height: auto; }
+.host .mysset.busy .mypics img, .host .mysset.busy .mypics video { max-height: 36vh; }
+.mysfilm video { width: 100%; }
+.mysfilm .btn-ghost { margin-top: 6px; }
+.host .mysfilm .btn-ghost { color: #f1e8d4; border: 1px solid rgba(232,180,90,.5); }
+.mysrows { margin: 10px auto 0; border-collapse: collapse; background: #10141d; border-radius: 10px; color: #eef1f7; text-align: left; font-variant-numeric: tabular-nums; }
+.mysrows th, .mysrows td { padding: 7px 14px; border-bottom: 1px solid #2b3346; font-size: 1.02rem; }
+.mysrows th { color: #e8b45a; white-space: nowrap; }
+.mystrace { display: block; width: min(100%, 640px); margin: 10px auto 0; background: #10141d; border-radius: 10px; fill: #eef1f7; font-weight: 800; font-size: 15px; }
+.mystrace .t { fill: #8f99ad; font-size: 13px; }
+.mysdoc img, img.mysplan { cursor: zoom-in; }
+.myszoom { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.95); overflow: auto; cursor: zoom-out; text-align: center; }
+.myszoom img { display: block; width: 220%; max-width: none; margin: 0 auto; }
+.myszoom span { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: #000c; color: #fff; padding: 6px 14px; border-radius: 30px; font-weight: 800; white-space: nowrap; }
+.host .myszoom { display: flex; align-items: center; justify-content: center; }
+.host .myszoom img { width: auto; max-width: 96vw; max-height: 94vh; margin: 0; }
+
+/* locks, hunch, interval, accusation, reveal */
+.mysobject { max-height: 38vh; max-width: 90vw; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.55); align-self: center; }
+.myshint { background: rgba(232,180,90,.16); border: 1px solid rgba(232,180,90,.6); border-radius: 12px; padding: 10px 14px; font-weight: 800; color: #f6efdf; text-align: center; }
+.mysteam.ready { background: rgba(38,137,12,.55); }
+.mystally { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); margin: 0 auto; }
+.mystally div { display: grid; grid-template-columns: 2em 1fr 2.4em; align-items: center; gap: 10px; font-weight: 900; font-size: 1.4rem; }
+.mystally i { height: 18px; border-radius: 99px; background: #e8b45a; }
+.mysparts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(1400px, 94vw); margin: 0 auto; text-align: left; }
+.mysparts h3 { font-family: Georgia, serif; color: #e8b45a; margin: 0 0 6px; font-size: clamp(1rem, 1.5vw, 1.4rem); }
+.mysparts ul { margin: 0; padding: 0; list-style: none; }
+.mysparts li { background: rgba(255,255,255,.07); border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; font-weight: 700; font-size: clamp(.8rem, 1.1vw, 1.05rem); }
+.host .stage-main.mysq.tight { gap: 1.4vh; }
+.mysfaces figure { position: relative; }
+.mysfaces figure.out img, .mysface.out img { filter: grayscale(1) brightness(.4); }
+.mysfaces figure.out::after, .mysface.out::after { content: '✕'; position: absolute; left: 0; right: 0; top: 22%; text-align: center; font-size: clamp(2rem, 6vw, 6rem); font-weight: 900; color: #ff5a48; text-shadow: 0 2px 12px #000; }
+.mysface.out { position: relative; }
+.mysface.out::after { font-size: 2.6rem; }
+.mysface.on, .mysopt.on { border: 2px solid #e8b45a; background: #3a2d14; }
+.host .stage-main.mysstrike .mysside { max-width: 62em; text-align: center; margin: 0 auto; }
+.mysaward { margin-top: 14px; border: 1px solid rgba(232,180,90,.55); border-radius: 14px; padding: 10px 16px; background: rgba(0,0,0,.45); text-align: left; }
+.mysaward > b { font-family: Georgia, serif; font-size: 1.3rem; color: #e8b45a; }
+.mysaward p { margin: 6px 0; font-weight: 800; }
+.mysaward ol, .mysboard { margin: 6px 0 0; padding: 0; list-style: none; }
+.mysaward li, .mysboard li { display: flex; justify-content: space-between; gap: 20px; font-weight: 800; padding: 2px 0; }
+.mysboard { width: min(560px, 90vw); margin: 1vh auto 0; font-size: clamp(1.1rem, 2.2vw, 1.8rem); }
+.mysboard li { background: rgba(0,0,0,.55); border-radius: 12px; padding: 6px 18px; margin-bottom: 6px; }
+.mysbig { font-size: 3.6rem; font-weight: 900; color: #e8b45a; font-variant-numeric: tabular-nums; }
+.mysopt small, .mysp h3 small { color: #8f99ad; }
+.mysgo { margin-top: 14px; }
+.mysp .mzpad { max-width: 360px; margin: 10px auto 0; }
+#myslock > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#myslock .mzpad { width: 100%; }
+@media (max-width: 600px) { .mystrace { font-size: 26px; } .mystrace .t { font-size: 22px; } }
+.stage-main.mysstory .mysboard { text-shadow: none; }
+.mysfinalcap { background: rgba(10,8,14,.82); border-radius: 22px; padding: 2.5vh 3vw; display: inline-block; }
+.mysp .mysset .mypics figure, .mysp .mysset .mysfilm, .mysbody .mysset .mypics figure, .mysbody .mysset .mysfilm, .mysover .mysset .mypics figure { flex: 1 1 100%; }
+.mysresult { border-radius: 14px; padding: 12px; margin-bottom: 12px; font-weight: 900; background: #3a1d1d; text-align: center; }
+.mysresult.yes { background: #1e4a1a; }
+@media (max-width: 900px) { .mysparts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

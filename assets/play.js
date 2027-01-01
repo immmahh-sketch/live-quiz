@@ -313,7 +313,7 @@ function render() {
   const r = myResult();
   document.body.classList.toggle('noscores', !!s.noScores);
   const score = r ? r.score : (s.top ? (s.top.find((t) => t.name === P.name)?.score ?? '') : '');
-  const top = `<div class="app-top"><span>${esc(P.name)}${s.test ? '<span class="testtag" title="A test game: nothing is saved">🧪 Test</span>' : ''}${P.view ? '<span class="testtag" title="Viewing: you play along, but you are not a player and not on any leaderboard">👀 Viewing</span>' : ''}</span><span>${s.phase !== 'lobby' && s.phase !== 'slide' && s.qIndex >= 0 ? `Q${s.num ?? s.qIndex + 1}/${s.total}` : esc(s.title || '')}</span>${score !== '' && score !== undefined ? `<span class="score">${score}</span>` : '<span></span>'}</div>`;
+  const top = `<div class="app-top"><span>${esc(P.name)}${s.test ? '<span class="testtag" title="A test game: nothing is saved">🧪 Test</span>' : ''}${P.view ? '<span class="testtag" title="Viewing: you play along, but you are not a player and not on any leaderboard">👀 Viewing</span>' : ''}</span><span>${!s.mys && s.phase !== 'lobby' && s.phase !== 'slide' && s.qIndex >= 0 ? `Q${s.num ?? s.qIndex + 1}/${s.total}` : esc(s.title || '')}</span>${score !== '' && score !== undefined ? `<span class="score">${score}</span>` : '<span></span>'}</div>`;
   const top2 = (s.practice && ['typecard', 'countdown', 'question', 'grading', 'reveal'].includes(s.phase) ? '<div class="practicebar">🧪 Practice · no points</div>' : '') + partyBadges(s);
   const ctrl = (cmd, label) => s.auto && !P.view ? `<button class="btn btn-primary btn-lg btn-block ctrlbtn" data-ctrl="${cmd}">${label}</button>` : '';
   if (P.teamRole === 'act' && typeof trpActScreen === 'function') { app.innerHTML = top + trpActScreen(s); if (typeof trPhoneAfter === 'function') trPhoneAfter(s); return; } // the Traitor's own phone: no answering here
@@ -1240,6 +1240,7 @@ function bookPhone(s) {
   return `<div class="card" style="margin:12px 0;text-align:center">${mine.length ? mine.map((w) => `<div class="spotmine"><b>🏆 YOUR SPOT PRIZE</b><span>${esc(w.prize)}</span></div>`).join('') + '<p class="small" style="margin:6px 0">Book your wedding within 10 days to claim it.</p>' : ''}<a class="btn btn-primary btn-lg btn-block" href="${esc(url)}" target="_blank" rel="noopener">💍 Book your wedding date</a></div>`;
 }
 function finalHtml(s, r) {
+  if (s.mys?.board) return mysFinalHtml(s);
   if (s.mys) return `<div class="state"><div class="em">🕯️</div><h2>To be continued…</h2><p class="muted">Thank you, ${esc(P.name)}. Hold on to your theories: nobody leaves the house.</p></div>`;
   if (s.noScores) return `<div class="state"><div class="em">🙏</div><h2>Thank you, ${esc(P.name)}</h2><p class="muted">Book your next 121s this week, and ring Ward Hadaway before you act, not after.</p></div>`;
   const me = r?.rank;

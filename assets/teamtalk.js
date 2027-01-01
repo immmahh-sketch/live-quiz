@@ -188,7 +188,7 @@ function teamTalkStart() {
 /** Called with every update: offers the team room in a questioning round, to anyone with a teammate on another phone. */
 function teamTalkSync(s) {
   if (!window.TeamTalk) return;
-  const round = !!(s?.mys && s.phase === 'question' && s.mys.step === 'questions' && s.call && !P.view && TeamTalk.supported());
+  const round = !!(s?.mys && s.phase === 'question' && ['questions', 'lock', 'hunch', 'accuse'].includes(s.mys.step) && s.call && !P.view && TeamTalk.supported());
   // a phone that reloaded part way through asks for its team again
   if (round && !TM.tag && Date.now() - TT.asked > 3000) { TT.asked = Date.now(); teamAsk(); }
   const offer = round && !!TM.tag && (P.member || TM.members.length > 0);
