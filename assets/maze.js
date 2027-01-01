@@ -35,7 +35,8 @@ function mazeAnswer(pid, a) {
     G.crystals = G.crystals || {}; (G.crystals[pid] = G.crystals[pid] || {})[question().id] = 1;
     sound('ding');
   } else g.prog[pid] = LQ.clamp(+a.p || 0, 0, 0.99);
-  const waiting = livePids().filter((p) => G.players[p] && !(p in g.done));
+  // in a warm-up the bots are only company: nobody waits for them to finish
+  const waiting = livePids().filter((p) => G.players[p] && !(p in g.done) && !(WARMUP && p.startsWith('p_bot')));
   if (a.done && !waiting.length) return mazeOver();
   persist(); mazePaint(); if (a.done) broadcastState();
 }
