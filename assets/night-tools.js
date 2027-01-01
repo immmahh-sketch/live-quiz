@@ -242,7 +242,7 @@ window.LQNT = (() => {
   }
 
   // ------------------------------------------------------------------ Make a Crystal Maze night (games: assets/maze-games.js)
-  const ZONE_CATS = { aztec: 'Geography', medieval: 'History', industrial: 'Science', futuristic: 'TV & Film' };
+  const ZONE_CATS = { aztec: 'World geography', medieval: 'British history', industrial: 'Science and technology', futuristic: 'British films' }; // names as the bank has them
   async function crystalNight() {
     const Z = LQMaze.ZONES, MG = LQMaze.GAMES;
     let extra = [];
