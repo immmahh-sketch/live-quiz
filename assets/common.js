@@ -105,6 +105,7 @@ window.LQ = (() => {
     draw:   { label: 'Draw It',         icon: '🎨', blurb: 'One player draws a secret word on their phone and it appears live on the screen. Everyone else races to guess it. Quick guessers score, and so does the artist.' },
     twenty: { label: '20 Questions',    icon: '🕵️', blurb: 'Everyone has the same mystery person or thing to find. Players tap yes/no questions on their phones and guess whenever they like. The first three to crack it score; running out of questions or time costs points.' },
     cards:  { label: 'Play Your Cards Right', icon: '🃏', blurb: 'A row of cards, each hiding a number (a price, a year, a height), all on screen at once. Everyone races the row on their own phone against one 30-second clock: call Higher or Lower and, if you are right, the next card turns straight away. One wrong call and you are out; reach the end for the bonus.' },
+    maze:   { label: 'Crystal Maze game', icon: '💎', blurb: 'A real mini-game on every phone at once (steady hand, pipes, code lock, crystal catch and more). Beat it for a crystal; crystals buy time in the Crystal Dome.' },
     behind: { label: 'One Behind',      icon: '⏪', blurb: 'Quick-fire and always one question behind. The first question goes up with nothing to answer; from then on you type the answer to the LAST question while the next one is on the screen. 30 seconds each, no scores in between. The 1st right answer scores 100, the 2nd 200, the 3rd 300 and so on; one wrong (or no answer) and you sit out the rest. Pitch the questions so people have to think (not hard, never giveaways), with short answers.' },
     boxes:  { label: 'Box Clever',      icon: '📦', blurb: 'The team gambling quiz: 50 numbered boxes in five rows of categories, and the players split into teams with a voted-in captain. Each team starts with 10,000 points. On its turn the captain picks a box and how much to gamble; right doubles the stake, wrong loses it. Five one-use powers: Double bet, Swap, Make them answer, Make the host answer and 50:50. Built by script, not in the editor.' },
     intro:  { label: 'Beat the Intro',  icon: '🎧', blurb: 'The first few seconds of a song play, then the music stops. Tap your phone when you think the first sung word would come in: a timer is counting on your screen. The closest five guesses go up on the big screen, then the song plays again from the start and the timer stops on the first sung word. The closest guess wins most; everyone who guessed scores something.' },
@@ -637,7 +638,7 @@ window.LQ = (() => {
    *  right after another question of the very same type, or when the quiz has switched them off altogether. */
   function typeCardShows(qs, i, settings) {
     const q = qs && qs[i], kind = (x) => x && (x.kind || x.type);
-    if (!q || q.type === 'slide' || kind(q) === 'task' || (settings && settings.noTypeCards)) return false;
+    if (!q || q.type === 'slide' || kind(q) === 'task' || kind(q) === 'maze' || (settings && settings.noTypeCards)) return false;
     return i === 0 || kind(qs[i - 1]) !== kind(q);
   }
   /** What a type card actually says for question q of kind k — a per-quiz override (settings.typeIntros[k]) if the host
@@ -718,7 +719,7 @@ window.LQ = (() => {
     return b;
   }
   try { setBrand(document.documentElement.dataset.brand || 'lq'); } catch {}
-  const DEFAULT_TIMES = { intro: 20, nearest: 25, draw: 60, catchphrase: 50, conundrum: 60, reveal: 40, survey: 30, unique: 25, choice: 20, text: 30, order: 45, pin: 25, match: 45, tf: 15, sort: 45, wipeout: 5, race: 120, smash: 30, wheel: 60, highlow: 40, rhyme: 30, club: 30, dingbat: 45, tune: 30, potato: 90, koth: 15, blockbusters: 20, chase: 15, twenty: 180, cards: 30, behind: 30, task: 120, about: 45, whosaid: 20 };
+  const DEFAULT_TIMES = { intro: 20, nearest: 25, draw: 60, catchphrase: 50, conundrum: 60, reveal: 40, survey: 30, unique: 25, choice: 20, text: 30, order: 45, pin: 25, match: 45, tf: 15, sort: 45, wipeout: 5, race: 120, smash: 30, wheel: 60, highlow: 40, rhyme: 30, club: 30, dingbat: 45, tune: 30, potato: 90, koth: 15, blockbusters: 20, chase: 15, twenty: 180, cards: 30, behind: 30, task: 120, about: 45, whosaid: 20, maze: 45 };
   const DEFAULT_SETTINGS = { maxPoints: 1000, minPoints: 500, defaultTime: 30, showAnswersOnPhones: true, timeByType: { ...DEFAULT_TIMES } };
 
   /** The time limit a question of this type gets by default in this quiz. */
@@ -784,6 +785,7 @@ window.LQ = (() => {
     if (type === 'slide') return { id: uid('q'), type: 'slide', text: '', body: '', time: 20, media: { kind: 'none' } };
     if (type === 'intro') return { id: uid('q'), type: 'intro', text: 'Beat the Intro', time: timeFor('intro', settings), media: { kind: 'youtube', url: '', videoId: '', start: 0 }, partial: false, song: '', artist: '', stopAt: 4, firstWordAt: 0, prize: 1000 };
     if (type === 'boxes') return { id: uid('q'), type: 'boxes', text: 'Box Clever', time: 0, media: { kind: 'none' }, partial: false, part: 1, cats: [], reserve: [], hostq: [] };
+    if (type === 'maze') return { id: uid('q'), type: 'maze', game: 'steady', text: 'Steady Hand', time: 45, media: { kind: 'none' }, partial: false };
     if (type === 'behind') return { id: uid('q'), type: 'behind', text: 'One Behind: ', time: timeFor('behind', settings), media: { kind: 'none' }, partial: false, items: Array.from({ length: 10 }, () => ({ q: '', a: '' })), step: 100 };
     if (type === 'cards') return { id: uid('q'), type: 'cards', text: 'Play Your Cards Right: ', time: timeFor('cards', settings), media: { kind: 'none' }, partial: false, cards: Array.from({ length: 5 }, () => ({ label: '', value: '', n: null })), perCard: 200, prize: 500 };
     // Taskmaster: 'spin' (the wheel picks who does each task, on camera), 'all' (everyone at once, on camera) or 'photo'
@@ -866,6 +868,7 @@ window.LQ = (() => {
     const problems = [];
     if (q.type === 'unique' && (q.prompts || []).filter((p) => String(p).trim()).length < 3) problems.push('Needs at least three prompts.');
     if (q.type === 'task' && q.mode === 'spin' && !(q.tasks || []).some((t) => String(t).trim())) problems.push('Add at least one task (one per line).');
+    if (q.type === 'maze' && !q.game) problems.push('Choose which game this is.');
     if (q.type === 'intro') {
       if (!q.media?.videoId) problems.push('Paste the YouTube link of the song.');
       if (!String(q.song || '').trim()) problems.push('Needs the song title (shown at the reveal).');

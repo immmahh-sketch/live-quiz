@@ -1,0 +1,315 @@
+/* The Crystal Maze mini-games (December 2026). Each one plays entirely on the phone:
+ *   LQMaze.GAMES[key].mount(el, { seed, onProgress(0..1), onDone() }) -> { destroy() }
+ * The seed gives every player the same layout. Nothing here knows about the quiz: the host side is assets/maze.js.
+ * Pointer events only (touch and mouse), no motion sensors, nothing downloaded. */
+window.LQMaze = (() => {
+  'use strict';
+  const ZONES = {
+    aztec: { name: 'Aztec Zone', icon: '🏺', colour: '#d98324', dark: '#3a1f08', intro: 'Sun, stone and temple traps. Two games, then a few questions.' },
+    medieval: { name: 'Medieval Zone', icon: '🏰', colour: '#9a7bd0', dark: '#1f1533', intro: 'Dungeons, chests and drawbridges. Two games, then a few questions.' },
+    industrial: { name: 'Industrial Zone', icon: '🏭', colour: '#e2b93b', dark: '#2a2208', intro: 'Steam, pipes and pressure. Two games, then a few questions.' },
+    futuristic: { name: 'Futuristic Zone', icon: '🚀', colour: '#2bc4d8', dark: '#06252b', intro: 'Lights, lasers and falling crystals. Two games, then a few questions.' },
+  };
+  const DOME_BASE = 10, DOME_PER = 5; // seconds in the Crystal Dome: a start for everyone, plus more for each crystal
+
+  const rng = (seed) => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const shuffled = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const make = (el, html) => { el.innerHTML = html; return el; };
+  const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
+  /** Runs fn(dt seconds, t seconds) every frame until the element leaves the page or stop() is called. */
+  function loop(el, fn) {
+    let on = true, last = 0, t = 0;
+    const step = (now) => { if (!on) return; if (el.isConnected) { const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; t += dt; fn(dt, t); } else last = 0; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    return () => { on = false; };
+  }
+  /** A 360 x 480 drawing board that fits the phone; pointer positions come back in the same units. */
+  function board(el, cls = '') {
+    const c = document.createElement('canvas'); c.width = 720; c.height = 960; c.className = 'mzboard ' + cls; el.appendChild(c);
+    const g = c.getContext('2d'); g.scale(2, 2);
+    const at = (e) => { const b = c.getBoundingClientRect(); return { x: ((e.clientX - b.left) / b.width) * 360, y: ((e.clientY - b.top) / b.height) * 480 }; };
+    return { c, g, at };
+  }
+
+  // ------------------------------------------------------------------ Aztec: Steady Hand
+  function steady(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), j = (v) => v + (r() - 0.5) * 36, flip = r() < 0.5 ? (x) => 360 - x : (x) => x;
+    const pts = [[180, 448], [j(62), j(392)], [j(298), j(318)], [j(296), j(246)], [j(72), j(208)], [j(70), j(132)], [j(288), j(104)], [180, 40]].map(([x, y]) => ({ x: flip(x), y }));
+    const seg = []; let len = 0;
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.y - a.y); seg.push({ a, b, l, s: len }); len += l; }
+    const HALF = 27;
+    make(el, '<p class="mzhint">Hold the green stone and drag it to the crystal. Touch a wall and you start again.</p>');
+    const { c, g, at } = board(el);
+    let dragging = false, here = 0, best = 0, pos = pts[0], zap = 0, won = false;
+    const near = (p) => { let d = 1e9, s = 0; for (const q of seg) { const dx = q.b.x - q.a.x, dy = q.b.y - q.a.y, k = Math.max(0, Math.min(1, ((p.x - q.a.x) * dx + (p.y - q.a.y) * dy) / (q.l * q.l))), e = Math.hypot(p.x - q.a.x - dx * k, p.y - q.a.y - dy * k); if (e < d) { d = e; s = q.s + q.l * k; } } return { d, s }; };
+    const draw = () => {
+      g.clearRect(0, 0, 360, 480); g.fillStyle = '#2a1606'; g.fillRect(0, 0, 360, 480);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const path = () => { g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) g.lineTo(p.x, p.y); g.stroke(); };
+      g.strokeStyle = zap > 0 ? '#e21b3c' : '#d98324'; g.lineWidth = HALF * 2 + 8; path();
+      g.strokeStyle = '#f3dfae'; g.lineWidth = HALF * 2; path();
+      g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💎', pts.at(-1).x, pts.at(-1).y);
+      g.fillStyle = won ? '#ffd60a' : '#26890c'; g.beginPath(); g.arc(pos.x, pos.y, 17, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    };
+    const reset = () => { dragging = false; here = 0; pos = pts[0]; zap = 0.5; buzz(120); };
+    c.onpointerdown = (e) => { if (won) return; const p = at(e); if (Math.hypot(p.x - pts[0].x, p.y - pts[0].y) < 38) { dragging = true; here = 0; c.setPointerCapture(e.pointerId); } };
+    c.onpointermove = (e) => {
+      if (!dragging || won) return; e.preventDefault();
+      const p = at(e), n = near(p);
+      // off the path, or jumping across to a later stretch of it: back to the start
+      if (n.d > HALF - 6 || n.s - here > 60) return reset();
+      here = n.s; pos = p; if (here > best) { best = here; onProgress(Math.min(0.99, best / len)); }
+      if (here >= len - 14) { won = true; dragging = false; pos = pts.at(-1); onProgress(1); onDone(); }
+    };
+    c.onpointerup = c.onpointercancel = () => { if (dragging && !won) reset(); };
+    const stop = loop(el, (dt) => { if (zap > 0) zap -= dt; draw(); });
+    draw();
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ Aztec: Hidden Key
+  function key(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), W = 5, H = 6, N = W * H, THINGS = ['🏺', '🗿', '🪨', '🧺', '🪵', '🐍', '🥥', '📜', '🕯️', '🛖'];
+    const items = Array.from({ length: N }, () => THINGS[Math.floor(r() * THINGS.length)]), spots = shuffled([...Array(N).keys()], r).slice(0, 3);
+    let found = 0, busy = false, t = null;
+    make(el, `<p class="mzhint">Three golden keys are hidden under the clutter. Lift things up: 🔥 means you're next door, 🌤 close, ❄️ far away.</p><div class="mzcount"></div><div class="mzgrid" style="grid-template-columns:repeat(${W},1fr)">${items.map((x, i) => `<button class="mztile" data-i="${i}">${x}</button>`).join('')}</div>`);
+    const count = el.querySelector('.mzcount'), say = () => { count.textContent = `🗝️ ${found} of 3 found`; };
+    const tiles = [...el.querySelectorAll('.mztile')];
+    tiles.forEach((b) => b.onpointerdown = () => {
+      const i = +b.dataset.i; if (busy || found >= 3 || b.classList.contains('open')) return;
+      busy = true; b.classList.add('lifting');
+      t = setTimeout(() => {
+        busy = false; b.classList.remove('lifting'); b.classList.add('open');
+        if (i === spots[found]) {
+          found++; buzz([60, 40, 60]); say(); onProgress(found / 3);
+          if (found >= 3) { b.textContent = '🗝️'; return onDone(); }
+          // the next key: everything goes back where it was, so the clues start afresh
+          b.textContent = '🗝️'; busy = true; t = setTimeout(() => { busy = false; tiles.forEach((x) => { x.className = 'mztile'; x.textContent = items[+x.dataset.i]; }); }, 900);
+        } else {
+          const d = Math.max(Math.abs((i % W) - (spots[found] % W)), Math.abs(Math.floor(i / W) - Math.floor(spots[found] / W)));
+          b.textContent = d === 1 ? '🔥' : d === 2 ? '🌤' : '❄️';
+        }
+      }, 350);
+    });
+    say();
+    return { destroy: () => clearTimeout(t) };
+  }
+
+  // ------------------------------------------------------------------ Medieval: Code Lock
+  function lock(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), code = shuffled([1, 2, 3, 4, 5, 6], r).slice(0, 4);
+    let cur = [], over = false;
+    make(el, `<p class="mzhint">Crack the four-number code (1 to 6, no repeats). 🟩 right number, right place. 🟨 right number, wrong place.</p>
+      <div class="mzlog"></div><div class="mzdials">${'<b></b>'.repeat(4)}</div><div class="mzpad">${[1, 2, 3, 4, 5, 6].map((n) => `<button class="mzkey" data-n="${n}">${n}</button>`).join('')}<button class="mzkey wide" data-n="del">⌫ Rub out</button></div>`);
+    const log = el.querySelector('.mzlog'), dials = [...el.querySelectorAll('.mzdials b')], keys = [...el.querySelectorAll('.mzkey')];
+    const show = () => { dials.forEach((d, i) => { d.textContent = cur[i] ?? ''; }); keys.forEach((k) => { k.disabled = over || cur.includes(+k.dataset.n); }); };
+    keys.forEach((k) => k.onpointerdown = () => {
+      if (over || k.disabled) return;
+      if (k.dataset.n === 'del') cur.pop(); else cur.push(+k.dataset.n);
+      if (cur.length === 4) {
+        const marks = cur.map((n, i) => (code[i] === n ? 'g' : code.includes(n) ? 'y' : 'n')), right = marks.filter((m) => m === 'g').length;
+        log.insertAdjacentHTML('afterbegin', `<div class="mzrow">${cur.map((n, i) => `<i class="${marks[i]}">${n}</i>`).join('')}</div>`);
+        if (right === 4) { over = true; onProgress(1); buzz([60, 40, 120]); show(); return onDone(); }
+        onProgress(Math.min(0.9, (right + marks.filter((m) => m === 'y').length * 0.4) / 4));
+        cur = [];
+      }
+      show();
+    });
+    show();
+    return { destroy() {} };
+  }
+
+  // ------------------------------------------------------------------ Medieval: Stop the Needle
+  function needle(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), widths = [0.2, 0.15, 0.11], speeds = [0.55, 0.75, 0.95], zones = widths.map((w) => 0.08 + r() * (0.84 - w));
+    let n = 0, x = 0, dir = 1, wait = 0;
+    make(el, `<p class="mzhint">Three winches hold the drawbridge. Stop the needle in the green to loosen each one.</p>
+      <div class="mzbridge"><span>🏰</span><div class="mzdeck"></div><span>🛡️</span></div><div class="mzgauge"><i class="mzzone"></i><b class="mzneedle"></b></div><div class="mzcount"></div><button class="mzbig">STOP</button>`);
+    const zone = el.querySelector('.mzzone'), pin = el.querySelector('.mzneedle'), count = el.querySelector('.mzcount'), deck = el.querySelector('.mzdeck'), btn = el.querySelector('.mzbig');
+    const place = () => { if (n < 3) { zone.style.left = zones[n] * 100 + '%'; zone.style.width = widths[n] * 100 + '%'; } count.textContent = `⚙️ ${n} of 3 winches loose`; deck.style.transform = `rotate(${-70 + n * (70 / 3)}deg)`; };
+    btn.onpointerdown = () => {
+      if (wait > 0 || n >= 3) return;
+      if (x >= zones[n] - 0.008 && x <= zones[n] + widths[n] + 0.008) { n++; buzz(60); place(); onProgress(n / 3); wait = 0.35; if (n >= 3) onDone(); }
+      else { wait = 0.9; buzz(150); btn.classList.add('miss'); }
+    };
+    const stop = loop(el, (dt) => {
+      if (n >= 3) return;
+      if (wait > 0) { wait -= dt; if (wait <= 0) btn.classList.remove('miss'); return; }
+      x += dir * speeds[n] * dt; if (x > 1) { x = 1; dir = -1; } if (x < 0) { x = 0; dir = 1; }
+      pin.style.left = x * 100 + '%';
+    });
+    place();
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ Industrial: Pipes
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left: a piece is the set of sides it opens
+  function pipes(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), W = 4, H = 5;
+    // a winding route from the top left to the bottom right, not too short and not too long
+    let route = null;
+    const walk = (x, y, seen, path) => {
+      if (x === W - 1 && y === H - 1) { if (path.length >= 10 && path.length <= 15) route = path; return !!route; }
+      if (path.length >= 15) return false;
+      for (const d of shuffled([0, 1, 2, 3], r)) {
+        const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = ny * W + nx;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(k)) continue;
+        seen.add(k); if (walk(nx, ny, seen, [...path, { x: nx, y: ny }])) return true; seen.delete(k);
+      }
+      return false;
+    };
+    walk(0, 0, new Set([0]), [{ x: 0, y: 0 }]);
+    const cells = Array.from({ length: W * H }, () => (r() < 0.5 ? [0, 2] : [0, 1]));
+    route.forEach((p, i) => {
+      const from = i ? DIRS.findIndex(([dx, dy]) => route[i - 1].x === p.x + dx && route[i - 1].y === p.y + dy) : 3; // water comes in from the left
+      const to = i < route.length - 1 ? DIRS.findIndex(([dx, dy]) => route[i + 1].x === p.x + dx && route[i + 1].y === p.y + dy) : 1; // and leaves to the right
+      cells[p.y * W + p.x] = (from + 2) % 4 === to ? [0, 2] : [0, 1];
+    });
+    const turns = cells.map(() => Math.floor(r() * 4));
+    const open = (i) => cells[i].map((d) => (d + turns[i]) % 4);
+    const flood = () => {
+      const wet = new Set(); if (!open(0).includes(3)) return { wet, done: false };
+      const q = [0]; wet.add(0); let done = false;
+      while (q.length) {
+        const i = q.pop(), x = i % W, y = Math.floor(i / W);
+        for (const d of open(i)) {
+          if (x === W - 1 && y === H - 1 && d === 1) done = true;
+          const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = ny * W + nx;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || wet.has(k) || !open(k).includes((d + 2) % 4)) continue;
+          wet.add(k); q.push(k);
+        }
+      }
+      return { wet, done };
+    };
+    while (flood().done) turns[route[3].y * W + route[3].x]++;
+    let over = false, best = 0;
+    const svg = (i) => { const straight = (cells[i][1] - cells[i][0]) % 4 === 2; return `<svg viewBox="0 0 100 100"><path d="${straight ? 'M50 0 V100' : 'M50 0 Q50 50 100 50'}" /></svg>`; };
+    make(el, `<p class="mzhint">Tap the pieces to turn them until the water runs from the tap to the boiler.</p><div class="mzpipewrap"><span class="mzend in">🚰</span><div class="mzpipes" style="grid-template-columns:repeat(${W},1fr)">${cells.map((_, i) => `<button class="mzpipe" data-i="${i}">${svg(i)}</button>`).join('')}</div><span class="mzend out">🔥</span></div>`);
+    const btns = [...el.querySelectorAll('.mzpipe')], angle = turns.map((t) => t * 90);
+    const paint = () => { const f = flood(); btns.forEach((b, i) => { b.firstChild.style.transform = `rotate(${angle[i]}deg)`; b.classList.toggle('wet', f.wet.has(i)); }); return f; };
+    btns.forEach((b) => b.onpointerdown = () => {
+      if (over) return; const i = +b.dataset.i; turns[i]++; angle[i] += 90; buzz(15);
+      const f = paint(); const p = route.filter((c) => f.wet.has(c.y * W + c.x)).length / route.length;
+      if (f.done) { over = true; el.querySelector('.mzend.out').textContent = '♨️'; buzz([60, 40, 120]); onProgress(1); return onDone(); }
+      if (p > best) { best = p; onProgress(Math.min(0.95, best)); }
+    });
+    paint();
+    return { destroy() {} };
+  }
+
+  // ------------------------------------------------------------------ Industrial: Pump It
+  function pump(el, { onProgress, onDone }) {
+    const NEED = 8; let p = 0, held = 0, over = false, said = 0;
+    make(el, `<p class="mzhint">Tap PUMP to raise the pressure. Keep the level in the green: ${NEED} seconds in there fills the tank. Too high and it stops filling!</p>
+      <div class="mzpump"><div class="mztube"><i class="band"></i><b class="fill"></b></div><div class="mztube tank"><b class="fill"></b><span>💎</span></div></div><button class="mzbig">PUMP</button>`);
+    const fill = el.querySelector('.mztube .fill'), tank = el.querySelector('.tank .fill'), tube = el.querySelector('.mztube'), btn = el.querySelector('.mzbig');
+    btn.onpointerdown = (e) => { e.preventDefault(); if (!over) p = Math.min(100, p + 7); };
+    const stop = loop(el, (dt) => {
+      if (over) return;
+      p = Math.max(0, p - (14 + p * 0.22) * dt);
+      const good = p >= 55 && p <= 85; if (good) held += dt;
+      fill.style.height = p + '%'; tank.style.height = Math.min(100, (held / NEED) * 100) + '%'; tube.classList.toggle('good', good); tube.classList.toggle('hot', p > 85);
+      if (held - said >= 0.8) { said = held; onProgress(Math.min(0.99, held / NEED)); }
+      if (held >= NEED) { over = true; buzz([60, 40, 120]); onProgress(1); onDone(); }
+    });
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ Futuristic: Copy the Lights
+  function lights(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), seqs = [3, 4, 5].map((n) => Array.from({ length: n }, () => Math.floor(r() * 4)));
+    let n = 0, at = 0, listening = false, timers = [];
+    make(el, '<p class="mzhint">Watch the lights, then tap them in the same order. Three rounds, each one longer.</p><div class="mzcount"></div><div class="mzsimon">' + [0, 1, 2, 3].map((i) => `<button class="mzlamp c${i}" data-i="${i}"></button>`).join('') + '</div>');
+    const count = el.querySelector('.mzcount'), lamps = [...el.querySelectorAll('.mzlamp')];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const flash = (i, ms = 320) => { lamps[i].classList.add('lit'); later(() => lamps[i].classList.remove('lit'), ms); };
+    const play = () => {
+      listening = false; at = 0; count.textContent = `Round ${n + 1} of 3: watch…`;
+      seqs[n].forEach((c, k) => later(() => flash(c), 700 + k * 520));
+      later(() => { listening = true; count.textContent = `Round ${n + 1} of 3: your turn`; }, 700 + seqs[n].length * 520);
+    };
+    lamps.forEach((b) => b.onpointerdown = () => {
+      if (!listening) return; const i = +b.dataset.i; flash(i, 180);
+      if (i !== seqs[n][at]) { listening = false; buzz(200); count.textContent = '❌ Not quite: watch again'; return later(play, 500); }
+      if (++at < seqs[n].length) return;
+      n++; listening = false; onProgress(n / 3);
+      if (n >= 3) { count.textContent = '✅ Done!'; buzz([60, 40, 120]); return onDone(); }
+      count.textContent = '✅'; later(play, 500);
+    });
+    play();
+    return { destroy: () => timers.forEach(clearTimeout) };
+  }
+
+  // ------------------------------------------------------------------ Futuristic: Crystal Catch
+  function catcher(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), NEED = 12;
+    let bx = 180, got = 0, next = 0.3, drops = [], over = false, flash = 0, k = 0;
+    make(el, `<p class="mzhint">Slide the tray to catch ${NEED} crystals. Catch a 💣 and you lose two.</p>`);
+    const { c, g, at } = board(el);
+    const move = (e) => { e.preventDefault(); bx = Math.max(40, Math.min(320, at(e).x)); };
+    c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); move(e); }; c.onpointermove = move;
+    const stop = loop(el, (dt) => {
+      if (!over) {
+        next -= dt;
+        // every fourth or so is a bomb, in the same places for everyone
+        if (next <= 0) { k++; drops.push({ x: 30 + r() * 300, y: -20, v: 190 + r() * 90 + got * 6, bad: k % 4 === 0 }); next = 0.5; }
+        for (const d of drops) { d.y += d.v * dt; if (!d.hit && d.y > 412 && d.y < 446 && Math.abs(d.x - bx) < 46) { d.hit = true; if (d.bad) { got = Math.max(0, got - 2); flash = 0.4; buzz(200); } else { got++; buzz(20); } onProgress(Math.min(0.99, got / NEED)); } }
+        drops = drops.filter((d) => !d.hit && d.y < 500);
+        if (got >= NEED) { over = true; onProgress(1); onDone(); }
+      }
+      flash -= dt;
+      g.fillStyle = flash > 0 ? '#5a0d16' : '#06252b'; g.fillRect(0, 0, 360, 480);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '30px serif';
+      for (const d of drops) g.fillText(d.bad ? '💣' : '💎', d.x, d.y);
+      g.fillStyle = '#2bc4d8'; g.fillRect(bx - 44, 428, 88, 16); g.fillRect(bx - 44, 414, 10, 20); g.fillRect(bx + 34, 414, 10, 20);
+      g.fillStyle = '#fff'; g.font = '900 24px sans-serif'; g.fillText(`${got} / ${NEED}`, 180, 465);
+    });
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ the Crystal Dome
+  /** secs long: gold tokens +50, silver -50. onScore(points) as they are tapped, onDone(points) at the end. */
+  function dome(el, { seed, secs, onScore, onDone }) {
+    const r = rng(seed);
+    let left = secs, gold = 0, silver = 0, over = false, said = 0;
+    const score = () => Math.max(0, (gold - silver) * 50);
+    const token = (bad) => ({ x: 24 + r() * 312, y: 24 + r() * 432, vx: (r() - 0.5) * 260, vy: (r() - 0.5) * 260, bad });
+    const tokens = [...Array.from({ length: 8 }, () => token(false)), ...Array.from({ length: 6 }, () => token(true))];
+    make(el, '<p class="mzhint">Tap the <b>gold</b> tokens: +50 each. Silver ones take 50 off!</p>');
+    const { c, g, at } = board(el, 'dome');
+    c.onpointerdown = (e) => {
+      if (over) return; e.preventDefault(); const p = at(e);
+      let i = -1, best = 32; tokens.forEach((t, k) => { const d = t.away > 0 ? 1e9 : Math.hypot(t.x - p.x, t.y - p.y); if (d < best) { best = d; i = k; } });
+      if (i < 0) return;
+      const t = tokens[i]; if (t.bad) { silver++; buzz(150); } else { gold++; buzz(20); }
+      tokens[i] = { ...token(t.bad), y: 20, away: 1 }; onScore(score());
+    };
+    const stop = loop(el, (dt) => {
+      if (!over) {
+        left -= dt; said += dt;
+        for (const t of tokens) { if (t.away > 0) { t.away -= dt; continue; } t.x += t.vx * dt; t.y += t.vy * dt; t.vx += (r() - 0.5) * 500 * dt; t.vy += (r() - 0.5) * 500 * dt; t.vx = Math.max(-170, Math.min(170, t.vx)); t.vy = Math.max(-170, Math.min(170, t.vy)); if (t.x < 18 || t.x > 342) t.vx = t.x < 18 ? Math.abs(t.vx) : -Math.abs(t.vx); if (t.y < 18 || t.y > 462) t.vy = t.y < 18 ? Math.abs(t.vy) : -Math.abs(t.vy); }
+        if (left <= 0) { left = 0; over = true; onDone(score()); }
+      }
+      g.fillStyle = '#0d0b2b'; g.fillRect(0, 0, 360, 480);
+      for (const t of tokens) { if (t.away > 0) continue; g.fillStyle = t.bad ? '#c9ced8' : '#ffd60a'; g.beginPath(); g.arc(t.x, t.y, 17, 0, 7); g.fill(); g.strokeStyle = t.bad ? '#8b93a3' : '#c08a00'; g.lineWidth = 3; g.stroke(); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '900 44px sans-serif';
+      g.fillText(over ? `${score()} points!` : Math.ceil(left) + 's', 180, over ? 240 : 30);
+      if (!over) { g.font = '900 20px sans-serif'; g.fillText(`${score()}`, 180, 462); }
+    });
+    return { destroy: stop };
+  }
+
+  const G = (zone, name, icon, secs, how, mount) => ({ zone, name, icon, secs, how, mount });
+  const GAMES = {
+    steady: G('aztec', 'Steady Hand', '✋', 45, 'Drag the stone through the temple passage to the crystal. Touch a wall and you start again.', steady),
+    key: G('aztec', 'Hidden Key', '🗝️', 45, 'Find three golden keys hidden in the clutter. Hot and cold clues show how near you are.', key),
+    lock: G('medieval', 'Code Lock', '🔐', 60, 'Crack the four-number code on the chest. The colours tell you how close each guess was.', lock),
+    needle: G('medieval', 'Stop the Needle', '⚙️', 40, 'Three winches hold the drawbridge. Stop the needle in the green to loosen each one.', needle),
+    pipes: G('industrial', 'Pipes', '🔧', 60, 'Turn the pipe pieces until the water runs from the tap to the boiler.', pipes),
+    pump: G('industrial', 'Pump It', '💨', 40, 'Tap to keep the pressure in the green until the tank is full. Not too hard, not too soft.', pump),
+    lights: G('futuristic', 'Copy the Lights', '🚥', 50, 'Watch the lights flash, then tap them back in the same order. Three rounds.', lights),
+    catch: G('futuristic', 'Crystal Catch', '🧺', 40, 'Slide your tray to catch twelve falling crystals. Dodge the bombs.', catcher),
+    dome: G('dome', 'The Crystal Dome', '💎', DOME_BASE, `Your time is ${DOME_BASE} seconds plus ${DOME_PER} for every crystal you won. Tap gold tokens, dodge silver.`, dome),
+  };
+  return { ZONES, GAMES, DOME_BASE, DOME_PER, rng };
+})();

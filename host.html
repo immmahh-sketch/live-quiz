@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20270101a">
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
 <link rel="stylesheet" href="assets/xmas.css?v=20261217a">
@@ -31,7 +31,9 @@
 <script src="assets/tvcams.js"></script>
 <script src="assets/dpad.js"></script>
 <script src="assets/demo-quiz.js"></script>
-<script src="assets/party.js"></script>
+<script src="assets/maze-games.js?v=20270101a"></script>
+<script src="assets/maze.js?v=20270101a"></script>
+<script src="assets/party.js?v=20270101a"></script>
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
 <script src="assets/traitors.js"></script>
@@ -392,7 +394,7 @@ async function bootPlayQuiz() {
   try { r = await api('play_open', { id: PLAYQ }, { timeout: 30000 }); }                  // shared with a play link: anyone can
   catch { try { r = await api('get', { id: PLAYQ }, { timeout: 30000 }); }                 // not shared: the owner, signed in to the builder
     catch (e) { return fail(e.status === 401 || !LQ.hostPassword() ? "This quiz isn't shared for play. Ask whoever sent you the link to share it again." : e.message); } }
-  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid']), all = quiz.questions.length;
+  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid', 'maze']), all = quiz.questions.length;
   quiz.questions = quiz.questions.filter((q) => !skip.has(q.type) && LQ.validate(q).length === 0);
   quiz.rounds = quiz.rounds.filter((x) => quiz.questions.some((q) => q.round === x.id));
   quiz.settings = { ...quiz.settings, power: { on: false }, bounty: false };
@@ -674,7 +676,7 @@ function stateForPlayers() {
   // so sent whenever something's actually on; a two-screen phone never acts on it.
   if (G.phase === 'question' && !G.paused && musicOn() && musicNow) s.bgm = musicNow;
   const nowT = G.paused ? G.pausedAt : Date.now(); // a paused clock reads the same until it is picked up again
-  if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.spot ? { spot: { prize: String(q.spot.prize || q.text || '') } } : {}), ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
+  if (G.phase === 'slide') { const q = question(); s.slide = { title: q.text || '', body: q.body || '', ...(q.spot ? { spot: { prize: String(q.spot.prize || q.text || '') } } : {}), ...(q.theme === 'traitors' ? { theme: 'traitors' } : {}), ...(q.theme === 'crystal' ? { theme: 'crystal', zone: q.zone || 'dome' } : {}), image: q.media?.kind === 'image' ? q.media.url || '' : '', ...(q.layout ? { layout: q.layout } : {}), ...(q.kicker ? { kicker: q.kicker } : {}), ...(q.visual ? { visual: q.visual } : {}), ...(q.media?.credit ? { credit: q.media.credit } : {}), ...(q.groups ? { groups: { id: q.id, list: groupsView(q), roles: (q.groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : (q.exercise && teamsSlideFor(G.qIndex)) ? { groups: { again: true, id: teamsSlideFor(G.qIndex).id, list: groupsView(teamsSlideFor(G.qIndex)), roles: (teamsSlideFor(G.qIndex).groups.roles || []).map((r) => ({ r: r.r, t: r.t || '' })) } } : {}) }; if (G.brk) s.brk = { remainingMs: Math.max(0, G.brk.endsAt - nowT), totalMs: G.brk.totalMs, what: q.exercise ? 'exercise' : 'break' }; }
   if (G.spots?.length) s.spotWins = G.spots.map((x) => ({ id: x.id, prize: x.prize, pid: x.pid, name: x.name, q: x.q }));
   if (G.phase === 'question' && G.q) {
     s.q = G.q.view; s.remainingMs = Math.max(0, (G.q.deadline || 0) - nowT); s.answered = Object.keys(G.q.answers);
@@ -801,7 +803,7 @@ function addViewer(pid, name, emoji) {
   if (!G.viewers[pid]) { G.viewers[pid] = { id: pid, name, emoji: LQ.EMOJIS.includes(emoji) ? emoji : '', score: 0 }; persist(); }
   clearTimeout(helloT); helloT = setTimeout(broadcastState, 150);
 }
-const groupGame = () => !!(G.q && (G.q.wipe || G.q.race || G.q.tq || G.q.potato || G.q.koth || G.q.bb || G.q.chase || G.q.draw || G.q.uq || G.q.pc || G.q.task || G.q.tm || G.q.ob || G.q.bi || G.q.bx));
+const groupGame = () => !!(G.q && (G.q.wipe || G.q.race || G.q.tq || G.q.potato || G.q.koth || G.q.bb || G.q.chase || G.q.draw || G.q.uq || G.q.pc || G.q.task || G.q.tm || G.q.ob || G.q.bi || G.q.bx || G.q.maze));
 function viewerAnswer(pid, qId, answer) {
   if (groupGame()) return; // watched, not played
   G.q.vAnswers = G.q.vAnswers || {};
@@ -856,6 +858,7 @@ function onAnswer({ pid, qId, answer, low, by, dev, say }) {
   if (G.q.draw) return drawAnswer(pid, answer);
   if (G.q.uq) return uqAnswer(pid, answer);
   if (G.q.pc) return pcAnswer(pid, answer);
+  if (G.q.maze) return mazeAnswer(pid, answer);
   if (G.q.ob) return obAnswer(pid, answer);
   if (G.q.bi) return biAnswer(pid, answer);
   if (G.q.task) return taskAnswer(pid, answer);
@@ -1266,7 +1269,7 @@ function skipNow() {
 function skipItem() { if (typeof xmOn === 'function' && xmOn() && G.xm.screen) return; if (canSkip()) ask('Skip this one?', 'Nobody scores for it, and the quiz carries straight on to what comes next.', 'Skip it', 'Keep it').then((ok) => { if (ok) skipNow(); }); }
 function startCountdown(i) {
   markPlayed(i);
-  if (LQ.BANK_GAMES.includes(G.quiz.questions[i]?.type) || ['draw', 'twenty', 'unique', 'cards', 'behind', 'intro'].includes(G.quiz.questions[i]?.type) || (G.quiz.questions[i]?.type === 'task' && !WARMUP)) return startRaceIntro(i); // a splash first; the race adds 3-2-1 and the pistol
+  if (LQ.BANK_GAMES.includes(G.quiz.questions[i]?.type) || ['draw', 'twenty', 'unique', 'cards', 'behind', 'intro', 'maze'].includes(G.quiz.questions[i]?.type) || (G.quiz.questions[i]?.type === 'task' && !WARMUP)) return startRaceIntro(i); // a splash first; the race adds 3-2-1 and the pistol
   clearInterval(tickT); clearInterval(countT); if (typeof stopTune === 'function') stopTune(); G.raceIntro = null;
   G.qIndex = i; G.phase = 'countdown'; G.q = null; if (!G.startedAt) G.startedAt = new Date().toISOString(); clk(i);
   if (typeof xmPreQuestion === 'function') xmPreQuestion(G.quiz.questions[i]); // the doorbell, before anyone can answer
@@ -1527,7 +1530,7 @@ const pname = (pid) => G.players[pid]?.name || 'Player', pem = (pid) => G.player
  *  camera (assets/quizcam.js fills it in and sizes it up); otherwise their emoji, as before. */
 const face = (pid, emoji) => `<span class="pface" data-pcam="${esc(pid || '')}"><span class="pface-em">${emoji || pem(pid)}</span></span>`;
 function livePids() { const live = Object.keys(G.players).filter((pid) => present.has(pid)); return live.length ? live : Object.keys(G.players); }
-const gameKind = () => G.q?.bi ? 'bi' : G.q?.tm ? 'tm' : G.q?.pc ? 'pc' : G.q?.ob ? 'ob' : G.q?.task ? 'task' : G.q?.potato ? 'potato' : G.q?.koth ? 'koth' : G.q?.bb ? 'bb' : G.q?.chase ? 'chase' : G.q?.draw ? 'draw' : G.q?.uq ? 'uq' : '';
+const gameKind = () => G.q?.maze ? 'maze' : G.q?.bi ? 'bi' : G.q?.tm ? 'tm' : G.q?.pc ? 'pc' : G.q?.ob ? 'ob' : G.q?.task ? 'task' : G.q?.potato ? 'potato' : G.q?.koth ? 'koth' : G.q?.bb ? 'bb' : G.q?.chase ? 'chase' : G.q?.draw ? 'draw' : G.q?.uq ? 'uq' : '';
 /** The question's bank as playable rows, shuffled once: the right answer, and option tokens for the phones (right answer's token maps to R:). */
 function gameRows(q, tok) {
   return shuffle(LQ.goodRows(q)).map((b) => ({ id: b.id, text: b.text, right: b.options[0].trim(), options: shuffle(b.options.map((o, oi) => ({ o: o.trim(), oi })).filter((x) => x.o)).map((x, i) => ({ k: tok((x.oi === 0 ? 'R:' : 'W:') + b.id), text: x.o, c: i })) }));
@@ -1538,7 +1541,8 @@ const isRight = (row, k) => !!row && G.q.keys[k] === 'R:' + row.id;
 /** Moves every game deadline on by d ms (after a pause). */
 function shiftGame(d) {
   const p = G.q?.potato; if (p) for (const b of p.bombs) { b.fuseEnd += d; b.startedAt += d; if (b.passBy) b.passBy += d; }
-  for (const g of [G.q?.koth, G.q?.bb, G.q?.chase, G.q?.draw, G.q?.uq, G.q?.pc, G.q?.task, G.q?.tm, G.q?.ob, G.q?.bi]) if (g?.until) g.until += d;
+  for (const g of [G.q?.koth, G.q?.bb, G.q?.chase, G.q?.draw, G.q?.uq, G.q?.pc, G.q?.task, G.q?.tm, G.q?.ob, G.q?.bi, G.q?.maze]) if (g?.until) g.until += d;
+  if (G.q?.maze) G.q.maze.t0 += d;
   if (G.q?.tm?.openAt) G.q.tm.openAt += d; if (G.q?.tm?.spin) G.q.tm.spin.at += d;
 }
 function stepTo(g, step, ms) { g.step = step; g.until = ms ? Date.now() + ms : 0; g.total = ms || 0; }
@@ -1551,7 +1555,7 @@ function gameTick() {
   if (k === 'potato') return potatoTick(now);
   if (k === 'draw') drawTick(now);
   if (k === 'tm') tmTick(now);
-  if (g.until && now >= g.until) { g.until = 0; if (k === 'koth') kothStepDone(); else if (k === 'chase') chaseStepDone(); else if (k === 'draw') drawStepDone(); else if (k === 'uq') uqStepDone(); else if (k === 'pc') pcStepDone(); else if (k === 'ob') obStepDone(); else if (k === 'bi') biStepDone(); else if (k === 'tm') tmStepDone(); else if (k === 'task') taskStepDone(); else bbStepDone(); }
+  if (g.until && now >= g.until) { g.until = 0; if (k === 'koth') kothStepDone(); else if (k === 'chase') chaseStepDone(); else if (k === 'draw') drawStepDone(); else if (k === 'uq') uqStepDone(); else if (k === 'pc') pcStepDone(); else if (k === 'ob') obStepDone(); else if (k === 'bi') biStepDone(); else if (k === 'tm') tmStepDone(); else if (k === 'task') taskStepDone(); else if (k === 'maze') mazeStepDone(); else bbStepDone(); }
   else if (k === 'koth' && g.step === 'answer') { const c = $('#kothCount'); if (c) c.textContent = Math.max(0, Math.ceil((g.until - now) / 1000)); }
 }
 function gameStop() { ask('Stop this game now?', 'Points scored so far are kept; nobody gets the winner\'s bonus unless they have already won.', 'Stop the game', 'Keep playing').then((ok) => { if (ok && G.phase === 'question') endQuestion(); }); }
@@ -2347,7 +2351,7 @@ function startQuestion() {
   const q = question();
   const { view, keys, rows } = buildView(q);
   if (typeof biCleanup === 'function') biCleanup();
-  const now = Date.now(), own = ['wipeout', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'behind', 'intro', 'boxes'].includes(q.type) || (q.type === 'task' && !WARMUP); // these run their own clocks
+  const now = Date.now(), own = ['wipeout', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'behind', 'intro', 'boxes', 'maze'].includes(q.type) || (q.type === 'task' && !WARMUP); // these run their own clocks
   G.q = { view, keys, rows, startedAt: now, deadline: own ? null : now + q.time * 1000, answers: {}, results: null };
   if (q.kind === 'reveal') G.q.reveal = revealPlan(q, now);
   if (q.type === 'wheel') { G.q.wheelRevealed = (q.startLetters || '').toUpperCase().replace(/[^A-Z]/g, '').replace(/[AEIOU]/g, ''); /* no vowels, even to start */ G.q.nextReveal = now + (q.revealEvery || 4) * 1000; }
@@ -2356,6 +2360,7 @@ function startQuestion() {
   if (q.type === 'cards' || (q.type === 'task' && !WARMUP)) { botClear(); if (q.type === 'cards') pcStart(); else taskStart(); startTick(); musicStart(q); return; }
   if (q.type === 'unique') { botClear(); uqStart(); startTick(); musicStart(q); return; }
   if (q.type === 'boxes') { botClear(); bxStart(); musicStart(q); return; } // no clocks: the captains take as long as they like
+  if (q.type === 'maze') { botClear(); mazeStart(); startTick(); musicStart(q); return; }
   if (q.type === 'behind') { botClear(); obStart(); startTick(); musicStart(q); return; }
   if (q.type === 'intro') { botClear(); biStart(); startTick(); return; } // no background music: the song is the music
   if (q.type === 'potato' || q.type === 'koth' || q.type === 'blockbusters' || q.type === 'chase' || q.type === 'draw') { botClear(); if (q.type === 'potato') potatoStart(); else if (q.type === 'koth') kothStart(); else if (q.type === 'chase') chaseStart(); else if (q.type === 'draw') drawStart(); else bbStart(); startTick(); musicStart(q); return; }
@@ -2412,7 +2417,7 @@ function wheelReveal() {
 async function endQuestion() {
   musicStop();
   if (G.phase !== 'question') return;
-  if (!['wipeout', 'race', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'task', 'behind', 'intro'].includes(question()?.type)) sound('gong');
+  if (!['wipeout', 'race', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'task', 'behind', 'intro', 'maze'].includes(question()?.type)) sound('gong');
   clearInterval(tickT); botClear(); stopTune(); if (typeof biCleanup === 'function') biCleanup();
   G.phase = 'grading'; persist(); render(); broadcastState();
   partyBeforeGrade(); // a Copycat takes on their target's answer
@@ -2914,6 +2919,11 @@ function renderSlide() {
   if (q.spot) return renderSpotSlide(q, pill, more);
   if (rich) { stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${pill}</span></div></div><div class="stage-main slide rich">${LQ.trainSlideHtml(sl)}</div>
     ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`; bind(); return; }
+  if (q.theme === 'crystal') { // a Crystal Maze slide: the zone's colours
+    const z = LQMaze.ZONES[q.zone] || { colour: '#5b3df5', dark: '#0d0b2b', icon: '💎' };
+    stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${pill}</span></div></div><div class="stage-main slide mzslide" style="--zc:${z.colour};--zd:${z.dark}"><div class="mzcrest">${z.icon}</div><h1 class="big">${esc(q.text || '')}</h1><div class="mzrule"></div>${body ? `<div class="slidebody">${body}</div>` : ''}</div>
+      ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`; bind(); return;
+  }
   if (q.theme === 'traitors') { // a Traitors slide: the Traitors colours and the crest (the 🗡 in the title is dropped: the crest stands in for it)
     stage.innerHTML = `<div class="trbg"></div><div class="stage-top"><div class="pillbox"><span class="hpill trpill">${pill}</span></div></div><div class="stage-main slide trslide">${trCrestSvg()}<h1 class="trbig trslide-title">${esc(String(q.text || '').replace(/^🗡\s*/, ''))}</h1><div class="trrule"></div>${body ? `<div class="slidebody trslide-body">${body}</div>` : ''}</div>
       ${hostBar(`<button class="btn btn-ghost" data-act="end">End game</button><button class="btn btn-primary btn-lg" data-act="primary">${more ? 'Next ▶' : 'Final results 🏆'}</button>`)}`; bind(); return;
@@ -3478,7 +3488,7 @@ function introSub(q) {
 function renderRaceIntro() {
   const q = question(), ri = G.raceIntro, target = +q.target || 10;
   let main;
-  if (ri.kind && ri.kind !== 'race') { const T = TYPES[q.type]; main = `<div class="stage-main raceintro gamesplash ${q.type}"><div class="ri-flag">${T.icon}</div><div class="ri-kicker">${esc(T.label)}</div><h1 class="big ri-topic">${esc(raceTopic(q))}</h1><p class="ri-sub">${esc(introSub(q))}</p><p class="ri-ready">${q.type === 'chase' ? 'Who will the Chaser be…?' : q.type === 'blockbusters' ? 'Get ready to pick a side…' : q.type === 'koth' ? 'Fingers on your phones for fastest finger first…' : q.type === 'draw' ? 'Warm up your drawing finger…' : q.type === 'twenty' ? 'Phones at the ready… who or what is it?' : q.type === 'cards' ? 'Higher or lower? Get ready to shout at the telly…' : q.type === 'behind' ? 'Read it, remember it, answer it one question later…' : q.type === 'task' ? 'Phones out, cameras ready…' : q.type === 'intro' ? 'Ears open… and keep counting in your head' : q.type === 'unique' ? 'Say something nobody else will…' : q.type === 'potato' ? 'Nobody knows how long the fuse is…' : 'Get ready…'}</p></div>`; }
+  if (ri.kind && ri.kind !== 'race') { const T = TYPES[q.type]; main = `<div class="stage-main raceintro gamesplash ${q.type}"><div class="ri-flag">${T.icon}</div><div class="ri-kicker">${esc(T.label)}</div><h1 class="big ri-topic">${esc(raceTopic(q))}</h1><p class="ri-sub">${esc(introSub(q))}</p><p class="ri-ready">${q.type === 'chase' ? 'Who will the Chaser be…?' : q.type === 'blockbusters' ? 'Get ready to pick a side…' : q.type === 'koth' ? 'Fingers on your phones for fastest finger first…' : q.type === 'draw' ? 'Warm up your drawing finger…' : q.type === 'twenty' ? 'Phones at the ready… who or what is it?' : q.type === 'cards' ? 'Higher or lower? Get ready to shout at the telly…' : q.type === 'behind' ? 'Read it, remember it, answer it one question later…' : q.type === 'task' ? 'Phones out, cameras ready…' : q.type === 'intro' ? 'Ears open… and keep counting in your head' : q.type === 'unique' ? 'Say something nobody else will…' : q.type === 'potato' ? 'Nobody knows how long the fuse is…' : q.type === 'maze' ? 'Phones in hand… one crystal each up for grabs!' : 'Get ready…'}</p></div>`; }
   else if (ri.step === 'splash') main = `<div class="stage-main raceintro"><div class="ri-flag">🏁</div><div class="ri-kicker">The Race</div><h1 class="big ri-topic">${esc(raceTopic(q))}</h1><p class="ri-sub">Quick-fire questions on your phone · first to ${target} right wins the prize · ${(q.maxWrong ?? 10) + 1} wrong and you're out</p><p class="ri-ready">Fingers on your phones…</p></div>`;
   else if (ri.step === 'count') main = `<div class="stage-main raceintro"><div class="ri-kicker">${esc(raceTopic(q))}</div><div class="ri-num" data-n="${ri.n}">${ri.n}</div><div class="ri-lights">${[3, 2, 1].map((k) => `<i class="${ri.n <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
   else main = `<div class="stage-main raceintro bang">${PISTOL_SVG}<div class="ri-bang">BANG!</div><div class="ri-go">GO!</div></div>`;

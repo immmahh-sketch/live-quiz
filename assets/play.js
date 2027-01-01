@@ -300,9 +300,10 @@ function render() {
   const key = [s.phase, qId, s.qIndex, s.round?.n || '', s.raceIntro ? s.raceIntro.step + s.raceIntro.n : '', P.answered[qId] ? 'a' : '', P.teamAns[qId] ? 't' : '', s.wipe ? `${s.wipe.turnPid}:${s.wipe.gone.length}:${s.wipe.out.length}:${s.wipe.over}:${s.wipe.studyMs ? 'study' : ''}:${(s.wipe.order || []).length}` : '', rc ? `${rc.idx}:${rc.pending}:${rc.out}:${rc.done}:${s.race?.winner || ''}` : '', gameKey(s), twentyKey(s), s.warm ? 'w' + s.warm.count : ''].join(':');
   // A break clock: keep the phone's countdown in step with the host's, which the host can stretch or shorten.
   if (s.phase === 'slide' && s.brk) { P.brk = { end: Date.now() + s.brk.remainingMs, total: s.brk.totalMs, frozen: s.paused ? s.brk.remainingMs : null }; }
-  if (key === P.viewKey) { tickTimer(); tickBreak(); if (s.draw) drawUpdate(s); return; }
+  if (key === P.viewKey) { tickTimer(); tickBreak(); if (s.draw) drawUpdate(s); if (s.maze) mazeSync(s); return; }
   P.viewKey = key;
   clearInterval(timerT);
+  if (!(s.phase === 'question' && s.maze)) mazeDrop();
   if (!(s.phase === 'question' && s.wipe)) app.className = 'app';
   const r = myResult();
   document.body.classList.toggle('noscores', !!s.noScores);
@@ -311,8 +312,8 @@ function render() {
   const top2 = (s.practice && ['typecard', 'countdown', 'question', 'grading', 'reveal'].includes(s.phase) ? '<div class="practicebar">🧪 Practice · no points</div>' : '') + partyBadges(s);
   const ctrl = (cmd, label) => s.auto && !P.view ? `<button class="btn btn-primary btn-lg btn-block ctrlbtn" data-ctrl="${cmd}">${label}</button>` : '';
   if (P.teamRole === 'act' && typeof trpActScreen === 'function') { app.innerHTML = top + trpActScreen(s); if (typeof trPhoneAfter === 'function') trPhoneAfter(s); return; } // the Traitor's own phone: no answering here
-  if (P.member && s.phase === 'question' && (s.koth || s.race || s.tq)) app.innerHTML = top + top2 + `<div class="state"><div class="em">👥</div><h2>${esc(P.name)} plays this one</h2><p class="muted">This game is played on the team's main phone. Watch the shared screen, and help from your seat. You're back in for the next question.</p></div>`;
-  else if (P.view && s.phase === 'question' && (s.race || s.wipe || s.potato || s.koth || s.bb || s.chase || s.draw || s.tq || s.uq || s.bi || s.pc || s.task || s.tm || s.ob || s.bx)) app.innerHTML = top + top2 + `<div class="state"><div class="em">👀</div><h2>You're watching this one</h2><p class="muted">It's a game for the players. Watch the shared screen; you're back in for the next question.</p></div>`;
+  if (P.member && s.phase === 'question' && (s.koth || s.race || s.tq || s.maze)) app.innerHTML = top + top2 + `<div class="state"><div class="em">👥</div><h2>${esc(P.name)} plays this one</h2><p class="muted">This game is played on the team's main phone. Watch the shared screen, and help from your seat. You're back in for the next question.</p></div>`;
+  else if (P.view && s.phase === 'question' && (s.race || s.wipe || s.potato || s.koth || s.bb || s.chase || s.draw || s.tq || s.uq || s.bi || s.pc || s.task || s.tm || s.ob || s.bx || s.maze)) app.innerHTML = top + top2 + `<div class="state"><div class="em">👀</div><h2>You're watching this one</h2><p class="muted">It's a game for the players. Watch the shared screen; you're back in for the next question.</p></div>`;
   else if (s.phase === 'lobby' && P.view) app.innerHTML = top + top2 + `<div class="state"><div class="em">👀</div><h2>You're viewing, ${esc(P.name)}</h2><p class="muted">Play along with every question and keep your own score. You're not a player: you won't show in the game or on any leaderboard.</p></div>`;
   else if (s.phase === 'lobby' && s.roster && bootQ.get('solo') === '1' && bootQ.get('room') === '1' && s.roster.filter((p) => !p.bot && !p.local).length < 2) { // a shared room (two people, one game): wait for the other player
     app.innerHTML = top + top2 + `<div class="state"><div class="em">⏳</div><h2>Waiting for the other player…</h2><p class="muted">They just need to open the same link and use the code <b>${esc(P.code)}</b>. The game starts as soon as they are in.</p></div>`;
@@ -332,6 +333,7 @@ function render() {
   else if (s.phase === 'slide' && s.brk) { app.innerHTML = top + top2 + `<div class="state slide brk">${s.slide?.title ? `<h2>${esc(s.slide.title)}</h2>` : ''}${LQ.breakClockHtml('pbrk', s.brk.what)}${s.slide?.body ? `<div class="slidebody">${LQ.slideHtml(s.slide.body)}</div>` : ''}</div>`; tickBreak(); timerT = setInterval(tickBreak, 250); }
   else if (s.phase === 'slide' && s.slide?.groups && !s.slide.groups.again) app.innerHTML = top + top2 + `<div class="state slide">${groupWheelHtml(s.slide)}${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`;
   else if (s.phase === 'slide' && (s.slide?.layout || s.slide?.visual || s.slide?.kicker)) app.innerHTML = top + top2 + `<div class="state slide">${LQ.trainSlideHtml(s.slide)}${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`;
+  else if (s.phase === 'slide' && s.slide?.theme === 'crystal') { const z = LQMaze.ZONES[s.slide.zone] || { colour: '#5b3df5', dark: '#0d0b2b', icon: '💎' }; app.innerHTML = top + top2 + `<div class="state slide mzslide" style="--zc:${z.colour};--zd:${z.dark}"><div class="mzcrest">${z.icon}</div><h2>${esc(s.slide.title || '')}</h2><div class="slidebody">${LQ.slideHtml(s.slide.body || '')}</div>${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`; }
   else if (s.phase === 'slide') app.innerHTML = top + top2 + `<div class="state slide${s.slide?.theme === 'traitors' ? ' trslide' : ''}">${s.slide?.image ? `<img class="slideimg" src="${esc(s.slide.image)}" alt="">` : s.slide?.theme === 'traitors' ? trCrestSvg() : '<div class="em">🪧</div>'}${s.slide?.title ? `<h2>${esc(s.slide.theme === 'traitors' ? s.slide.title.replace(/^🗡\s*/, '') : s.slide.title)}</h2>` : ''}<div class="slidebody">${LQ.slideHtml(s.slide?.body || '')}</div>${ctrl('next', s.more === false ? 'Final results 🏆' : 'Next ▶')}</div>`;
   else if (s.phase === 'typecard') { const t = s.typecard?.type; app.innerHTML = top + top2 + `<div class="state typecard"><div class="em">${TYPES[t]?.icon || '❓'}</div><p class="muted" style="margin:0">Next up${s.typecard?.run > 1 ? ` · ${s.typecard.run} questions` : ''}</p><h2>${esc(TYPES[t]?.label || '')}</h2><p style="font-weight:700">${esc((t === 'potato' && s.typecard?.pts ? LQ.potatoHow(...s.typecard.pts) : LQ.HOWTO[s.typecard?.how || (t === 'boxes' && s.roster ? 'boxesSolo' : t)] || '') + (s.typecard?.xm || ''))}</p>${ctrl('next', "Let's go ▶")}</div>`; }
   else if (s.phase === 'countdown' && s.raceIntro && s.raceIntro.kind && s.raceIntro.kind !== 'race') { const ri = s.raceIntro; app.innerHTML = top + top2 + `<div class="state raceintro"><div class="em">${ri.icon || '🎮'}</div><p class="muted" style="margin:0;font-weight:800;letter-spacing:.08em;text-transform:uppercase">${esc(ri.title || '')}</p><h2>${esc(ri.topic)}</h2><p style="font-weight:700">${esc(ri.sub || '')}</p></div>`; }
@@ -343,6 +345,7 @@ function render() {
     if (ri.step !== 'splash' && navigator.vibrate) try { navigator.vibrate(ri.step === 'bang' ? 200 : 40); } catch {}
   }
   else if (s.phase === 'countdown') app.innerHTML = top + top2 + `<div class="state"><div class="em">${TYPES[s.next?.type]?.icon || '⏳'}</div><h2>Get ready…</h2><p class="muted">Question ${s.next?.n || s.qIndex + 1}: ${esc(TYPES[s.next?.type]?.label || '')}</p></div>`;
+  else if (s.phase === 'question' && s.maze && !P.view) { const gs = s.maze; P.game = { at: Date.now(), rem: gs.remainingMs || 0, total: gs.totalMs || 0, frozen: s.paused }; mazePhone(s, top + top2); mazeSync(s); timerT = setInterval(tickGame, 200); tickGame(); }
   else if (s.phase === 'question' && s.tm && !P.view) { const gs = s.tm; P.game = { at: Date.now(), rem: gs.remainingMs || 0, total: gs.totalMs || 0, frozen: s.paused }; app.innerHTML = top + top2 + '<div class="ptimer" id="gtimer"><i></i></div>' + tmPhoneHtml(s); timerT = setInterval(tickGame, 200); tickGame(); }
   else if (s.phase === 'question' && s.bi && !P.view) { biSync(s); app.innerHTML = top + top2 + biPhoneHtml(s); partyBindGame(s); timerT = setInterval(tickBi, 50); tickBi(); }
   else if (s.phase === 'question' && s.bx && !P.view) { app.innerHTML = top + top2 + bxPhoneHtml(s); bxBind(s); }
@@ -699,6 +702,7 @@ const nm = (s, pid) => s.names?.[pid]?.name || 'Player', em = (s, pid) => s.name
 function gameKey(s) {
   if (s.phase !== 'question') return '';
   if (s.bx) return bxKey(s);
+  if (s.maze) return mazeKey(s);
   if (s.pc || s.task || s.tm || s.ob || s.bi) return partyGameKey(s);
   if (s.potato) { const p = s.potato; return ['pot', (p.bombs || []).map((b) => [b.holder, b.stage, b.row?.i, b.exploded].join(',')).join(';'), p.players.length, P.work.potSent].join('|'); }
   if (s.koth) { const g = s.koth; return ['koth', g.n, g.step, g.fff?.row?.i, (g.fff?.answered || []).includes(P.pid), g.fff?.through?.length, g.h2h?.buzz, g.judges.includes(P.pid), g.result?.pid, g.winner, g.pair.join(), g.king].join('|'); }

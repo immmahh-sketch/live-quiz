@@ -2103,3 +2103,58 @@ body.panelctl .stage-bottom .hostbar [data-act="back"], body.panelctl .stage-bot
 .state.spotstate .spot-kick { color: #d90429; text-shadow: none; }
 .spotmine { background: #4d604f; color: #fff; border: 3px solid #ffd60a; border-radius: 18px; padding: 16px; text-align: center; margin: 10px 0; animation: spotGlow .7s ease-in-out infinite alternate; }
 .spotmine b { display: block; font-size: 1.3rem; color: #ffd60a; letter-spacing: .08em; } .spotmine span { font-size: 1.15rem; font-weight: 800; }
+
+/* ---------------------------------------------------------------- Crystal Maze (assets/maze*.js) */
+.mzslide, .mzstage, .state.mzslide { background: radial-gradient(ellipse at 50% 8%, color-mix(in srgb, var(--zc) 38%, var(--zd)) 0%, var(--zd) 70%); color: #fff; border-radius: 22px; border: 2px solid var(--zc); }
+.stage-main.mzslide { min-height: 0; overflow-y: auto; justify-content: safe center; gap: clamp(8px, 1.6vh, 18px); padding: 16px; }
+.mzslide h1, .mzslide h2 { margin: 0; text-transform: uppercase; letter-spacing: .05em; text-shadow: 0 0 30px var(--zc); }
+.stage-main.mzslide h1 { font-size: clamp(1.8rem, 6.4vh, 4.4rem); }
+.stage-main.mzslide .slidebody { font-size: clamp(1rem, 3.1vh, 2rem); line-height: 1.32; max-width: min(1180px, 94%); color: #fff; }
+.state.mzslide { padding: 22px 16px; }
+.state.mzslide .slidebody { color: #fff; }
+.mzcrest { font-size: clamp(3rem, 10vh, 7rem); filter: drop-shadow(0 0 24px var(--zc)); }
+.mzrule { width: min(260px, 40%); height: 3px; background: linear-gradient(90deg, transparent, var(--zc), transparent); flex: none; }
+.stage-main.mzstage { min-height: 0; overflow-y: auto; justify-content: flex-start; gap: 10px; padding: 14px 20px; }
+.mzhead { display: flex; align-items: center; gap: 16px; } .mzhead h1 { margin: 0; font-size: clamp(1.6rem, 5vh, 3.2rem); } .mzicon { font-size: clamp(2.4rem, 8vh, 5rem); }
+.mzzonename { font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: .85rem; color: var(--zc); }
+.mzsay { font-size: clamp(1rem, 2.8vh, 1.6rem); font-weight: 700; margin: 0; max-width: 1000px; text-align: center; }
+.mzrunners { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 8px 22px; width: min(1200px, 100%); }
+.mzrunner { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) auto 3.2em; align-items: center; gap: 10px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 6px 12px; font-weight: 800; }
+.mzrunner.won { background: rgba(38,137,12,.55); } .mzrunner.lost { opacity: .6; }
+.mzwho { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mzbar { height: 12px; background: rgba(0,0,0,.35); border-radius: 99px; overflow: hidden; } .mzbar i { display: block; height: 100%; background: var(--zc); transition: width .4s; }
+.mztag { font-size: .95rem; white-space: nowrap; } .mzheld { text-align: right; }
+
+/* the games on the phone */
+.mzphead { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.1rem; padding: 2px 4px; }
+.mzgame { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.mzgame.paused { pointer-events: none; filter: blur(5px) grayscale(1); }
+.mzgame button { touch-action: none; }
+.mzhint { margin: 0; text-align: center; font-weight: 700; font-size: .92rem; line-height: 1.35; }
+.mzcount { font-weight: 900; text-align: center; min-height: 1.4em; }
+.mzboard { width: min(100%, calc((100vh - 270px) * .75)); min-width: 240px; aspect-ratio: 3 / 4; border-radius: 16px; touch-action: none; display: block; }
+.mzgrid { display: grid; gap: 6px; width: min(100%, 420px); }
+.mztile { aspect-ratio: 1; border: 0; border-radius: 12px; background: #f3dfae; font-size: 1.9rem; cursor: pointer; padding: 0; transition: transform .2s; }
+.mztile.lifting { transform: translateY(-8px) scale(1.06); } .mztile.open { background: #3a2a14; }
+.mzlog { width: min(100%, 320px); height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.mzrow { display: flex; justify-content: center; gap: 6px; } .mzrow i { width: 40px; height: 40px; flex: none; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 900; color: #fff; background: #8a8fa8; } .mzrow i.g { background: var(--ok); } .mzrow i.y { background: #c9930a; }
+.mzdials { display: flex; gap: 8px; } .mzdials b { width: 52px; height: 58px; border: 3px solid var(--ink); border-radius: 10px; display: grid; place-items: center; font-size: 1.7rem; background: #fff; color: #1b1650; }
+.mzpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 320px); }
+.mzkey { min-height: 52px; font: 900 1.4rem inherit; border: 0; border-radius: 12px; background: var(--brand); color: #fff; } .mzkey:disabled { opacity: .3; } .mzkey.wide { grid-column: 1 / -1; font-size: 1rem; min-height: 44px; background: #55597a; }
+.mzbig { width: min(100%, 340px); min-height: 110px; border: 0; border-radius: 20px; font-size: 2rem; font-weight: 900; color: #fff; background: var(--brand); box-shadow: 0 6px 0 rgba(0,0,0,.25); cursor: pointer; } .mzbig:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); } .mzbig.miss { background: var(--bad); }
+.mzbridge { display: flex; align-items: flex-end; justify-content: center; gap: 0; height: 120px; font-size: 2.6rem; } .mzdeck { width: 130px; height: 14px; background: #7a4a1c; border-radius: 6px; transform-origin: 0 100%; transition: transform .4s; margin-bottom: 12px; }
+.mzgauge { position: relative; width: min(100%, 360px); height: 48px; background: #2a2f4a; border-radius: 12px; overflow: hidden; }
+.mzzone { position: absolute; top: 0; bottom: 0; background: var(--ok); } .mzneedle { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2px; background: #ffd60a; }
+.mzpipewrap { position: relative; display: flex; flex-direction: column; width: min(100%, 360px, calc((100vh - 360px) * .8)); min-width: 260px; }
+.mzend { font-size: 1.8rem; line-height: 1.1; } .mzend.in { align-self: flex-start; } .mzend.out { align-self: flex-end; }
+.mzpipes { display: grid; gap: 3px; } .mzpipe { aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: #2a2f4a; cursor: pointer; }
+.mzpipe svg { width: 100%; height: 100%; display: block; transition: transform .15s; } .mzpipe path { fill: none; stroke: #9aa0c4; stroke-width: 26; } .mzpipe.wet path { stroke: #35b6ff; }
+.mzpump { display: flex; gap: 26px; align-items: flex-end; }
+.mztube { position: relative; width: 74px; height: min(220px, calc(100vh - 420px)); min-height: 150px; background: #2a2f4a; border-radius: 14px; overflow: hidden; border: 4px solid #55597a; }
+.mztube .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #ffd60a; } .mztube .band { position: absolute; left: 0; right: 0; bottom: 55%; height: 30%; background: rgba(38,137,12,.45); border-block: 2px solid #4be01f; z-index: 1; }
+.mztube.good { border-color: #4be01f; } .mztube.hot { border-color: var(--bad); } .mztube.tank .fill { background: #2bc4d8; } .mztube.tank span { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: 1.8rem; }
+.mzsimon { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 320px); }
+.mzlamp { aspect-ratio: 1; border: 0; border-radius: 22px; opacity: .38; cursor: pointer; } .mzlamp.lit { opacity: 1; box-shadow: 0 0 28px 6px currentColor; }
+.mzlamp.c0 { background: #e21b3c; color: #e21b3c; } .mzlamp.c1 { background: #1368ce; color: #1368ce; } .mzlamp.c2 { background: #d89e00; color: #d89e00; } .mzlamp.c3 { background: #26890c; color: #26890c; }
+@media (max-width: 760px) { .mzrunners { grid-template-columns: 1fr; } }
+.modal .error:empty { visibility: hidden; }

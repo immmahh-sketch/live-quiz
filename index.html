@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#5b3df5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20270101a">
 </head>
 <body class="builder">
 <div class="appshell">
@@ -45,7 +45,8 @@
 <script src="assets/hostctl.js?v=20261216c"></script>
 <script src="assets/boxes-creator.js?v=20261111a"></script>
 <script src="assets/xmas-data.js"></script>
-<script src="assets/night-tools.js?v=20261112a"></script>
+<script src="assets/maze-games.js?v=20270101a"></script>
+<script src="assets/night-tools.js?v=20270101a"></script>
 <script>
 const { $, $$, esc, uid, api, TYPES, COLORS, DEFAULT_SETTINGS, newQuestion, validate, youtubeId, resizeImage, orderQuestions, quizForSave, timeFor, composeCollage, buildCollageFor } = LQ;
 /** normalizeQuiz (common.js) keeps a fixed set of round fields. These ride along from the raw rounds, matched by id:
@@ -550,6 +551,7 @@ function kAnswer(q) {
   if (q.type === 'boxes') return `📦 Box Clever, part ${q.part || 1} of ${q.cuts ? q.cuts.length : 4}${q.solo ? " (one-phone warm-up)" : ""}${q.cats ? ` · ${q.cats.length} categories, ${q.cats.reduce((a, c) => a + (c.qs || []).length, 0)} questions in the pool` : ''}`;
   if (q.type === 'twenty') return '🕵️ ' + ((q.answers || [])[0] || '?');
   if (q.type === 'intro') return '🎧 ' + (q.song || 'Beat the Intro');
+  if (q.type === 'maze') { const m = LQMaze.GAMES[q.game]; return m ? `${m.icon} ${m.name}` : '💎 Crystal Maze game'; }
   if (q.type === 'order') return (q.items || []).map((i) => i.text).join(' → ');
   return '✓ ' + (q.answers || []).join(' / ');
 }
@@ -670,7 +672,7 @@ function renderList() {
   view.innerHTML = `
     <div class="row" style="margin-bottom:18px"><h1 style="margin:0">${V.title}</h1><div class="grow"></div>
       ${lv === 'main' ? `<a class="btn btn-primary" href="build.html" title="This week's format, filled from the bank, checked by the AI editor, with a report to read before you confirm">✨ One-click quiz builder</a>
-      <button class="btn btn-ghost" id="newThemed" title="A whole quiz, already set up: Traitors, Christmas Day or Box Clever">🎉 Make a themed night ▾</button>` : ''}
+      <button class="btn btn-ghost" id="newThemed" title="A whole quiz, already set up: Traitors, Christmas Day, Crystal Maze or Box Clever">🎉 Make a themed night ▾</button>` : ''}
       <button class="btn btn-ghost" id="newQuiz" title="A blank quiz, one written by AI, a Kahoot, or a build on your phone">+ New quiz ▾</button></div>
     ${lv === 'main' && tpls.length ? `<div class="tplsec"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📋 Weekly formats</h2><span class="muted small">Saved set-ups: rounds, types and prompts. One click writes a fresh quiz in that format.</span></div>
       <div class="quizgrid">${tpls.map(tplCard).join('')}</div></div>` : ''}
@@ -681,6 +683,7 @@ function renderList() {
   if ($('#newThemed')) $('#newThemed').onclick = (e) => popMenu(e.currentTarget, [
     { label: '🗡 Make a Traitors night', title: "A whole quiz with the Traitors set up: Round Tables, half-time break and the Traitor's 20 Questions, filled from the bank", fn: () => LQNT.traitorsNight() },
     { label: '🎄 Make a Christmas Day night', title: 'A whole quiz played as one Christmas Day: everyone builds a Christmas dinner, with the elf, a family of characters and a 1% ketchup question', fn: () => LQNT.xmasNight() },
+    { label: '💎 Make a Crystal Maze night', title: 'Zones with real games on every phone, crystals to win, and the Crystal Dome to finish', fn: () => LQNT.crystalNight() },
     { label: '📦 Make a Box Clever game', title: 'Choose the categories, the number of boxes, the bots and the game code, and make a Box Clever game from the bank', fn: () => LQBX.open() },
   ]);
   $('#newQuiz').onclick = (e) => popMenu(e.currentTarget, [
@@ -1336,7 +1339,7 @@ document.addEventListener('keydown', (e) => {
 
 /** Where a question came from (Bank, AI, or Mine once the host has written or changed it), its difficulty, and ★ for a "well I never". */
 function srcChips(q) {
-  if (!q || q.type === 'slide') return '';
+  if (!q || q.type === 'slide' || q.type === 'maze') return '';
   const [cls, label, tip] = q.edited ? ['mine', 'Mine', 'Written or changed by you'] : q.fromBank || q.bankId ? ['bank', 'Bank', 'From the question bank'] : ['ai', 'AI', 'Written by the AI'];
   const d = ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : '';
   return `<span class="qchips"><span class="qsrc ${cls}" title="${tip}">${label}</span>${d ? `<span class="qdot ${d}" title="${d[0].toUpperCase() + d.slice(1)}"></span>` : ''}${q.wow ? '<span class="qwow" title="A “well I never” question">★</span>' : ''}</span>`;
@@ -1581,7 +1584,7 @@ async function writeRound(r, bankOnly = false) {
 /** ↻ Redo the rest: every question in the round that isn't 📌 kept (slides stay too) goes back into the bank unused and comes out,
  *  and the round is refilled to the same shape. One Undo puts them all back. */
 async function redoRest(r) {
-  const quiz = S.quiz, out = quiz.questions.filter((q) => q.round === r.id && !q.keep && q.type !== 'slide');
+  const quiz = S.quiz, out = quiz.questions.filter((q) => q.round === r.id && !q.keep && q.type !== 'slide' && q.type !== 'maze');
   if (!out.length) return toast('Nothing to redo: every question in this round is kept.');
   if (!S.ai) return toast('AI isn\'t switched on for this server yet.', true);
   if (!quiz.id) await save();
@@ -1800,9 +1803,9 @@ function renderQForm() {
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Question ${n} <span class="muted">· ${TYPES[q.kind || q.type].icon} ${esc(TYPES[q.kind || q.type].label)}</span> <span id="qchips">${srcChips(q)}</span></h3>
       <div class="row"><button class="btn btn-ghost btn-sm" id="prevQ" title="See it as the players will, on the big screen and a phone, without starting a game">👁 Preview</button>${HAND_MADE.includes(q.kind || q.type) || q.handMade ? '' : `<span class="splitbtn"><button class="btn btn-ghost btn-sm" id="swapQ" ${swapping ? 'disabled' : ''} title="Nothing wrong with it, just not wanted here: it goes back into the bank unused and a different question of the same type takes its place">${swapping ? '🔄 Swapping…' : '🔄 Swap'}</button><button class="btn btn-ghost btn-sm" id="swapMore" ${swapping ? 'disabled' : ''} title="Other ways to replace it">▾</button></span>`}<button class="btn btn-ghost btn-sm" id="likeQ" title="A new blank one of the same type in this round, straight after this one (Ctrl+Enter)">+ Another like this</button><button class="btn btn-ghost btn-sm" id="dupQ" title="Ctrl+D">Duplicate</button><button class="btn btn-ghost btn-sm" id="moreQ" title="Use as an example for the round, keep it, shortcuts">⋯</button><button class="btn btn-ghost btn-sm" id="delQ" style="color:var(--bad)">Delete</button></div></div>
     ${ck ? `<div class="checknote ${ck}"><b>${{ ok: '✓ Checked: looks right.', doubt: '? Worth a look.', wrong: '✗ Looks wrong.', stale: '~ Changed since it was checked.' }[ck]}</b> ${esc(q.check.note || '')}${q.check.fix && ck !== 'ok' ? `<div class="mt" style="margin-top:6px"><b>Suggested answer:</b> ${esc(q.check.fix)}</div>` : ''}<div class="row" style="margin-top:8px;gap:6px"><button class="btn btn-ghost btn-sm" id="recheck">Check again</button><button class="btn btn-ghost btn-sm" id="clearCheck">Dismiss</button></div></div>` : ''}
-    ${q.type === 'wheel' ? '' : `<div class="field"><label>${q.type === 'smash' ? 'The clue' : q.type === 'highlow' ? 'The highbrow clue' : q.type === 'rhyme' ? 'The first clue' : q.type === 'dingbat' ? 'Instruction on the screen (optional)' : q.type === 'tune' ? 'Wording on the screen (optional — the ask below sets a default)' : 'Question'}</label><textarea id="f_text" placeholder="${esc(placeholderFor(q.type))}">${esc(q.text)}</textarea></div>`}
+    ${q.type === 'wheel' ? '' : `<div class="field"><label>${q.type === 'smash' ? 'The clue' : q.type === 'highlow' ? 'The highbrow clue' : q.type === 'rhyme' ? 'The first clue' : q.type === 'dingbat' ? 'Instruction on the screen (optional)' : q.type === 'maze' ? 'Game title on the screen' : q.type === 'tune' ? 'Wording on the screen (optional — the ask below sets a default)' : 'Question'}</label><textarea id="f_text" placeholder="${esc(placeholderFor(q.type))}">${esc(q.text)}</textarea></div>`}
     <div id="typeBox"></div>
-    ${['wheel', 'tune', 'cards', 'behind', 'task', 'about', 'whosaid', 'intro', 'boxes'].includes(q.type) || q.kind === 'conundrum' ? '' : `<div class="field"><label>${q.type === 'pin' ? 'Picture to drop the pin on' : q.type === 'smash' ? 'The picture' : 'On the screen'}</label><div id="mediaBox"></div></div>`}
+    ${['wheel', 'tune', 'cards', 'behind', 'task', 'about', 'whosaid', 'intro', 'boxes', 'maze'].includes(q.type) || q.kind === 'conundrum' ? '' : `<div class="field"><label>${q.type === 'pin' ? 'Picture to drop the pin on' : q.type === 'smash' ? 'The picture' : 'On the screen'}</label><div id="mediaBox"></div></div>`}
     <div class="row" style="align-items:flex-end">
       <div class="field" style="max-width:180px${q.type === 'potato' ? ';display:none' : ''}"><label>${q.type === 'wipeout' ? 'Seconds per turn' : q.type === 'race' ? 'Race time limit (seconds)' : q.type === 'koth' ? 'Seconds to answer or buzz' : q.type === 'blockbusters' || q.type === 'chase' ? 'Seconds per question' : q.type === 'cards' ? 'Seconds for each call' : q.type === 'behind' ? 'Seconds for each answer' : q.type === 'task' ? (q.mode === 'photo' || !q.mode ? 'Seconds to take the photo' : 'Seconds for each task') : 'Time limit (seconds)'}</label><input type="number" id="f_time" min="${q.type === 'wipeout' ? 3 : 5}" max="${q.type === 'race' || q.type === 'task' ? 600 : 180}" value="${q.time}"></div>
       ${q.type === 'wipeout' ? `<div class="field" style="max-width:160px"><label>Points per right pick</label><input type="number" id="f_pick" min="0" max="5000" value="${q.pickPoints ?? 200}"></div><div class="field" style="max-width:160px"><label>Wipeout penalty</label><input type="number" id="f_penalty" min="0" max="5000" value="${q.penalty == null || +q.penalty === 500 ? 100 : q.penalty}"></div><div class="field" style="max-width:190px"><label>Look at the board first (seconds)</label><input type="number" id="f_study" min="0" max="60" value="${q.study ?? 20}"></div>` : ''}
@@ -1811,7 +1814,7 @@ function renderQForm() {
       ${(q.type === 'text' && q.kind !== 'conundrum') || q.type === 'highlow' || q.type === 'rhyme' || q.type === 'club' || q.type === 'dingbat' || q.type === 'tune' ? `<label class="check" style="margin-bottom:14px"><input type="checkbox" id="f_ai" ${q.ai !== false ? 'checked' : ''}> Let AI judge spelling and wording</label>` : ''}
       ${S.quiz.rounds.find((r) => r.id === q.round)?.practice ? '<span class="muted small" style="margin-bottom:14px">🧪 Practice: the whole round scores nothing</span>' : `<label class="check" style="margin-bottom:14px" title="Played in full, but the points don&#39;t count: good for showing people how a game works"><input type="checkbox" id="f_practice" ${q.practice ? 'checked' : ''}> 🧪 Practice: no points</label>`}
     </div>
-    ${['club', 'wheel', 'tune', 'cards', 'behind', 'intro', 'task', 'about', 'whosaid', 'draw', 'twenty', 'race', 'potato', 'koth', 'chase', 'blockbusters', 'wipeout', 'unique', 'boxes'].includes(q.type) ? '' : `<div class="field"><label>Why <span class="muted">— optional: a line shown under the right answer on the screen and the phones (a training note)</span></label><textarea id="f_why" rows="2" placeholder="e.g. A third time goes on paper: the form shows what was agreed.">${esc(q.why || '')}</textarea></div>`}
+    ${['club', 'wheel', 'tune', 'cards', 'behind', 'intro', 'task', 'about', 'whosaid', 'draw', 'twenty', 'race', 'potato', 'koth', 'chase', 'blockbusters', 'wipeout', 'unique', 'boxes', 'maze'].includes(q.type) ? '' : `<div class="field"><label>Why <span class="muted">— optional: a line shown under the right answer on the screen and the phones (a training note)</span></label><textarea id="f_why" rows="2" placeholder="e.g. A third time goes on paper: the form shows what was agreed.">${esc(q.why || '')}</textarea></div>`}
     ${q.kind === 'reveal' ? `<div class="row"><div class="field" style="max-width:240px"><label>How the picture is revealed</label><select id="f_rstyle"><option value="tiles" ${q.revealStyle !== 'blur' ? 'selected' : ''}>Tiles flip over one by one</option><option value="blur" ${q.revealStyle === 'blur' ? 'selected' : ''}>A blur slowly clears</option></select></div>${q.revealStyle === 'blur' ? '' : `<div class="field" style="max-width:140px"><label>Tiles (12–20)</label><input type="number" id="f_tiles" min="12" max="20" value="${q.tiles || 16}"></div>`}</div>` : ''}
     ${LQNT.xmHtml(q)}${LQNT.cueHtml(q)}
     <div id="problems"></div>`;
@@ -1909,7 +1912,7 @@ function renderSlideForm(q) {
   if ($('#mediaBox')) renderMediaBox(); showProblems();
 }
 /** Party games filled in by hand: the bank and the AI writer don't make them, so Swap and Bad question don't apply. */
-const HAND_MADE = ['task', 'about', 'whosaid', 'behind', 'intro', 'boxes'];
+const HAND_MADE = ['task', 'about', 'whosaid', 'behind', 'intro', 'boxes', 'maze'];
 /** 🔄 Swap (how 'swap': nothing wrong with it, it goes back into the bank unused) or 👎 Bad question (how 'reject': stamped
  *  rejected in the bank). Opens the bank browser scoped to this question's category so the GM picks the exact replacement
  *  themselves — no AI call, so this never depends on the AI account having credit. */
@@ -1983,6 +1986,11 @@ function renderTypeBox() {
     $('#cn_letters').oninput = (e) => { q.letters = LQ.conundrumWord(e.target.value); prev(); };
     $('#cn_shuffle').onclick = () => { q.letters = LQ.scrambleWord(q.answers[0]); $('#cn_letters').value = q.letters; prev(); };
     return;
+  }
+  if (q.type === 'maze') {
+    const tb = $('#typeBox');
+    tb.innerHTML = `<div class="field" style="max-width:360px"><label>Which game</label><select id="f_game">${Object.entries(LQMaze.GAMES).map(([k, m]) => `<option value="${k}" ${q.game === k ? 'selected' : ''}>${m.icon} ${esc(m.name)}</option>`).join('')}</select></div><p class="muted small">${esc(LQMaze.GAMES[q.game]?.how || '')}</p>`;
+    $('#f_game').onchange = (e) => { q.game = e.target.value; q.text = LQMaze.GAMES[q.game].name; q.time = LQMaze.GAMES[q.game].secs; touch(); renderQList(); renderQForm(); };
   }
   if (q.type === 'intro') {
     try { clearInterval(S.biPoll); S.biPlayer?.destroy?.(); } catch {}
@@ -2969,7 +2977,7 @@ function addMoreModal(roundId) {
     <div class="field"><label>Round name</label><input type="text" id="am_title" value="${esc(r.title)}" placeholder="e.g. 1990s music, British geography, Christmas films"></div>
     <div class="field"><label>Prompt for the AI <span class="muted">— optional, saved on the round</span></label><textarea id="am_brief" placeholder="Tell it what you want, as you'd tell a quizmaster. e.g. A sports round where every question is about Harry Kane: clubs, records, goals, England career.">${esc(r.brief)}</textarea></div>
     <div class="row"><div class="field" style="flex:0 1 110px"><label>How many</label><input type="number" id="am_n" value="4" min="1" max="40"></div>
-      <div class="field grow"><label>Question type</label><select id="am_t">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${k === def ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}</select></div></div>
+      <div class="field grow"><label>Question type</label><select id="am_t">${Object.entries(TYPES).filter(([k]) => k !== 'maze').map(([k, t]) => `<option value="${k}" ${k === def ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}</select></div></div>
     <div class="row"><div class="field" style="flex:0 1 170px"><label>Difficulty</label><select id="am_diff">${['mixed', 'easy', 'medium', 'hard'].map((d) => `<option value="${d}" ${(r.difficulty || 'mixed') === d ? 'selected' : ''}>${d[0].toUpperCase() + d.slice(1)}</option>`).join('')}</select></div>
       <div class="field grow"><label>Where they come from</label><select id="am_src"><option value="bank" ${r.source !== 'fresh' && r.source !== 'bankonly' ? 'selected' : ''}>🏦 The bank first, then the AI</option><option value="bankonly" ${r.source === 'bankonly' ? 'selected' : ''}>🏦 The bank only (no AI)</option><option value="fresh" ${r.source === 'fresh' ? 'selected' : ''}>✨ All freshly written by the AI</option></select></div></div>
     ${missN ? `<p class="muted small">This round is also still missing ${missN} (${esc(miss.map((x) => `${x.need} ${TYPES[x.type]?.label || x.type}`).join(', '))}); those are written too.</p>` : ''}

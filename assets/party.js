@@ -151,6 +151,7 @@ function partyState(s) {
     }
   }
   tmState(s); // Taskmaster on camera
+  mazeState(s); // Crystal Maze games (assets/maze.js)
   if (G.phase === 'question' && G.q?.task) {
     const g = G.q.task;
     s.task = { step: g.step, remainingMs: g.until ? Math.max(0, g.until - nowT) : 0, totalMs: g.total, code: G.code, key: question().id, got: Object.keys(g.photos), picks: g.step === 'show' ? g.picks : null };
@@ -631,6 +632,7 @@ function partyView(q, v, tok) {
   v.mine = drawSecret(wsNow.author, { mine: 1 });
 }
 function partyIntroSub(q) {
+  if (q.type === 'maze') return mazeGame(q).how;
   if (q.type === 'intro') return `The start of a song plays, then stops · tap your phone when you think the first sung word comes in · the closest guess wins ${q.prize ?? 1000}`;
   if (q.type === 'behind') { const n = LQ.behindOf(q).length, st = q.step ?? 100; return `${n} quick-fire questions, always answer the one BEFORE · ${q.time || 30} seconds each · ${st}, ${st * 2}, ${st * 3}… for each right answer in a row · one wrong and you're out`; }
   if (q.type === 'cards') return `${LQ.cardsOf(q).length} cards · 30 seconds to get through the lot on your phone · ${q.perCard ?? 200} for each right call · one wrong call and you're out · reach the end for ${q.prize ?? 500} more`;
@@ -644,6 +646,7 @@ function partyIntroSub(q) {
 // ---------------------------------------------------------------- the host screen
 function partyRenderQuestion() {
   const q = question();
+  if (q.type === 'maze') { if (G.q.maze) mazeRender(); return true; }
   if (q.type === 'cards') { if (G.q.pc) pcRender(); return true; }
   if (q.type === 'boxes') { if (G.bx) bxRender(); return true; }
   if (q.type === 'behind') { if (G.q.ob) obRender(); return true; }
@@ -669,6 +672,7 @@ function partyRenderQuestion() {
 }
 function partyReveal() {
   const q = question(), R = G.q?.results; if (!R) return false;
+  if (q.type === 'maze') { mazeReveal(); return true; }
   if (!['cards', 'task', 'whosaid', 'about', 'behind', 'intro'].includes(q.type)) return false;
   let body = '', pill = '';
   if (q.type === 'cards') {
@@ -718,6 +722,7 @@ function partyReveal() {
 }
 /** Marking (inside grade): the new types. */
 function partyGrade(q, byPlayer, PL, stats, entries, res, keys) {
+  if (q.type === 'maze') mazeGrade(q, byPlayer, PL, stats);
   if (q.type === 'cards') {
     const g = G.q.pc || { pts: {}, out: {}, winners: [], cards: [] };
     for (const pid of new Set([...livePids(), ...Object.keys(g.pts)])) {
@@ -778,6 +783,7 @@ function partyGrade(q, byPlayer, PL, stats, entries, res, keys) {
   }
 }
 function partyAnswerText(q) {
+  if (q.type === 'maze') return mazeAnswerText(q);
   if (q.type === 'intro') { const g = G.q?.bi, w = g ? (g.rank || biRank(g))[0] : null; return g ? `🎧 The first sung word came in at ${g.fw.toFixed(2)} s${w ? ': ' + pname(w.pid) + ' was closest' : ''}` : ''; }
   if (q.type === 'cards') { const w = G.q?.pc?.winners || []; return w.length ? `🏆 ${w.map(pname).join(', ')} made it to the end` : 'Nobody made it to the end'; }
   if (q.type === 'behind') { const g = G.q?.ob, w = g ? obWinners(g) : []; return w.length ? `🏆 ${w.map(pname).join(', ')} got all ${g.items.length}` : 'Nobody got them all'; }
@@ -788,6 +794,7 @@ function partyAnswerText(q) {
   return null;
 }
 function partyAnswerDisplay(q, pid) {
+  if (q.type === 'maze') return mazeAnswerDisplay(q, pid);
   if (q.type === 'intro') { const g = G.q.bi, x = g?.guesses?.[pid]; return x ? `${(x.ms / 1000).toFixed(2)} s (${Math.abs(x.ms - g.fw * 1000) < 50 ? 'dead on' : (Math.abs(x.ms - g.fw * 1000) / 1000).toFixed(2) + (x.ms < g.fw * 1000 ? ' early' : ' late')})` : '—'; }
   if (q.type === 'cards') { const g = G.q.pc, out = g && (g.out || g.outAt || {})[pid]; return !g ? '—' : g.winners.includes(pid) ? 'made it to the end 🏆' : out ? `out on card ${out + 1}` : g.pos?.[pid] ? `${g.pos[pid]} right when time ran out` : '—'; }
   if (q.type === 'behind') { const g = G.q.ob; if (!g) return '—'; const got = g.streak[pid] || 0; return got === g.items.length ? `all ${got} right 🏆` : pid in g.out ? `${got} right, out on Q${g.out[pid] + 1}` : `${got} right`; }
