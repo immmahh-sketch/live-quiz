@@ -5,10 +5,10 @@
 window.LQMaze = (() => {
   'use strict';
   const ZONES = {
-    aztec: { name: 'Aztec Zone', icon: '🏺', colour: '#d98324', dark: '#3a1f08', intro: 'Sun, stone and temple traps. Two games, then a few questions.' },
-    medieval: { name: 'Medieval Zone', icon: '🏰', colour: '#9a7bd0', dark: '#1f1533', intro: 'Dungeons, chests and drawbridges. Two games, then a few questions.' },
-    industrial: { name: 'Industrial Zone', icon: '🏭', colour: '#e2b93b', dark: '#2a2208', intro: 'Steam, pipes and pressure. Two games, then a few questions.' },
-    futuristic: { name: 'Futuristic Zone', icon: '🚀', colour: '#2bc4d8', dark: '#06252b', intro: 'Lights, lasers and falling crystals. Two games, then a few questions.' },
+    aztec: { name: 'Aztec Zone', icon: '🏺', colour: '#d98324', dark: '#3a1f08', intro: 'Sun, stone and temple traps. Three games, then a few questions.' },
+    medieval: { name: 'Medieval Zone', icon: '🏰', colour: '#9a7bd0', dark: '#1f1533', intro: 'Dungeons, chests and drawbridges. Three games, then a few questions.' },
+    industrial: { name: 'Industrial Zone', icon: '🏭', colour: '#e2b93b', dark: '#2a2208', intro: 'Steam, pipes and pressure. Three games, then a few questions.' },
+    futuristic: { name: 'Futuristic Zone', icon: '🚀', colour: '#2bc4d8', dark: '#06252b', intro: 'Lights, lasers and falling crystals. Three games, then a few questions.' },
   };
   const DOME_BASE = 10, DOME_PER = 5; // seconds in the Crystal Dome: a start for everyone, plus more for each crystal
 
@@ -267,6 +267,124 @@ window.LQMaze = (() => {
     return { destroy: stop };
   }
 
+  // ------------------------------------------------------------------ Aztec: Temple Pairs
+  function pairs(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), faces = ['🐍', '🗿', '🌞', '🐆', '🌽', '🦅', '🏺', '🔥'], cards = shuffled([...faces, ...faces], r);
+    let up = [], got = 0, t = null;
+    make(el, `<p class="mzhint">Turn the stones over two at a time and match all eight pairs.</p><div class="mzcount"></div><div class="mzgrid mzpairs" style="grid-template-columns:repeat(4,1fr)">${cards.map((_, i) => `<button class="mztile open" data-i="${i}"></button>`).join('')}</div>`);
+    const count = el.querySelector('.mzcount'), tiles = [...el.querySelectorAll('.mztile')], say = () => { count.textContent = `${got} of 8 pairs`; };
+    const hide = () => { clearTimeout(t); up.forEach((i) => { tiles[i].textContent = ''; tiles[i].className = 'mztile open'; }); up = []; };
+    tiles.forEach((b) => b.onpointerdown = () => {
+      const i = +b.dataset.i; if (up.length === 2) hide(); // a third tap does not have to wait for the two to turn back
+      if (b.textContent || up.includes(i)) return;
+      b.textContent = cards[i]; b.className = 'mztile'; up.push(i);
+      if (up.length < 2) return;
+      if (cards[up[0]] !== cards[up[1]]) { t = setTimeout(hide, 800); return; }
+      up.forEach((k) => tiles[k].classList.add('done')); up = []; got++; buzz(40); say(); onProgress(got / 8);
+      if (got === 8) onDone();
+    });
+    say();
+    return { destroy: () => clearTimeout(t) };
+  }
+
+  // ------------------------------------------------------------------ Medieval: Archery
+  function archery(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), NEED = 5;
+    let bow = 180, hits = 0, arrow = null, cool = 0, x = 60 + r() * 240, dir = r() < 0.5 ? 1 : -1, miss = 0;
+    make(el, `<p class="mzhint">Slide your finger to move the bow, lift it to shoot. The target is moving, so aim ahead. ${NEED} hits wins.</p>`);
+    const { c, g, at } = board(el);
+    const size = () => 30 - hits * 3, speed = () => 90 + hits * 32;
+    const move = (e) => { e.preventDefault(); bow = Math.max(22, Math.min(338, at(e).x)); };
+    let down = false;
+    c.onpointerdown = (e) => { down = true; try { c.setPointerCapture(e.pointerId); } catch {} move(e); };
+    c.onpointermove = (e) => { if (down) move(e); };
+    c.onpointerup = (e) => { if (!down) return; down = false; move(e); if (!arrow && cool <= 0 && hits < NEED) { arrow = { x: bow, y: 410 }; cool = 0.4; } };
+    c.onpointercancel = () => { down = false; };
+    const stop = loop(el, (dt) => {
+      cool -= dt; miss -= dt;
+      if (hits < NEED) {
+        x += dir * speed() * dt; if (x > 320) { x = 320; dir = -1; } if (x < 40) { x = 40; dir = 1; }
+        if (arrow) {
+          arrow.y -= 640 * dt;
+          if (arrow.y <= 80 + size()) {
+            if (Math.abs(arrow.x - x) <= size() + 4) { hits++; arrow = null; buzz(50); onProgress(hits / NEED); if (hits >= NEED) onDone(); }
+            else if (arrow.y < 40) { arrow = null; miss = 0.25; }
+          }
+        }
+      }
+      g.fillStyle = miss > 0 ? '#4a1420' : '#1f1533'; g.fillRect(0, 0, 360, 480);
+      g.fillStyle = '#3d5a2a'; g.fillRect(0, 440, 360, 40);
+      if (hits < NEED) [['#fff', 1], ['#e21b3c', 0.7], ['#fff', 0.45], ['#ffd60a', 0.22]].forEach(([col, k]) => { g.fillStyle = col; g.beginPath(); g.arc(x, 80, size() * k, 0, 7); g.fill(); });
+      g.strokeStyle = '#c98a3c'; g.lineWidth = 6; g.beginPath(); g.arc(bow, 452, 30, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      const a = arrow || (cool <= 0 && hits < NEED ? { x: bow, y: 410 } : null);
+      if (a) { g.strokeStyle = '#f3dfae'; g.lineWidth = 4; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x, a.y + 38); g.stroke(); g.fillStyle = '#cfd6ea'; g.beginPath(); g.moveTo(a.x, a.y - 12); g.lineTo(a.x - 7, a.y + 2); g.lineTo(a.x + 7, a.y + 2); g.fill(); }
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 24px sans-serif'; g.fillText(`${hits} / ${NEED}`, 180, 24);
+    });
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ Industrial: Crate Stacker
+  function stacker(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), NEED = 8, H = 40, BASE = { x: 110, w: 140 };
+    let stack = [BASE], w = BASE.w, x = 0, dir = 1, flash = 0, best = 0;
+    make(el, `<p class="mzhint">Tap to drop each crate. Anything hanging over the edge is lost. Stack ${NEED} to win; miss the pile and it all comes down.</p>`);
+    const { c, g } = board(el);
+    const fresh = () => { dir = r() < 0.5 ? 1 : -1; x = dir > 0 ? 0 : 360 - w; };
+    c.onpointerdown = (e) => {
+      e.preventDefault(); if (stack.length > NEED) return;
+      const top = stack[stack.length - 1];
+      let left = Math.max(x, top.x), right = Math.min(x + w, top.x + top.w);
+      if (Math.abs(x - top.x) <= 7 && Math.abs(w - top.w) < 1) { left = top.x; right = top.x + top.w; } // near enough is spot on
+      if (right - left < 8) { stack = [BASE]; w = BASE.w; flash = 0.4; buzz(200); return fresh(); }
+      w = right - left; stack.push({ x: left, w }); buzz(30);
+      const n = stack.length - 1; if (n > best) { best = n; onProgress(Math.min(1, n / NEED)); }
+      if (n >= NEED) return onDone();
+      fresh();
+    };
+    fresh();
+    const stop = loop(el, (dt) => {
+      const n = stack.length - 1;
+      if (n < NEED) { x += dir * (150 + n * 20) * dt; if (x + w > 360) { x = 360 - w; dir = -1; } if (x < 0) { x = 0; dir = 1; } }
+      flash -= dt;
+      g.fillStyle = flash > 0 ? '#5a0d16' : '#2a2208'; g.fillRect(0, 0, 360, 480);
+      const box = (bx, by, bw) => { g.fillStyle = '#c98a3c'; g.fillRect(bx, by, bw, H - 3); g.strokeStyle = '#6b4416'; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, H - 6); };
+      stack.forEach((s, i) => box(s.x, 440 - i * H, s.w));
+      if (n < NEED) box(x, 440 - stack.length * H - 14, w);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 24px sans-serif'; g.fillText(`${n} / ${NEED}`, 180, 26);
+    });
+    return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ Futuristic: Laser Run
+  function laser(el, { seed, onProgress, onDone }) {
+    const r = rng(seed), START = 444, GOAL = 34;
+    const beams = [376, 312, 248, 184, 118].map((y) => ({ y, on: 0.8 + r() * 0.5, off: 1.1 + r() * 0.6, at: r() * 3 }));
+    let y = START, walking = false, t = 0, zap = 0, over = false, best = 0;
+    make(el, '<p class="mzhint">Hold to walk, let go to stop. Get past the lasers to the crystal. A beam flickers just before it fires.</p>');
+    const { c, g } = board(el);
+    c.onpointerdown = (e) => { e.preventDefault(); walking = true; try { c.setPointerCapture(e.pointerId); } catch {} };
+    c.onpointerup = c.onpointercancel = c.onlostpointercapture = () => { walking = false; };
+    const stateOf = (b) => { const p = (t + b.at) % (b.on + b.off); return p < b.on ? 'on' : p > b.on + b.off - 0.35 ? 'warn' : 'off'; };
+    const stop = loop(el, (dt) => {
+      if (!over) {
+        t += dt; zap -= dt;
+        if (walking && zap <= 0) y -= 85 * dt;
+        if (beams.some((b) => stateOf(b) === 'on' && Math.abs(y - b.y) < 13)) { y = START; walking = false; zap = 0.5; buzz(200); }
+        const p = (START - y) / (START - GOAL); if (p > best + 0.15) { best = p; onProgress(Math.min(0.99, p)); }
+        if (y <= GOAL) { y = GOAL; over = true; onProgress(1); onDone(); }
+      }
+      g.fillStyle = zap > 0 ? '#5a0d16' : '#06252b'; g.fillRect(0, 0, 360, 480);
+      for (const b of beams) {
+        const s = stateOf(b); g.fillStyle = '#55597a'; g.fillRect(0, b.y - 9, 14, 18); g.fillRect(346, b.y - 9, 14, 18);
+        if (s === 'on') { g.strokeStyle = '#ff2b55'; g.lineWidth = 6; g.setLineDash([]); } else { g.strokeStyle = s === 'warn' && Math.floor(t * 14) % 2 ? '#ff8aa0' : 'rgba(255,255,255,.1)'; g.lineWidth = 2; g.setLineDash([8, 8]); }
+        g.beginPath(); g.moveTo(14, b.y); g.lineTo(346, b.y); g.stroke();
+      }
+      g.setLineDash([]); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '28px serif'; g.fillText('💎', 180, GOAL - 4);
+      g.fillStyle = walking ? '#ffd60a' : '#2bc4d8'; g.beginPath(); g.arc(180, y, 12, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    });
+    return { destroy: stop };
+  }
+
   // ------------------------------------------------------------------ the Crystal Dome
   /** secs long: gold tokens +50, silver -50. onScore(points) as they are tapped, onDone(points) at the end. */
   function dome(el, { seed, secs, onScore, onDone }) {
@@ -303,12 +421,16 @@ window.LQMaze = (() => {
   const GAMES = {
     steady: G('aztec', 'Steady Hand', '✋', 45, 'Drag the stone through the temple passage to the crystal. Touch a wall and you start again.', steady),
     key: G('aztec', 'Hidden Key', '🗝️', 45, 'Find three golden keys hidden in the clutter. Hot and cold clues show how near you are.', key),
+    pairs: G('aztec', 'Temple Pairs', '🗿', 60, 'Turn the stones over two at a time and match all eight pairs.', pairs),
     lock: G('medieval', 'Code Lock', '🔐', 60, 'Crack the four-number code on the chest. The colours tell you how close each guess was.', lock),
     needle: G('medieval', 'Stop the Needle', '⚙️', 40, 'Three winches hold the drawbridge. Stop the needle in the green to loosen each one.', needle),
+    archery: G('medieval', 'Archery', '🏹', 45, 'Slide to move your bow, lift your finger to shoot. Hit the moving target five times.', archery),
     pipes: G('industrial', 'Pipes', '🔧', 60, 'Turn the pipe pieces until the water runs from the tap to the boiler.', pipes),
     pump: G('industrial', 'Pump It', '💨', 40, 'Tap to keep the pressure in the green until the tank is full. Not too hard, not too soft.', pump),
+    stacker: G('industrial', 'Crate Stacker', '📦', 45, 'Tap to drop the sliding crate onto the pile. Stack eight without missing.', stacker),
     lights: G('futuristic', 'Copy the Lights', '🚥', 50, 'Watch the lights flash, then tap them back in the same order. Three rounds.', lights),
     catch: G('futuristic', 'Crystal Catch', '🧺', 40, 'Slide your tray to catch twelve falling crystals. Dodge the bombs.', catcher),
+    laser: G('futuristic', 'Laser Run', '🚨', 45, 'Hold to walk and let go to stop. Get past the lasers to the crystal.', laser),
     dome: G('dome', 'The Crystal Dome', '💎', DOME_BASE, `Your time is ${DOME_BASE} seconds plus ${DOME_PER} for every crystal you won. Tap gold tokens, dodge silver.`, dome),
   };
   return { ZONES, GAMES, DOME_BASE, DOME_PER, rng };
