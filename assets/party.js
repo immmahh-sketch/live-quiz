@@ -648,6 +648,7 @@ function partyIntroSub(q) {
 function partyRenderQuestion() {
   const q = question();
   if (q.type === 'maze') { if (G.q.maze) mazeRender(); return true; }
+  if (q.type === 'mystery') { if (G.q.mys) mysRender(); return true; }
   if (q.type === 'cards') { if (G.q.pc) pcRender(); return true; }
   if (q.type === 'boxes') { if (G.bx) bxRender(); return true; }
   if (q.type === 'behind') { if (G.q.ob) obRender(); return true; }

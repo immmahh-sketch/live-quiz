@@ -283,6 +283,10 @@ function render() {
   syncCamAsk(s);
   if (s.race && s.q) { syncRace(s); const el = $('#racePos'); if (el) el.outerHTML = racePlaceHtml(s); }
   const rc = P.race && P.race.qId === qId ? P.race : null;
+  // the murder mystery night draws (and keeps) its own screens
+  document.body.classList.toggle('mys', !!s.mys);
+  if (s.mys && s.phase === 'question' && !P.view) { P.viewKey = 'mys'; clearInterval(timerT); app.className = 'app'; return mysPhone(s); }
+  mysPhoneDrop();
   if (s.wheel && P.viewKey.startsWith(`${s.phase}:${qId}:`)) {
     // redraw only when a letter has turned, and flip only the new one (the rest stay put)
     const b = $('#pwof');
@@ -1235,6 +1239,7 @@ function bookPhone(s) {
   return `<div class="card" style="margin:12px 0;text-align:center">${mine.length ? mine.map((w) => `<div class="spotmine"><b>🏆 YOUR SPOT PRIZE</b><span>${esc(w.prize)}</span></div>`).join('') + '<p class="small" style="margin:6px 0">Book your wedding within 10 days to claim it.</p>' : ''}<a class="btn btn-primary btn-lg btn-block" href="${esc(url)}" target="_blank" rel="noopener">💍 Book your wedding date</a></div>`;
 }
 function finalHtml(s, r) {
+  if (s.mys) return `<div class="state"><div class="em">🕯️</div><h2>To be continued…</h2><p class="muted">Thank you, ${esc(P.name)}. Hold on to your theories: nobody leaves the house.</p></div>`;
   if (s.noScores) return `<div class="state"><div class="em">🙏</div><h2>Thank you, ${esc(P.name)}</h2><p class="muted">Book your next 121s this week, and ring Ward Hadaway before you act, not after.</p></div>`;
   const me = r?.rank;
   return `<div class="state" style="justify-content:flex-start"><div class="em">${me === 1 ? '🏆' : me === 2 ? '🥈' : me === 3 ? '🥉' : '🎉'}</div>

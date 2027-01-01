@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
 <link rel="stylesheet" href="assets/xmas.css?v=20261217a">
+<link rel="stylesheet" href="assets/mystery.css?v=20270103a">
 </head>
 <body class="host">
 <div class="stage" id="stage"><div class="stage-main"><span class="spinner"></span></div></div>
@@ -34,6 +35,8 @@
 <script src="assets/maze-games.js?v=20270102a"></script>
 <script src="assets/maze.js?v=20270102a"></script>
 <script src="assets/maze-team.js?v=20270102a"></script>
+<script src="assets/mystery-shared.js?v=20270103a"></script>
+<script src="assets/mystery.js?v=20270103a"></script>
 <script src="assets/party.js?v=20270102a"></script>
 <script src="assets/boxes.js?v=20261204d"></script>
 <script src="assets/letter.js"></script>
@@ -395,7 +398,7 @@ async function bootPlayQuiz() {
   try { r = await api('play_open', { id: PLAYQ }, { timeout: 30000 }); }                  // shared with a play link: anyone can
   catch { try { r = await api('get', { id: PLAYQ }, { timeout: 30000 }); }                 // not shared: the owner, signed in to the builder
     catch (e) { return fail(e.status === 401 || !LQ.hostPassword() ? "This quiz isn't shared for play. Ask whoever sent you the link to share it again." : e.message); } }
-  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid', 'maze']), all = quiz.questions.length;
+  const quiz = LQ.normalizeQuiz(r.quiz), skip = new Set(['slide', 'task', 'whosaid', 'maze', 'mystery']), all = quiz.questions.length;
   quiz.questions = quiz.questions.filter((q) => !skip.has(q.type) && LQ.validate(q).length === 0);
   quiz.rounds = quiz.rounds.filter((x) => quiz.questions.some((q) => q.round === x.id));
   quiz.settings = { ...quiz.settings, power: { on: false }, bounty: false };
@@ -741,6 +744,7 @@ function stateForPlayers() {
   // a warm-up: the whole scoreboard so far, for every phone in the game to see where it ranks
   if (G.phase === 'final' && G.warmup && G.warmSaved?.board) s.warm = { board: G.warmSaved.board.slice(0, 150), count: G.warmSaved.count, places: G.warmSaved.places || {}, test: !!G.warmSaved.test, solo: !!G.warmSolo, next: G.warmNext || undefined, bonus: G.warmBonus || undefined, untilText: G.warmUntil ? endsText(G.warmUntil) : undefined };
   partyState(s); // power cards, Play Your Cards Right, the task
+  mysState(s); // the murder mystery night: the case file, the card on screen, what each team has been told
   return s;
 }
 function broadcastState() {
@@ -860,6 +864,7 @@ function onAnswer({ pid, qId, answer, low, by, dev, say }) {
   if (G.q.uq) return uqAnswer(pid, answer);
   if (G.q.pc) return pcAnswer(pid, answer);
   if (G.q.maze) return mazeAnswer(pid, answer);
+  if (G.q.mys) return mysAnswer(pid, answer);
   if (G.q.ob) return obAnswer(pid, answer);
   if (G.q.bi) return biAnswer(pid, answer);
   if (G.q.task) return taskAnswer(pid, answer);
@@ -944,6 +949,7 @@ function primaryAction() {
   if (G.phase === 'slide') return nextFrom(G.qIndex);
   if (G.phase === 'typecard') return startCountdown(G.qIndex);
   if (G.phase === 'countdown') return startQuestion();
+  if (G.phase === 'question' && G.q?.mys) return mysNext();
   if (G.phase === 'question') return endQuestion();
   if (G.phase === 'reveal' && lossList().length && !G.q.lossShown) { G.q.lossShown = true; persist(); render(); broadcastState(); return; } // after the podium: who lost points
   if (G.phase === 'reveal' && PREVIEW) return; // nothing after the answer in a preview: play it again or close
@@ -1271,6 +1277,7 @@ function skipNow() {
 function skipItem() { if (typeof xmOn === 'function' && xmOn() && G.xm.screen) return; if (canSkip()) ask('Skip this one?', 'Nobody scores for it, and the quiz carries straight on to what comes next.', 'Skip it', 'Keep it').then((ok) => { if (ok) skipNow(); }); }
 function startCountdown(i) {
   markPlayed(i);
+  if (G.quiz.questions[i]?.type === 'mystery') { clearInterval(tickT); clearInterval(countT); G.qIndex = i; if (!G.startedAt) G.startedAt = new Date().toISOString(); return startQuestion(); } // no count-in: the story just carries on
   if (LQ.BANK_GAMES.includes(G.quiz.questions[i]?.type) || ['draw', 'twenty', 'unique', 'cards', 'behind', 'intro', 'maze'].includes(G.quiz.questions[i]?.type) || (G.quiz.questions[i]?.type === 'task' && !WARMUP)) return startRaceIntro(i); // a splash first; the race adds 3-2-1 and the pistol
   clearInterval(tickT); clearInterval(countT); if (typeof stopTune === 'function') stopTune(); G.raceIntro = null;
   G.qIndex = i; G.phase = 'countdown'; G.q = null; if (!G.startedAt) G.startedAt = new Date().toISOString(); clk(i);
@@ -1532,7 +1539,7 @@ const pname = (pid) => G.players[pid]?.name || 'Player', pem = (pid) => G.player
  *  camera (assets/quizcam.js fills it in and sizes it up); otherwise their emoji, as before. */
 const face = (pid, emoji) => `<span class="pface" data-pcam="${esc(pid || '')}"><span class="pface-em">${emoji || pem(pid)}</span></span>`;
 function livePids() { const live = Object.keys(G.players).filter((pid) => present.has(pid)); return live.length ? live : Object.keys(G.players); }
-const gameKind = () => G.q?.maze ? 'maze' : G.q?.bi ? 'bi' : G.q?.tm ? 'tm' : G.q?.pc ? 'pc' : G.q?.ob ? 'ob' : G.q?.task ? 'task' : G.q?.potato ? 'potato' : G.q?.koth ? 'koth' : G.q?.bb ? 'bb' : G.q?.chase ? 'chase' : G.q?.draw ? 'draw' : G.q?.uq ? 'uq' : '';
+const gameKind = () => G.q?.mys ? 'mys' : G.q?.maze ? 'maze' : G.q?.bi ? 'bi' : G.q?.tm ? 'tm' : G.q?.pc ? 'pc' : G.q?.ob ? 'ob' : G.q?.task ? 'task' : G.q?.potato ? 'potato' : G.q?.koth ? 'koth' : G.q?.bb ? 'bb' : G.q?.chase ? 'chase' : G.q?.draw ? 'draw' : G.q?.uq ? 'uq' : '';
 /** The question's bank as playable rows, shuffled once: the right answer, and option tokens for the phones (right answer's token maps to R:). */
 function gameRows(q, tok) {
   return shuffle(LQ.goodRows(q)).map((b) => ({ id: b.id, text: b.text, right: b.options[0].trim(), options: shuffle(b.options.map((o, oi) => ({ o: o.trim(), oi })).filter((x) => x.o)).map((x, i) => ({ k: tok((x.oi === 0 ? 'R:' : 'W:') + b.id), text: x.o, c: i })) }));
@@ -1543,7 +1550,7 @@ const isRight = (row, k) => !!row && G.q.keys[k] === 'R:' + row.id;
 /** Moves every game deadline on by d ms (after a pause). */
 function shiftGame(d) {
   const p = G.q?.potato; if (p) for (const b of p.bombs) { b.fuseEnd += d; b.startedAt += d; if (b.passBy) b.passBy += d; }
-  for (const g of [G.q?.koth, G.q?.bb, G.q?.chase, G.q?.draw, G.q?.uq, G.q?.pc, G.q?.task, G.q?.tm, G.q?.ob, G.q?.bi, G.q?.maze]) if (g?.until) g.until += d;
+  for (const g of [G.q?.koth, G.q?.bb, G.q?.chase, G.q?.draw, G.q?.uq, G.q?.pc, G.q?.task, G.q?.tm, G.q?.ob, G.q?.bi, G.q?.maze, G.q?.mys]) if (g?.until) g.until += d;
   if (G.q?.maze) G.q.maze.t0 += d;
   if (G.q?.tm?.openAt) G.q.tm.openAt += d; if (G.q?.tm?.spin) G.q.tm.spin.at += d;
 }
@@ -1556,9 +1563,10 @@ function gameTick() {
   paintClock();
   if (k === 'potato') return potatoTick(now);
   if (k === 'maze') mazeTick(now);
+  if (k === 'mys') mysTick(now);
   if (k === 'draw') drawTick(now);
   if (k === 'tm') tmTick(now);
-  if (g.until && now >= g.until) { g.until = 0; if (k === 'koth') kothStepDone(); else if (k === 'chase') chaseStepDone(); else if (k === 'draw') drawStepDone(); else if (k === 'uq') uqStepDone(); else if (k === 'pc') pcStepDone(); else if (k === 'ob') obStepDone(); else if (k === 'bi') biStepDone(); else if (k === 'tm') tmStepDone(); else if (k === 'task') taskStepDone(); else if (k === 'maze') mazeStepDone(); else bbStepDone(); }
+  if (g.until && now >= g.until) { g.until = 0; if (k === 'koth') kothStepDone(); else if (k === 'chase') chaseStepDone(); else if (k === 'draw') drawStepDone(); else if (k === 'uq') uqStepDone(); else if (k === 'pc') pcStepDone(); else if (k === 'ob') obStepDone(); else if (k === 'bi') biStepDone(); else if (k === 'tm') tmStepDone(); else if (k === 'task') taskStepDone(); else if (k === 'maze') mazeStepDone(); else if (k === 'mys') mysStepDone(); else bbStepDone(); }
   else if (k === 'koth' && g.step === 'answer') { const c = $('#kothCount'); if (c) c.textContent = Math.max(0, Math.ceil((g.until - now) / 1000)); }
 }
 function gameStop() { ask('Stop this game now?', 'Points scored so far are kept; nobody gets the winner\'s bonus unless they have already won.', 'Stop the game', 'Keep playing').then((ok) => { if (ok && G.phase === 'question') endQuestion(); }); }
@@ -2354,7 +2362,7 @@ function startQuestion() {
   const q = question();
   const { view, keys, rows } = buildView(q);
   if (typeof biCleanup === 'function') biCleanup();
-  const now = Date.now(), own = ['wipeout', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'behind', 'intro', 'boxes', 'maze'].includes(q.type) || (q.type === 'task' && !WARMUP); // these run their own clocks
+  const now = Date.now(), own = ['wipeout', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'behind', 'intro', 'boxes', 'maze', 'mystery'].includes(q.type) || (q.type === 'task' && !WARMUP); // these run their own clocks
   G.q = { view, keys, rows, startedAt: now, deadline: own ? null : now + q.time * 1000, answers: {}, results: null };
   if (q.kind === 'reveal') G.q.reveal = revealPlan(q, now);
   if (q.type === 'wheel') { G.q.wheelRevealed = (q.startLetters || '').toUpperCase().replace(/[^A-Z]/g, '').replace(/[AEIOU]/g, ''); /* no vowels, even to start */ G.q.nextReveal = now + (q.revealEvery || 4) * 1000; }
@@ -2364,6 +2372,7 @@ function startQuestion() {
   if (q.type === 'unique') { botClear(); uqStart(); startTick(); musicStart(q); return; }
   if (q.type === 'boxes') { botClear(); bxStart(); musicStart(q); return; } // no clocks: the captains take as long as they like
   if (q.type === 'maze') { botClear(); mazeStart(); startTick(); musicStart(q); return; }
+  if (q.type === 'mystery') { botClear(); startTick(); mysStart(); return; }
   if (q.type === 'behind') { botClear(); obStart(); startTick(); musicStart(q); return; }
   if (q.type === 'intro') { botClear(); biStart(); startTick(); return; } // no background music: the song is the music
   if (q.type === 'potato' || q.type === 'koth' || q.type === 'blockbusters' || q.type === 'chase' || q.type === 'draw') { botClear(); if (q.type === 'potato') potatoStart(); else if (q.type === 'koth') kothStart(); else if (q.type === 'chase') chaseStart(); else if (q.type === 'draw') drawStart(); else bbStart(); startTick(); musicStart(q); return; }
@@ -2420,7 +2429,7 @@ function wheelReveal() {
 async function endQuestion() {
   musicStop();
   if (G.phase !== 'question') return;
-  if (!['wipeout', 'race', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'task', 'behind', 'intro', 'maze'].includes(question()?.type)) sound('gong');
+  if (!['wipeout', 'race', 'potato', 'koth', 'blockbusters', 'chase', 'draw', 'unique', 'cards', 'task', 'behind', 'intro', 'maze', 'mystery'].includes(question()?.type)) sound('gong');
   clearInterval(tickT); botClear(); stopTune(); if (typeof biCleanup === 'function') biCleanup();
   G.phase = 'grading'; persist(); render(); broadcastState();
   partyBeforeGrade(); // a Copycat takes on their target's answer
@@ -3109,6 +3118,7 @@ function renderTypeCard() {
 function togglePause(want, quiet) {
   want = typeof want === 'boolean' ? want : !G.paused;
   if (want === !!G.paused) return;
+  mysPause(want);
   if (want) { G.paused = true; G.pausedAt = Date.now(); clearTimeout(autoT); musicPause(true); if (typeof biPause === 'function') biPause(true); }
   else {
     const d = Date.now() - (G.pausedAt || Date.now()); G.paused = false; G.pausedAt = 0; musicPause(false); if (typeof biPause === 'function') biPause(false, d);
@@ -3133,7 +3143,7 @@ function syncPause() {
 function hostBar(buttons) {
   const d = autoDelay();
   const hint = G.auto ? `runs itself · players can press Start and Next on their phones${TV ? ' · centre button for next' : ''}` : TV ? 'press the centre button for next' : 'press Space for next';
-  return `<div class="stage-bottom"><span class="muted small" style="opacity:.6">Game ${G.code} · ${players().length} players${G.test ? ` · 🧪 TEST GAME, ${G.bots.length} bots, nothing is saved` : G.bots?.length ? (WARMUP ? ` + ${G.bots.length} bots` : ` · test mode, ${G.bots.length} bots`) : ''} · ${hint}</span>${d ? `<div class="autobar" title="Moving on by itself"><i style="animation-duration:${d}ms"></i></div>` : ''}<div class="hostbar">${callBtn()}${canBack() && hostUi('screen', 'back') ? '<button class="btn btn-ghost" data-act="back" title="Go back one slide or question (←)">◀ Back</button>' : ''}${canSkip() && hostUi('screen', 'skip') ? '<button class="btn btn-ghost" data-act="skip" title="Leave this one without scoring it and go on to the next">Skip this question ⏭</button>' : ''}${G.auto && !['lobby', 'final'].includes(G.phase) && hostUi('screen', 'pause') ? `<button class="btn btn-ghost" data-act="pause" title="Stop the clock and hold this screen (P)">${G.paused ? '▶ Resume' : '⏸ Pause'}</button>` : ''}${G.bots?.length && G.phase === 'question' && hostUi('screen', 'hurry') ? '<button class="btn btn-ghost" data-act="hurry" title="The bots answer now">🤖 Hurry the bots up</button>' : ''}${G.brk && G.phase === 'slide' ? `${hostUi('screen', 'brkminus') ? '<button class="btn btn-ghost" data-act="brkminus">➖ 1 min</button>' : ''}${hostUi('screen', 'brkplus') ? '<button class="btn btn-ghost" data-act="brkplus">➕ 1 min</button>' : ''}` : ''}${buttons.includes('data-act="music"') || BHB() || G.phase === 'final' || !hostUi('screen', 'music') ? '' : `<button class="btn btn-ghost ${musicOn() ? 'on' : ''}" data-act="music" title="Background music on or off (M)">${musicOn() ? '🎵 Music: on' : '🔇 Music: off'}</button>`}${buttons}</div></div>`;
+  return `<div class="stage-bottom"><span class="muted small" style="opacity:.6">Game ${G.code} · ${players().length} players${G.test ? ` · 🧪 TEST GAME, ${G.bots.length} bots, nothing is saved` : G.bots?.length ? (WARMUP ? ` + ${G.bots.length} bots` : ` · test mode, ${G.bots.length} bots`) : ''} · ${hint}</span>${d ? `<div class="autobar" title="Moving on by itself"><i style="animation-duration:${d}ms"></i></div>` : ''}<div class="hostbar">${callBtn()}${canBack() && hostUi('screen', 'back') ? '<button class="btn btn-ghost" data-act="back" title="Go back one slide or question (←)">◀ Back</button>' : ''}${canSkip() && hostUi('screen', 'skip') ? '<button class="btn btn-ghost" data-act="skip" title="Leave this one without scoring it and go on to the next">Skip this ' + (question()?.type === 'mystery' ? 'part' : 'question') + ' ⏭</button>' : ''}${G.auto && !['lobby', 'final'].includes(G.phase) && hostUi('screen', 'pause') ? `<button class="btn btn-ghost" data-act="pause" title="Stop the clock and hold this screen (P)">${G.paused ? '▶ Resume' : '⏸ Pause'}</button>` : ''}${G.bots?.length && G.phase === 'question' && hostUi('screen', 'hurry') ? '<button class="btn btn-ghost" data-act="hurry" title="The bots answer now">🤖 Hurry the bots up</button>' : ''}${G.brk && G.phase === 'slide' ? `${hostUi('screen', 'brkminus') ? '<button class="btn btn-ghost" data-act="brkminus">➖ 1 min</button>' : ''}${hostUi('screen', 'brkplus') ? '<button class="btn btn-ghost" data-act="brkplus">➕ 1 min</button>' : ''}` : ''}${buttons.includes('data-act="music"') || BHB() || G.phase === 'final' || !hostUi('screen', 'music') ? '' : `<button class="btn btn-ghost ${musicOn() ? 'on' : ''}" data-act="music" title="Background music on or off (M)">${musicOn() ? '🎵 Music: on' : '🔇 Music: off'}</button>`}${buttons}</div></div>`;
 }
 /* ---------- the quiz night video call (Gather) ---------- */
 function callLabel() {
@@ -3836,6 +3846,7 @@ function renderScoreboard() {
 }
 function renderFinal() {
   if (G.warmup) return renderWarmFinal();
+  if (G.quiz.settings?.mystery) return mysFinal();
   if (G.quiz.settings?.noScores) { stage.innerHTML = `<div class="stage-top"><div class="pillbox"><span class="hpill">${esc(G.quiz.title)}</span></div></div>
     <div class="stage-main">${BHB() ? `<img src="${LQ.brand().logoLight}" alt="Black Horse Beamish" style="height:clamp(70px,14vh,150px)">` : ''}<h1 class="big">Thank you</h1><p class="slidebody" style="max-width:34em">Take the Coaching & Advice form, book your next 121s this week, and ring Ward Hadaway before you act, not after.</p></div>
     ${hostBar(`<button class="btn btn-ghost" data-act="builder">${TV ? '🏠 Home' : PREVIEW ? 'Close preview' : 'Back to builder'}</button>`)}`; bind(); return; }

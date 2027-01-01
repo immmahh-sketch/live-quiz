@@ -105,6 +105,7 @@ window.LQ = (() => {
     draw:   { label: 'Draw It',         icon: '🎨', blurb: 'One player draws a secret word on their phone and it appears live on the screen. Everyone else races to guess it. Quick guessers score, and so does the artist.' },
     twenty: { label: '20 Questions',    icon: '🕵️', blurb: 'Everyone has the same mystery person or thing to find. Players tap yes/no questions on their phones and guess whenever they like. The first three to crack it score; running out of questions or time costs points.' },
     cards:  { label: 'Play Your Cards Right', icon: '🃏', blurb: 'A row of cards, each hiding a number (a price, a year, a height), all on screen at once. Everyone races the row on their own phone against one 30-second clock: call Higher or Lower and, if you are right, the next card turns straight away. One wrong call and you are out; reach the end for the bonus.' },
+    mystery: { label: 'Murder mystery', icon: '🕯️', blurb: 'One part of a murder mystery night: the story, the suspects, the evidence, or a round of questioning from the phones. Built from a story file, not in the editor.' },
     maze:   { label: 'Crystal Maze game', icon: '💎', blurb: 'A real mini-game on every phone at once (steady hand, pipes, code lock, crystal catch and more). Beat it for a crystal; crystals buy time in the Crystal Dome.' },
     behind: { label: 'One Behind',      icon: '⏪', blurb: 'Quick-fire and always one question behind. The first question goes up with nothing to answer; from then on you type the answer to the LAST question while the next one is on the screen. 30 seconds each, no scores in between. The 1st right answer scores 100, the 2nd 200, the 3rd 300 and so on; one wrong (or no answer) and you sit out the rest. Pitch the questions so people have to think (not hard, never giveaways), with short answers.' },
     boxes:  { label: 'Box Clever',      icon: '📦', blurb: 'The team gambling quiz: 50 numbered boxes in five rows of categories, and the players split into teams with a voted-in captain. Each team starts with 10,000 points. On its turn the captain picks a box and how much to gamble; right doubles the stake, wrong loses it. Five one-use powers: Double bet, Swap, Make them answer, Make the host answer and 50:50. Built by script, not in the editor.' },
@@ -638,7 +639,7 @@ window.LQ = (() => {
    *  right after another question of the very same type, or when the quiz has switched them off altogether. */
   function typeCardShows(qs, i, settings) {
     const q = qs && qs[i], kind = (x) => x && (x.kind || x.type);
-    if (!q || q.type === 'slide' || kind(q) === 'task' || kind(q) === 'maze' || (settings && settings.noTypeCards)) return false;
+    if (!q || q.type === 'slide' || kind(q) === 'task' || kind(q) === 'maze' || kind(q) === 'mystery' || (settings && settings.noTypeCards)) return false;
     return i === 0 || kind(qs[i - 1]) !== kind(q);
   }
   /** What a type card actually says for question q of kind k — a per-quiz override (settings.typeIntros[k]) if the host

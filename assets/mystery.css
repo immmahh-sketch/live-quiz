@@ -1,0 +1,98 @@
+/* The murder mystery night: a dark, candle-lit look on the big screen and the phones. */
+.mysbg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 25% 20%, #2a1c12 0, #0c0d14 60%, #07080c 100%); overflow: hidden; }
+.mysbg img, .mysbg video { width: 100%; height: 100%; object-fit: cover; }
+.mysbg:not(.dim)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,6,10,.95) 0, rgba(5,6,10,.7) 30%, rgba(5,6,10,.05) 65%, rgba(5,6,10,.35) 100%); }
+.mysscene { display: contents; }
+.host .stage > .stage-main.mysstory, .host .stage > .stage-main.myssay, .host .stage > .stage-main.mysev, .host .stage > .stage-main.mysq, .host .stage > .stage-bottom { position: relative; z-index: 1; }
+.host .stage-main.mysstory { justify-content: flex-end; color: #f6efdf; text-align: center; }
+.host .stage-main.mysstory.title { justify-content: center; }
+.host .mysstory h1 { font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 4.4rem); margin: 0 0 .3em; text-shadow: 0 4px 24px #000; color: #f6efdf; }
+.host .myscap { max-width: 62em; margin: 0 auto 1vh; }
+.myswords { font-family: Georgia, serif; line-height: 1.5; color: #f1e8d4; }
+.host .mysstory .myswords { font-size: clamp(1.1rem, 2.2vw, 2rem); text-shadow: 0 2px 10px #000; margin: 0; }
+.mystag { color: #e8b45a; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: .9rem; margin-bottom: .4em; }
+.mysrole { color: #c9bfa8; font-weight: 700; }
+.host .stage-main.myssay, .host .stage-main.mysev { flex-direction: row; align-items: center; justify-content: center; gap: 4vw; color: #f6efdf; text-align: left; min-height: 0; }
+.host .myssay .mysportrait { height: min(72vh, 70vw); aspect-ratio: 9 / 16; object-fit: cover; border-radius: 18px; border: 2px solid rgba(232,180,90,.5); box-shadow: 0 20px 60px rgba(0,0,0,.6); background: #111; }
+.mysside { max-width: 34em; }
+.mysside h1 { font-family: Georgia, serif; font-size: clamp(1.8rem, 3.6vw, 3.2rem); margin: 0 0 .2em; color: #f6efdf; }
+.host .mysside .myswords { font-size: clamp(1.05rem, 1.9vw, 1.7rem); }
+.mysnote { color: #c9bfa8; font-weight: 700; }
+.host .mysevshow { width: min(60vw, 1000px); max-height: 74vh; display: flex; align-items: center; justify-content: center; }
+.host .mysevshow > * { max-height: 74vh; }
+.mysdoc { text-align: center; width: 100%; }
+.mysdoc img:not(.mysplan), .mysdoc video { max-width: 100%; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+.host .mysdoc img:not(.mysplan), .host .mysdoc video { max-height: 62vh; }
+.mysdoc p { color: #f1e8d4; font-family: Georgia, serif; font-size: 1.15rem; margin: .7em 0 0; }
+.mysdoc.note p { background: #efe4c9; color: #3a2a18; border-radius: 10px; padding: 10px 14px; display: inline-block; }
+.mysplan { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+.host .mysevshow .mysplan { width: auto; height: auto; max-height: 72vh; max-width: 60vw; }
+.myschat { background: #10141d; border: 1px solid #2b3346; border-radius: 22px; padding: 14px; width: min(100%, 520px); margin: 0 auto; text-align: left; color: #eef1f7; display: flex; flex-direction: column; gap: 10px; }
+.myschathead { font-weight: 800; border-bottom: 1px solid #2b3346; padding-bottom: 8px; display: flex; justify-content: space-between; }
+.myschathead span, .mysmsg small { color: #8f99ad; font-weight: 600; font-size: .8em; }
+.mysmsg { background: #1d2433; border-radius: 14px; padding: 9px 12px; }
+.mysmsg b { color: #e8b45a; display: block; font-size: .85em; }
+.mysmsg small { display: block; text-align: right; }
+.mysvoice { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.mysvoice i { flex: 1; height: 16px; background: repeating-linear-gradient(90deg, #6f7c99 0 3px, transparent 3px 6px); mask: linear-gradient(90deg, #000, #000 40%, rgba(0,0,0,.4)); border-radius: 3px; }
+.mysquote { color: #cdd4e4; }
+.mysblocked { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; background: #8a2c1c; color: #fff; padding: 8px 16px; border-radius: 30px; font-weight: 800; }
+.host .stage-main.mysq { color: #f6efdf; justify-content: center; gap: 2vh; }
+.mysqhead { display: flex; align-items: center; gap: 30px; justify-content: center; flex-wrap: wrap; }
+.mysqhead h1 { font-family: Georgia, serif; margin: 0; color: #f6efdf; font-size: clamp(1.8rem, 3.6vw, 3rem); }
+.mysclock { font-size: clamp(2rem, 4.5vw, 4rem); font-weight: 900; font-variant-numeric: tabular-nums; color: #e8b45a; }
+.mysclock.low { color: #ff7a66; }
+.mysfaces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.4vw; width: min(94vw, 1400px); margin: 0 auto; }
+.mysfaces figure { margin: 0; text-align: center; }
+.mysfaces img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; border: 2px solid rgba(232,180,90,.4); max-height: 38vh; }
+.mysfaces figcaption { font-weight: 800; margin-top: 4px; font-size: clamp(.75rem, 1.2vw, 1.05rem); }
+.mysteams { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.mysteam { background: rgba(255,255,255,.08); border-radius: 30px; padding: 6px 14px; font-weight: 800; display: flex; gap: 10px; }
+.mysteam b { color: #e8b45a; letter-spacing: .15em; }
+.mysteam.done { opacity: .55; }
+
+/* phones */
+body.mys { background: #0c0d14; color: #f1e8d4; }
+body.mys .app-top { color: #f1e8d4; }
+.mysp { padding: 10px 14px 100px; max-width: 620px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.mysp h2 { font-family: Georgia, serif; margin: 8px 0 2px; color: #f6efdf; }
+.mysp h3 { font-size: 1rem; margin: 16px 0 8px; color: #e8b45a; }
+.mysp.say, .mysp.story { text-align: center; }
+.mysp .mysportrait { width: min(70vw, 300px); aspect-ratio: 9 / 16; max-height: 52vh; object-fit: cover; border-radius: 16px; border: 2px solid rgba(232,180,90,.5); }
+.mysscenepic { width: 100%; border-radius: 14px; max-height: 45vh; object-fit: cover; }
+.mysp .myswords { text-align: left; font-size: 1.05rem; }
+.mysfoot { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #0c0d14 35%); z-index: 3; }
+body.mys .mysfoot .btn-ghost, body.mys .mysp .btn-ghost, body.mys .mysover .btn-ghost { color: #f1e8d4; border: 1px solid rgba(232,180,90,.5); background: #1a1c27; }
+.mysqbar { display: flex; justify-content: space-between; align-items: center; background: #1a1c27; border-radius: 12px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+.mysgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mysface { background: #1a1c27; border: 1px solid rgba(232,180,90,.35); border-radius: 12px; padding: 4px; color: #f1e8d4; font: inherit; font-size: .78rem; font-weight: 700; }
+.mysface img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 9px; display: block; }
+.mysface span { display: block; padding: 4px 2px; }
+.myswho { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+.myswho img { width: 84px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
+.mysopt { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(232,180,90,.4); background: #1a1c27; color: #f1e8d4; font: inherit; font-weight: 700; }
+.mysopt.alt { border-style: dashed; }
+.mysopt:disabled { opacity: .4; }
+.mysans { display: flex; gap: 10px; background: #1a1c27; border-radius: 12px; padding: 10px; margin-bottom: 8px; text-align: left; color: #f1e8d4; }
+.mysans img { width: 58px; height: 78px; object-fit: cover; border-radius: 8px; flex: none; }
+.mysans small { display: block; color: #c9bfa8; }
+.mysans p { font-family: Georgia, serif; margin: 6px 0; }
+.mysover { position: fixed; inset: 0; z-index: 60; background: rgba(5,6,10,.96); overflow-y: auto; color: #f1e8d4; }
+.mysoverin { max-width: 620px; margin: 0 auto; padding: 16px 16px 40px; text-align: center; box-sizing: border-box; }
+.mysover .mysportrait { width: min(58vw, 260px); aspect-ratio: 9 / 16; max-height: 44vh; object-fit: cover; border-radius: 16px; display: block; margin: 0 auto 10px; }
+.mysover small { color: #c9bfa8; }
+.mysover h2 { font-family: Georgia, serif; color: #f6efdf; margin: 4px 0; }
+.mysrow { display: flex; gap: 10px; justify-content: center; }
+.mysover.sheet .mysoverin { padding-top: 0; text-align: left; }
+.mystabs { position: sticky; top: 0; display: flex; gap: 6px; background: #0c0d14; padding: 10px 0; z-index: 2; }
+.mystabs button { flex: 1; padding: 10px 4px; border-radius: 10px; border: 1px solid #333a4d; background: #1a1c27; color: #f1e8d4; font: inherit; font-weight: 800; font-size: .82rem; }
+.mystabs button.on { background: #e8b45a; color: #1b1206; border-color: #e8b45a; }
+.mystabs button[data-mysshut] { flex: 0 0 44px; }
+.mysbody section { margin-bottom: 22px; }
+.mysbody h3 { font-family: Georgia, serif; margin: 2px 0 8px; color: #f6efdf; }
+@media (max-width: 800px) {
+  .host .stage-main.myssay, .host .stage-main.mysev { flex-direction: column; gap: 12px; }
+  .host .myssay .mysportrait { height: 38vh; }
+  .host .mysevshow, .host .mysevshow .mysplan { width: 94vw; max-width: 94vw; height: auto; }
+  .mysfaces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
