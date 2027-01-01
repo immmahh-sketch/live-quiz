@@ -124,7 +124,7 @@ function mysRender() {
     main = `<div class="stage-main mysstory${c.text ? '' : ' title'}"><div class="myscap">${c.who ? '<div class="mystag">The Inspector</div>' : ''}<h1>${mysEsc(c.title)}</h1>${c.text ? `<p class="myswords">${mysEsc(c.text)}</p>` : ''}</div></div>`;
   }
   const bg = q.step === 'story' && !c.plan && !c.portrait ? `<div class="mysbg">${mysMedia(c)}</div>` : '<div class="mysbg dim"></div>';
-  stage.innerHTML = `<div class="mysscene" data-myskey="${key}">${bg}</div>${mysBlocked ? '<div class="mysblocked">🔇 Click “Hear it again” to turn the sound on</div>' : ''}${main}${mysButtons(next)}`;
+  mysKeepClips(stage, () => { stage.innerHTML = `<div class="mysscene" data-myskey="${key}">${bg}</div>${mysBlocked ? '<div class="mysblocked">🔇 Click “Hear it again” to turn the sound on</div>' : ''}${main}${mysButtons(next)}`; });
   mysBind();
 }
 function mysRenderQuestions(q, g) {
@@ -142,8 +142,9 @@ function mysRenderQuestions(q, g) {
 }
 function mysFinal() {
   const last = mysData();
-  stage.innerHTML = `<div class="mysbg">${mysMedia({ image: mysQuiz()?.endImage })}</div><div class="stage-main mysstory"><div class="myscap"><h1>To be continued…</h1><p class="myswords">${last.file.length} exhibits in the case file. Hold on to your notes.</p></div></div>
-    ${hostBar(`<button class="btn btn-ghost" data-act="builder">${TV ? '🏠 Home' : PREVIEW ? 'Close preview' : 'Back to builder'}</button>`)}`;
+  const Q = mysQuiz();
+  mysKeepClips(stage, () => { stage.innerHTML = `<div class="mysbg">${mysMedia({ image: Q?.endImage, video: Q?.endVideo })}</div><div class="stage-main mysstory"><div class="myscap"><h1>To be continued…</h1><p class="myswords">${last.file.length} exhibits in the case file. Hold on to your notes.</p></div></div>
+    ${hostBar(`<button class="btn btn-ghost" data-act="builder">${TV ? '🏠 Home' : PREVIEW ? 'Close preview' : 'Back to builder'}</button>`)}`; });
   bind();
 }
 

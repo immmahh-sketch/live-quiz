@@ -2,10 +2,30 @@
  * No story is in this file or in this repository: every word, picture and recording comes from the quiz record. */
 const mysEsc = (s) => LQ.esc(String(s == null ? '' : s));
 
-/** A moving picture if there is one (silent, looping), otherwise the still. */
+/** A moving picture if there is one (silent, played once), otherwise the still. */
 function mysMedia(m, cls = '') {
-  if (m?.video) return `<video class="${cls}" src="${mysEsc(m.video)}" ${m.image ? `poster="${mysEsc(m.image)}"` : ''} autoplay muted loop playsinline></video>`;
+  if (m?.video) return `<video class="${cls}" src="${mysEsc(m.video)}" ${m.image ? `poster="${mysEsc(m.image)}"` : ''} autoplay muted playsinline></video>`;
   return m?.image ? `<img class="${cls}" src="${mysEsc(m.image)}" alt="">` : '';
+}
+
+// A film is seen once. One whose address ends #hold=<seconds> finishes with a seamless stretch from that second on:
+// the camera still, the snow or the fire still going. Only that stretch comes round again, until the screen moves on.
+document.addEventListener('ended', (e) => {
+  const v = e.target, m = v.tagName === 'VIDEO' && /#hold=([\d.]+)/.exec(v.getAttribute('src') || '');
+  if (m) { v.currentTime = +m[1]; v.play().catch(() => {}); }
+}, true);
+
+/** Draws a screen again without starting its films over: one already showing is carried into the new drawing. */
+function mysKeepClips(root, draw) {
+  const had = new Map([...root.querySelectorAll('video')].map((v) => [v.getAttribute('src'), v]));
+  draw();
+  for (const fresh of root.querySelectorAll('video')) {
+    const old = had.get(fresh.getAttribute('src'));
+    if (!old) continue;
+    old.className = fresh.className;
+    fresh.replaceWith(old);
+    if (!old.ended) old.play().catch(() => {});
+  }
 }
 
 /** The plan of the house: a picture that comes with the quiz. */

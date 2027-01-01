@@ -44,8 +44,8 @@ function mysDraw(s) {
   } else {
     body = `<div class="mysp story">${m.c.plan ? mysPlanImg(m.c.image) : mysMedia({ video: m.c.video, image: m.c.image }, m.c.portrait ? 'mysportrait' : 'mysscenepic')}<h2>${mysEsc(m.c.title)}</h2>${m.c.text ? `<p class="myswords">${mysEsc(m.c.text)}</p>` : ''}<p class="muted small">Listen to the big screen.</p></div>`;
   }
-  app.innerHTML = `<div class="app-top"><span>${mysEsc(P.name)}</span><span>${mysEsc(m.title || '')}</span><span></span></div><div id="mysroot">${body}</div>
-    <div class="mysfoot"><button class="btn btn-ghost btn-block" data-mysfile>🗂 Case file${m.file.length ? ` · ${m.file.length} exhibit${m.file.length === 1 ? '' : 's'}` : ''}</button></div>`;
+  mysKeepClips(app, () => { app.innerHTML = `<div class="app-top"><span>${mysEsc(P.name)}</span><span>${mysEsc(m.title || '')}</span><span></span></div><div id="mysroot">${body}</div>
+    <div class="mysfoot"><button class="btn btn-ghost btn-block" data-mysfile>🗂 Case file${m.file.length ? ` · ${m.file.length} exhibit${m.file.length === 1 ? '' : 's'}` : ''}</button></div>`; });
   $('[data-mysfile]').onclick = () => { MYSP.sheet = 'file'; mysSheet(m); };
   $$('[data-myswho]').forEach((b) => b.onclick = () => { MYSP.pick = b.dataset.myswho; MYSP.exMode = false; mysAgain(); });
   $$('[data-mysback]').forEach((b) => b.onclick = () => { if (MYSP.exMode) MYSP.exMode = false; else MYSP.pick = ''; mysAgain(); });
