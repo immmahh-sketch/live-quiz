@@ -237,12 +237,55 @@ function viewLogin(msg) {
 // ------------------------------------------------------------------ quiz list
 async function loadList() {
   view.innerHTML = '<p class="muted">Loading…</p>';
-  try { const r = await api('list'); S.quizzes = r.quizzes; } catch (e) { view.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
+  try { const r = await api('list'); takeQuizzes(r.quizzes); } catch (e) { view.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
   renderList();
+  checkLive();
   api('games').then((r) => renderGames(r.games)).catch(() => {});
   api('warmup_board').then(renderWarmups).catch(() => {});
   api('bank_status').then((r) => renderBankPanel(r)).catch(() => {});
 }
+// ------------------------------------------------------------------ "Live now"
+/** The server only remembers that a host screen opened a game, so a closed one would stay "Live now" for hours.
+ *  `hosted` is that memory; `live` is set only once a host screen is found to be really there. */
+function takeQuizzes(list) {
+  const was = new Map((S.quizzes || []).map((q) => [q.id, q.live]));
+  S.quizzes = list.map((q) => ({ ...q, hosted: q.live, live: q.live && was.get(q.id) === q.live ? q.live : '' }));
+}
+/** Is a host screen connected to this game? If we cannot tell (no connection), believe the server. */
+function hostThere(code) {
+  return new Promise((done) => {
+    let sbc = null, t = null, settled = false;
+    const end = (yes) => { if (settled) return; settled = true; clearTimeout(t); try { sbc?.removeAllChannels(); } catch {} done(yes); };
+    try {
+      sbc = LQ.client();
+      const ch = sbc.channel('quiz-' + code);
+      const here = () => Object.values(ch.presenceState()).flat().some((p) => p.role === 'host');
+      ch.on('presence', { event: 'sync' }, () => { if (here()) end(true); });
+      t = setTimeout(() => end(true), 8000);
+      ch.subscribe((st) => { if (st !== 'SUBSCRIBED') return; clearTimeout(t); t = setTimeout(() => end(here()), 3500); });
+    } catch { end(true); }
+  });
+}
+let liveChecking = false;
+async function checkLive() {
+  if (liveChecking) return;
+  liveChecking = true;
+  await Promise.all((S.quizzes || []).filter((q) => q.hosted).map(async (q) => {
+    const live = (await hostThere(q.hosted)) ? q.hosted : '';
+    const now = (S.quizzes || []).find((z) => z.id === q.id);
+    if (!now || now.live === live) return;
+    now.live = live;
+    const card = view.querySelector(`[data-kebab="${q.id}"]`)?.closest('.quizcard'); // only that card is redrawn
+    if (!card) return;
+    const box = document.createElement('div'); box.innerHTML = quizCard(now);
+    const fresh = box.firstElementChild; card.replaceWith(fresh); bindCards(fresh);
+  }));
+  liveChecking = false;
+}
+// a host screen closed while the builder is open: look again when they come back to it, and now and then
+const recheckLive = () => { if (document.visibilityState === 'visible' && view.querySelector('.quizcard')) checkLive(); };
+document.addEventListener('visibilitychange', recheckLive);
+setInterval(recheckLive, 30000);
 // ------------------------------------------------------------------ the question bank
 /** Counts per type, with a warning when a type is running low. Click a type to browse it. */
 function renderBankPanel(r) {
@@ -702,13 +745,8 @@ function renderList() {
     ...Object.entries(QUIZ_STATUSES).map(([k, s]) => ({ label: (S.statusFilter === k ? '✓ ' : '') + s.label, fn: () => { S.statusFilter = k; renderList(); } })),
     { label: (S.statusFilter === 'none' ? '✓ ' : '') + 'No status set', fn: () => { S.statusFilter = 'none'; renderList(); } },
   ]);
-  $$('[data-open]').forEach((b) => b.onclick = () => openQuiz(b.dataset.open));
+  bindCards(document);
   $$('[data-tnew]').forEach((b) => b.onclick = () => newFromTemplate(b.dataset.tnew));
-  $$('[data-host]').forEach((b) => b.onclick = () => window.open('host.html?quiz=' + b.dataset.host, '_blank'));
-  $$('[data-hostpanel]').forEach((b) => b.onclick = () => { window.open('host.html?quiz=' + b.dataset.hostpanel, '_blank'); panelWin(b.dataset.hostpanel); });
-  $$('[data-panel]').forEach((b) => b.onclick = () => panelWin(b.dataset.panel));
-  $$('[data-kebab]').forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.kebab); if (q) popMenu(e.currentTarget, kebabItems(q)); });
-  $$('[data-statusbtn]').forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.statusbtn); if (q) popMenu(e.currentTarget, statusItems(q)); });
   // tplCard's own Delete (quizCard's Delete now lives in kebabItems)
   $$('[data-del]').forEach((b) => b.onclick = async () => {
     const q = S.quizzes.find((x) => x.id === b.dataset.del);
@@ -780,6 +818,15 @@ async function togglePlay(id, on) {
   catch (e) { toast(e.message, true); }
   loadList();
 }
+/** The buttons on the quiz cards inside `root`. */
+function bindCards(root) {
+  $$('[data-open]', root).forEach((b) => b.onclick = () => openQuiz(b.dataset.open));
+  $$('[data-host]', root).forEach((b) => b.onclick = () => window.open('host.html?quiz=' + b.dataset.host, '_blank'));
+  $$('[data-hostpanel]', root).forEach((b) => b.onclick = () => { window.open('host.html?quiz=' + b.dataset.hostpanel, '_blank'); panelWin(b.dataset.hostpanel); });
+  $$('[data-panel]', root).forEach((b) => b.onclick = () => panelWin(b.dataset.panel));
+  $$('[data-kebab]', root).forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.kebab); if (q) popMenu(e.currentTarget, kebabItems(q)); });
+  $$('[data-statusbtn]', root).forEach((b) => b.onclick = (e) => { const q = S.quizzes.find((z) => z.id === b.dataset.statusbtn); if (q) popMenu(e.currentTarget, statusItems(q)); });
+}
 function quizCard(q) {
   const live = q.live && !q.traitors;
   const primary = q.traitors
@@ -839,7 +886,7 @@ async function traitorsPanel(id) {
   const close = () => { clearInterval(timer); try { wake?.release(); } catch {} try { sbc?.removeChannel(ch); } catch {} bg.remove(); };
   $('[data-x]', bg).onclick = close;
   let code = '';
-  try { const r = await api('list'); S.quizzes = r.quizzes; code = S.quizzes.find((q) => q.id === id)?.live || ''; } catch (e) { body.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
+  try { const r = await api('list'); takeQuizzes(r.quizzes); code = S.quizzes.find((q) => q.id === id)?.hosted || ''; if (code && !(await hostThere(code))) code = ''; } catch (e) { body.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
   if (!code) { body.innerHTML = '<p>This quiz is not being hosted right now.</p><p class="muted small">Press <b>▶ Host</b> on the laptop and open the lobby, then come back to this button.</p>'; return; }
   let wake = null; try { navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {}); } catch {}
   const pw = LQ.hostPassword();
@@ -1254,7 +1301,7 @@ async function hostNow() {
   // If a host screen already seems to be running this quiz (another tab, another device, a Fire Stick that's still on), check
   // before opening a second one — two host screens fighting over the same game confuses every player's phone.
   let live = '';
-  try { const r = await api('list'); live = r.quizzes.find((q) => q.id === S.quiz.id)?.live || ''; } catch {}
+  try { const r = await api('list'); live = r.quizzes.find((q) => q.id === S.quiz.id)?.live || ''; if (live && !(await hostThere(live))) live = ''; } catch {}
   if (live && !(await confirmBox('Launch the host screen?', `This quiz already looks like it's being hosted — game ${live}. Opening another host screen for it can make both fight over the same game. Launch anyway?`, 'Launch anyway'))) return;
   const panel = await panelChoice();
   window.open('host.html?quiz=' + S.quiz.id, '_blank');
