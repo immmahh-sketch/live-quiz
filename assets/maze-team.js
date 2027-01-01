@@ -38,6 +38,9 @@ function mzShowStandings() {
   main.appendChild(el);
 }
 
+/** Three padlocks that open as a team gets a third, two thirds and all the way. */
+const mzLocks = (p) => [1, 2, 3].map((k) => (p >= k / 3 - 0.001 ? '🔓' : '🔒')).join('');
+
 // ---------------------------------------------------------------- the games
 const MZ_GAMES = {
   pick: {
@@ -47,7 +50,7 @@ const MZ_GAMES = {
   },
   order: {
     init(g) {
-      const r = LQMaze.rng(g.seed), seqs = [3, 4, 5].map((len) => { const s = []; while (s.length < len) { const i = Math.floor(r() * MZ_ICONS.length); if (s.at(-1) !== i) s.push(i); } return s; });
+      const r = LQMaze.rng(g.seed), seqs = [4, 5, 5, 6, 7].map((len) => { const s = []; while (s.length < len) { const i = Math.floor(r() * MZ_ICONS.length); if (s.at(-1) !== i) s.push(i); } return s; });
       g.seqs = seqs; g.st = Array.from({ length: g.n }, () => ({ round: 0, at: 0, oops: 0 }));
       // the six idols are shared out round the team; in a big team two people hold the same one
       g.icons = {}; for (let t = 0; t < g.n; t++) { const m = mzMembers(t); m.forEach((p, k) => { g.icons[p] = m.length >= MZ_ICONS.length ? [k % MZ_ICONS.length] : MZ_ICONS.map((_, i) => i).filter((i) => i % m.length === k); }); }
@@ -55,36 +58,36 @@ const MZ_GAMES = {
     input(g, pid, a) {
       const t = mzTeamOf(pid), s = g.st[t], i = Math.round(+a.icon);
       if (!g.icons[pid]) { g.icons[pid] = [0, 1, 2, 3, 4, 5]; }
-      if (!g.icons[pid].includes(i) || s.round >= 3) return false;
+      if (!g.icons[pid].includes(i) || s.round >= g.seqs.length) return false;
       const seq = g.seqs[s.round];
       if (i === seq[s.at]) { s.at++; s.last = Date.now(); if (s.at >= seq.length) { s.round++; s.at = 0; sound('ding'); } }
       else if (s.at && i === seq[s.at - 1] && Date.now() - s.last < 1200) return false; // a second person pressing the same idol
       else { s.at = 0; s.oops = Date.now(); sound('wrong'); }
       return true;
     },
-    progress: (g, t) => { const s = g.st[t]; return (g.seqs.slice(0, s.round).reduce((a, q) => a + q.length, 0) + s.at) / 12; },
-    bot(g, b, dt) { const t = mzTeamOf(b.pid), s = g.st[t]; if (s.round < 3 && g.icons[b.pid]?.includes(g.seqs[s.round][s.at]) && chance(dt * (0.35 + b.skill * 0.4))) mazeTeamAnswer(b.pid, { icon: g.seqs[s.round][s.at] }); },
+    progress: (g, t) => { const s = g.st[t]; return (g.seqs.slice(0, s.round).reduce((a, q) => a + q.length, 0) + s.at) / g.seqs.reduce((a, q) => a + q.length, 0); },
+    bot(g, b, dt) { const t = mzTeamOf(b.pid), s = g.st[t]; if (s.round < g.seqs.length && g.icons[b.pid]?.includes(g.seqs[s.round][s.at]) && chance(dt * (0.35 + b.skill * 0.4))) mazeTeamAnswer(b.pid, { icon: g.seqs[s.round][s.at] }); },
     view(g) {
-      return MZ_TEAMS.slice(0, g.n).map((T, t) => { const s = g.st[t], seq = g.seqs[Math.min(2, s.round)], bad = Date.now() - s.oops < 900;
-        return `<div class="mzlane ${bad ? 'bad' : ''}" style="--tc:${T.colour}"><b class="mzlname">${T.icon} ${T.name}</b><div class="mzseq">${seq.map((i, k) => `<span class="${s.round >= 3 || k < s.at ? 'got' : k === s.at ? 'next' : ''}">${MZ_ICONS[i]}</span>`).join('')}</div><span class="mzlpct">${s.round >= 3 ? '🏆' : `Round ${s.round + 1} of 3`}</span></div>`; }).join('');
+      return MZ_TEAMS.slice(0, g.n).map((T, t) => { const s = g.st[t], all = g.seqs.length, seq = g.seqs[Math.min(all - 1, s.round)], bad = Date.now() - s.oops < 900;
+        return `<div class="mzlane ${bad ? 'bad' : ''}" style="--tc:${T.colour}"><b class="mzlname">${T.icon} ${T.name}</b><div class="mzseq">${seq.map((i, k) => `<span class="${s.round >= all || k < s.at ? 'got' : k === s.at ? 'next' : ''}">${MZ_ICONS[i]}</span>`).join('')}</div><span class="mzlpct">${s.round >= all ? '🏆' : `Round ${s.round + 1} of ${all}`}</span></div>`; }).join('');
     },
   },
   winch: {
     init(g) { g.st = Array.from({ length: g.n }, () => ({ h: 0 })); },
     input(g, pid, a) {
       const t = mzTeamOf(pid), size = Math.max(1, mzMembers(t).length), good = LQ.clamp(+a.good || 0, 0, 20), bad = LQ.clamp(+a.bad || 0, 0, 20);
-      g.st[t].h = LQ.clamp(g.st[t].h + (good * 0.75 - bad * 1.5) / 100 / size, 0, 1);
+      g.st[t].h = LQ.clamp(g.st[t].h + (good * 0.35 - bad * 0.8) / 100 / size, 0, 1);
       return false; // nothing the other phones need to know
     },
     progress: (g, t) => g.st[t].h,
     bot(g, b) { g.bn = g.bn || {}; const now = Date.now(); if (now - (g.bn[b.pid] || 0) < 1000) return; g.bn[b.pid] = now; const go = LQMaze.light(g.seed, (now - g.t0) / 1000); mazeTeamAnswer(b.pid, go ? { good: Math.round(2 + b.skill * 3) } : { bad: chance(0.15 * (1 - b.skill)) ? 2 : 0 }); },
     view(g) {
       const go = LQMaze.light(g.seed, (Date.now() - g.t0) / 1000);
-      return `<div class="mzlight ${go ? 'go' : 'stop'}">${go ? '🟢 PULL!' : '✋ HOLD!'}</div><div class="mzwinches">${MZ_TEAMS.slice(0, g.n).map((T, t) => `<div class="mzwinch" style="--tc:${T.colour}"><div class="mzshaft"><i style="height:${g.st[t].h * 100}%"></i><span style="bottom:${g.st[t].h * 82}%">🏰</span></div><b>${T.icon} ${T.name}</b><span>${Math.round(g.st[t].h * 100)}%</span></div>`).join('')}</div>`;
+      return `<div class="mzlight ${go ? 'go' : 'stop'}">${go ? '🟢 PULL!' : '✋ HOLD!'}</div><div class="mzwinches">${MZ_TEAMS.slice(0, g.n).map((T, t) => `<div class="mzwinch" style="--tc:${T.colour}"><div class="mzshaft"><i style="height:${g.st[t].h * 100}%"></i><span style="bottom:${g.st[t].h * 82}%">🏰</span></div><b>${T.icon} ${T.name}</b><span>${mzLocks(g.st[t].h)} ${Math.round(g.st[t].h * 100)}%</span></div>`).join('')}</div>`;
     },
   },
   valves: {
-    NEED: 15,
+    NEED: 45,
     init(g) {
       g.st = Array.from({ length: g.n }, () => ({ p: 35, in: 0 }));
       g.roles = {}; for (let t = 0; t < g.n; t++) { const m = mzMembers(t); m.forEach((p, k) => { g.roles[p] = m.length === 1 ? 'both' : k % 2 ? 'down' : 'up'; }); }
@@ -104,14 +107,14 @@ const MZ_GAMES = {
     progress: (g, t) => Math.min(1, g.st[t].in / MZ_GAMES.valves.NEED),
     bot(g, b, dt) { const x = g.st[mzTeamOf(b.pid)], role = g.roles[b.pid] || 'both'; if (!chance(dt * (0.8 + b.skill))) return; if (x.p < 54 && role !== 'down') mazeTeamAnswer(b.pid, { d: 1 }); else if (x.p > 62 && role !== 'up') mazeTeamAnswer(b.pid, { d: -1 }); },
     view(g) {
-      return `<div class="mzgauges">${MZ_TEAMS.slice(0, g.n).map((T, t) => { const x = g.st[t], ok = x.p >= 45 && x.p <= 70; return `<div class="mzvalve ${ok ? 'ok' : ''}" style="--tc:${T.colour}"><b>${T.icon} ${T.name}</b><div class="mzdial"><i class="band"></i><span style="left:${x.p}%"></span></div><div class="mztankbar"><i style="width:${MZ_GAMES.valves.progress(g, t) * 100}%"></i></div><small>💎 ${Math.min(MZ_GAMES.valves.NEED, x.in).toFixed(1)} of ${MZ_GAMES.valves.NEED} seconds in the green</small></div>`; }).join('')}</div>`;
+      return `<div class="mzgauges">${MZ_TEAMS.slice(0, g.n).map((T, t) => { const x = g.st[t], ok = x.p >= 45 && x.p <= 70; return `<div class="mzvalve ${ok ? 'ok' : ''}" style="--tc:${T.colour}"><b>${T.icon} ${T.name} ${mzLocks(MZ_GAMES.valves.progress(g, t))}</b><div class="mzdial"><i class="band"></i><span style="left:${x.p}%"></span></div><div class="mztankbar"><i style="width:${MZ_GAMES.valves.progress(g, t) * 100}%"></i></div><small>💎 ${Math.min(MZ_GAMES.valves.NEED, x.in).toFixed(1)} of ${MZ_GAMES.valves.NEED} seconds in the green</small></div>`; }).join('')}</div>`;
     },
   },
   drone: {
-    NEED: 8, FALL: 3.2,
+    NEED: 30, FALL: 3.2,
     init(g) {
       const r = LQMaze.rng(g.seed);
-      g.drops = Array.from({ length: 90 }, (_, i) => ({ at: i * 0.9, col: Math.floor(r() * 5), bad: r() < 0.28 }));
+      g.drops = Array.from({ length: 150 }, (_, i) => ({ at: i * 0.9, col: Math.floor(r() * 5), bad: r() < 0.28 }));
       g.st = Array.from({ length: g.n }, () => ({ col: 2, got: 0, seen: 0, moved: {} }));
       g.roles = {}; for (let t = 0; t < g.n; t++) { const m = mzMembers(t); m.forEach((p, k) => { g.roles[p] = m.length === 1 ? 'both' : k % 2 ? 'right' : 'left'; }); }
     },
@@ -135,7 +138,7 @@ const MZ_GAMES = {
     view(g) {
       const s = (Date.now() - g.t0) / 1000, F = MZ_GAMES.drone.FALL;
       return `<div class="mzskies">${MZ_TEAMS.slice(0, g.n).map((T, t) => { const x = g.st[t], live = g.drops.slice(x.seen).filter((d) => d.at <= s);
-        return `<div class="mzsky ${Date.now() - (x.hit || 0) < 500 ? 'bad' : ''}" style="--tc:${T.colour}"><b>${T.icon} ${T.name} · 💎 ${x.got} of ${MZ_GAMES.drone.NEED}</b><div class="mzair">${live.map((d) => `<span style="left:${d.col * 20 + 10}%;top:${((s - d.at) / F) * 86}%">${d.bad ? '💣' : '💎'}</span>`).join('')}<i style="left:${x.col * 20 + 10}%">🛸</i></div></div>`; }).join('')}</div>`;
+        return `<div class="mzsky ${Date.now() - (x.hit || 0) < 500 ? 'bad' : ''}" style="--tc:${T.colour}"><b>${T.icon} ${T.name} · 💎 ${x.got} of ${MZ_GAMES.drone.NEED} ${mzLocks(x.got / MZ_GAMES.drone.NEED)}</b><div class="mzair">${live.map((d) => `<span style="left:${d.col * 20 + 10}%;top:${((s - d.at) / F) * 86}%">${d.bad ? '💣' : '💎'}</span>`).join('')}<i style="left:${x.col * 20 + 10}%">🛸</i></div></div>`; }).join('')}</div>`;
     },
   },
 };
@@ -201,6 +204,6 @@ function mazeTeamState(s, g) {
   const M = MZ_GAMES[g.game];
   Object.assign(s.maze, { team: true, n: g.n, of: G.mzTeams.of, win: g.win, elapsedMs: Math.max(0, (G.paused ? G.pausedAt : Date.now()) - g.t0) });
   if (g.game !== 'pick') s.maze.tp = Array.from({ length: g.n }, (_, t) => Math.round(M.progress(g, t) * 100));
-  if (g.game === 'order') { s.maze.icons = g.icons; s.maze.seq = g.st.map((x) => ({ ids: g.seqs[Math.min(2, x.round)], at: x.round >= 3 ? 99 : x.at, round: x.round })); }
+  if (g.game === 'order') { s.maze.icons = g.icons; s.maze.seq = g.st.map((x) => ({ ids: g.seqs[Math.min(g.seqs.length - 1, x.round)], at: x.round >= g.seqs.length ? 99 : x.at, done: x.round >= g.seqs.length })); }
   if (g.roles) s.maze.roles = g.roles;
 }

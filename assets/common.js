@@ -719,7 +719,7 @@ window.LQ = (() => {
     return b;
   }
   try { setBrand(document.documentElement.dataset.brand || 'lq'); } catch {}
-  const DEFAULT_TIMES = { intro: 20, nearest: 25, draw: 60, catchphrase: 50, conundrum: 60, reveal: 40, survey: 30, unique: 25, choice: 20, text: 30, order: 45, pin: 25, match: 45, tf: 15, sort: 45, wipeout: 5, race: 120, smash: 30, wheel: 60, highlow: 40, rhyme: 30, club: 30, dingbat: 45, tune: 30, potato: 90, koth: 15, blockbusters: 20, chase: 15, twenty: 180, cards: 30, behind: 30, task: 120, about: 45, whosaid: 20, maze: 45 };
+  const DEFAULT_TIMES = { intro: 20, nearest: 25, draw: 60, catchphrase: 50, conundrum: 60, reveal: 40, survey: 30, unique: 25, choice: 20, text: 30, order: 45, pin: 25, match: 45, tf: 15, sort: 45, wipeout: 5, race: 120, smash: 30, wheel: 60, highlow: 40, rhyme: 30, club: 30, dingbat: 45, tune: 30, potato: 90, koth: 15, blockbusters: 20, chase: 15, twenty: 180, cards: 30, behind: 30, task: 120, about: 45, whosaid: 20, maze: 120 };
   const DEFAULT_SETTINGS = { maxPoints: 1000, minPoints: 500, defaultTime: 30, showAnswersOnPhones: true, timeByType: { ...DEFAULT_TIMES } };
 
   /** The time limit a question of this type gets by default in this quiz. */
@@ -785,7 +785,7 @@ window.LQ = (() => {
     if (type === 'slide') return { id: uid('q'), type: 'slide', text: '', body: '', time: 20, media: { kind: 'none' } };
     if (type === 'intro') return { id: uid('q'), type: 'intro', text: 'Beat the Intro', time: timeFor('intro', settings), media: { kind: 'youtube', url: '', videoId: '', start: 0 }, partial: false, song: '', artist: '', stopAt: 4, firstWordAt: 0, prize: 1000 };
     if (type === 'boxes') return { id: uid('q'), type: 'boxes', text: 'Box Clever', time: 0, media: { kind: 'none' }, partial: false, part: 1, cats: [], reserve: [], hostq: [] };
-    if (type === 'maze') return { id: uid('q'), type: 'maze', game: 'steady', text: 'Steady Hand', time: 45, media: { kind: 'none' }, partial: false };
+    if (type === 'maze') return { id: uid('q'), type: 'maze', game: 'steady', text: 'Steady Hand', time: 120, media: { kind: 'none' }, partial: false };
     if (type === 'behind') return { id: uid('q'), type: 'behind', text: 'One Behind: ', time: timeFor('behind', settings), media: { kind: 'none' }, partial: false, items: Array.from({ length: 10 }, () => ({ q: '', a: '' })), step: 100 };
     if (type === 'cards') return { id: uid('q'), type: 'cards', text: 'Play Your Cards Right: ', time: timeFor('cards', settings), media: { kind: 'none' }, partial: false, cards: Array.from({ length: 5 }, () => ({ label: '', value: '', n: null })), perCard: 200, prize: 500 };
     // Taskmaster: 'spin' (the wheel picks who does each task, on camera), 'all' (everyone at once, on camera) or 'photo'

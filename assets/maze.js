@@ -56,7 +56,7 @@ function mazeBot(b) {
     const ms = (g.secs[b.pid] || LQMaze.DOME_BASE) * 1000;
     return botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, { score: Math.round((ms / 1000) * (0.4 + b.skill)) * 50, done: true }); }, ms * 0.98);
   }
-  const wins = chance(0.25 + b.skill * 0.65), when = total * (0.25 + b.pace * 0.6);
+  const wins = chance(0.25 + b.skill * 0.6), when = total * (0.65 + b.pace * 0.3);
   for (const f of [0.3, 0.6]) botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, { p: f * (0.5 + b.skill * 0.5) }); }, when * f);
   if (wins) botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, { done: true }); }, when);
 }
@@ -65,7 +65,7 @@ function mazeState(s) {
   const g = G.phase === 'question' && G.q?.maze; if (!g) return;
   const now = G.paused ? G.pausedAt : Date.now();
   s.maze = { game: g.game, step: g.step, seed: g.seed, remainingMs: g.until ? Math.max(0, g.until - now - (g.step === 'play' ? MAZE_HOW_GRACE : 0)) : 0, totalMs: g.step === 'play' ? g.total - MAZE_HOW_GRACE : g.total,
-    done: Object.keys(g.done), pts: g.pts, secs: g.secs, crystals: Object.fromEntries(Object.keys(G.players).map((p) => [p, mazeCrystals(p)])) };
+    done: Object.keys(g.done), prog: g.team ? undefined : g.prog, pts: g.pts, secs: g.secs, crystals: Object.fromEntries(Object.keys(G.players).map((p) => [p, mazeCrystals(p)])) };
   if (g.team) mazeTeamState(s, g);
   else if (G.mzTeams) Object.assign(s.maze, { n: G.mzTeams.n, of: G.mzTeams.of });
 }
@@ -127,5 +127,5 @@ const mazeAnswerText = (q) => { const g = G.q?.maze; if (!g) return ''; return q
 function mazeAnswerDisplay(q, pid) {
   const g = G.q?.maze; if (!g) return '—';
   if (q.game === 'dome') return `${g.pts[pid] || 0} in the Dome`;
-  return pid in g.done ? `crystal in ${(g.done[pid] / 1000).toFixed(1)}s` : pid in g.prog ? 'locked in' : '—';
+  return pid in g.done ? `crystal in ${Math.round(g.done[pid] / 1000)}s` : pid in g.prog ? `locked in at ${Math.round(g.prog[pid] * 100)}%` : '—';
 }

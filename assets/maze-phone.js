@@ -24,9 +24,11 @@ function mazePhone(s, top) {
   mazeDrop();
   const node = document.createElement('div'); node.className = 'mzgame'; host.appendChild(node);
   const report = (answer, now) => { if (!now && Date.now() - mazeSentAt < 700) return; mazeSentAt = Date.now(); mazeSend(s, answer); };
+  // after a reload, carry on from the lock already reached
+  const locks = m.locks || 1, start = Math.floor((g.prog?.[me] || 0) * locks + 0.001);
   const seed = g.seed, opts = dome
     ? { seed: seed + me.length, secs: g.secs?.[me] || LQMaze.DOME_BASE + LQMaze.DOME_PER * mine, onScore: (score) => report({ score }), onDone: (score) => report({ score, done: true }, true) }
-    : { seed, onProgress: (p) => { if (p < 1) report({ p }); }, onDone: () => report({ done: true }, true) };
+    : { seed, start, onProgress: (p) => { if (p < 1) report({ p }, Math.abs(p * locks - Math.round(p * locks)) < 1e-6); }, onDone: () => report({ done: true }, true) };
   mazeLive = { key, node, handle: m.mount(node, opts) };
 }
 /** Between redraws: the pause cover, and a team controller's changing parts. */
@@ -68,7 +70,7 @@ function mazeTeamPhone(s, top) {
     const icons = g.icons?.[me] || [0, 1, 2, 3, 4, 5];
     node.innerHTML = `<p class="mzhint">Tap your idol when it is next. Shout for your team-mates!</p><div class="mzseq big"></div><div class="mzidols">${icons.map((i) => `<button class="mzidol" data-i="${i}">${MZP_ICONS[i]}</button>`).join('')}</div>${mine}`;
     tap('[data-i]', (b) => mazeSend(s, { icon: +b.dataset.i }));
-    update = (st) => { showMine(st); const q = st.maze.seq?.[t], el = node.querySelector('.mzseq'); if (q && el) el.innerHTML = q.round >= 3 ? '<span class="got">🏆</span>' : q.ids.map((i, k) => `<span class="${k < q.at ? 'got' : k === q.at ? 'next' : ''}">${MZP_ICONS[i]}</span>`).join(''); };
+    update = (st) => { showMine(st); const q = st.maze.seq?.[t], el = node.querySelector('.mzseq'); if (q && el) el.innerHTML = q.done ? '<span class="got">🏆</span>' : q.ids.map((i, k) => `<span class="${k < q.at ? 'got' : k === q.at ? 'next' : ''}">${MZP_ICONS[i]}</span>`).join(''); };
   } else if (g.game === 'winch') {
     node.innerHTML = `<p class="mzhint">Tap fast on green. Stop on red!</p><button class="mzbig mzpull">PULL</button>${mine}`;
     const btn = node.querySelector('.mzpull');
