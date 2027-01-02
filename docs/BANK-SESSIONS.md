@@ -57,7 +57,7 @@ Each session:
    Quality bar: facts you are sure of, UK spelling, no "Trick:" or "no:" corrections in the
    text, no duplicates of what is already in the file, a spread of easy to hard. Pub-quiz
    quality: nothing nursery-level, nothing only a specialist could know.
-3. Import: `LQ_PASSWORD=Buzzer-Round-1465 TOPICS=<slug> node tools/import-bank.mjs topics`
+3. Import: `LQ_PASSWORD=… TOPICS=<slug> node tools/import-bank.mjs topics`
    (run from the repo root; exact and near duplicates are skipped, so re-running is safe).
    Then `LQ_PASSWORD=… node tools/bank-missing.mjs bank/topics/<file>.json` lists anything skipped as a
    duplicate of a question already in the bank: replace those in the file with fresh ones and import again,
