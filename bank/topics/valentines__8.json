@@ -1,0 +1,17 @@
+[
+  {"type":"choice","text":"In Disney's 'Lady and the Tramp', which dish do the two dogs share in the famous romantic scene?","options":["Spaghetti","Pizza","A meat pie","A bowl of stew"],"difficulty":"easy"},
+  {"type":"choice","text":"Who played Sam, the murdered lover who lingers on as a spirit, in the 1990 film 'Ghost'?","options":["Patrick Swayze","Richard Gere","Kevin Costner","Tom Cruise"],"difficulty":"easy"},
+  {"type":"text","text":"In which stage and film musical do Danny and Sandy fall in love?","answers":["Grease"],"difficulty":"easy"},
+  {"type":"text","text":"In which fairy tale is a princess who pricked her finger on a spindle woken by a prince's kiss?","answers":["Sleeping Beauty","The Sleeping Beauty"],"difficulty":"easy"},
+  {"type":"text","text":"Who had a UK number one in 2003 with 'Crazy in Love'?","answers":["Beyoncé","Beyonce"],"difficulty":"easy"},
+  {"type":"tf","text":"Kylie Minogue and Jason Donovan's duet 'Especially for You' never reached number one in the UK.","answer":false,"difficulty":"easy"},
+  {"type":"choice","text":"Which church in Rome displays a flower-crowned skull said to be that of St Valentine?","options":["Santa Maria in Cosmedin","Santa Maria Maggiore","San Clemente","Santa Sabina"],"difficulty":"hard","wow":true},
+  {"type":"choice","text":"According to one tradition, St Valentine was bishop of which Italian town?","options":["Terni","Assisi","Orvieto","Spoleto"],"difficulty":"hard"},
+  {"type":"choice","text":"A town in which American state has become famous for re-posting thousands of valentines with a 'Loveland' postmark?","options":["Colorado","Ohio","Virginia","Vermont"],"difficulty":"hard","wow":true},
+  {"type":"choice","text":"In the traditional list of wedding anniversary gifts, which material marks thirteen years?","options":["Lace","Tin","Linen","Ivory"],"difficulty":"hard"},
+  {"type":"text","text":"On which tidal island off Anglesey can you see the ruins of a church dedicated to St Dwynwen?","answers":["Llanddwyn Island","Llanddwyn","Ynys Llanddwyn"],"difficulty":"hard","wow":true},
+  {"type":"text","text":"Which composer wrote the piano pieces known as 'Liebesträume', or 'Dreams of Love'?","answers":["Liszt","Franz Liszt"],"difficulty":"hard"},
+  {"type":"text","text":"Which composer wrote 'Salut d'Amour' as an engagement present for the woman he went on to marry?","answers":["Elgar","Edward Elgar","Sir Edward Elgar"],"difficulty":"hard","wow":true},
+  {"type":"text","text":"Which Cavalier poet wrote the love poem 'To Althea, from Prison'?","answers":["Richard Lovelace","Lovelace"],"difficulty":"hard"},
+  {"type":"tf","text":"A church in the Gorbals district of Glasgow holds relics said to be those of St Valentine.","answer":true,"difficulty":"hard","wow":true}
+]
