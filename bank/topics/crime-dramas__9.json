@@ -1,0 +1,14 @@
+[
+{"type":"choice","text":"Which actor played Sergeant Gavin Troy, Tom Barnaby's first sidekick in 'Midsomer Murders'?","options":["Daniel Casey","John Hopkins","Jason Hughes","Gwilym Lee"],"difficulty":"hard"},
+{"type":"choice","text":"Which actress played Sam Stewart, the chatty wartime driver in 'Foyle's War'?","options":["Honeysuckle Weeks","Anna Maxwell Martin","Romola Garai","Claire Skinner"],"difficulty":"hard"},
+{"type":"choice","text":"Which actor played the aristocratic detective in the BBC's 'The Inspector Lynley Mysteries'?","options":["Nathaniel Parker","Greg Wise","Ben Daniels","Jamie Glover"],"difficulty":"hard"},
+{"type":"text","text":"In 'Midsomer Murders', what is the first name of John Barnaby's wife?","answers":["Sarah","Sarah Barnaby"],"difficulty":"hard"},
+{"type":"text","text":"What was the name of the obsessive retired detective played by Alun Armstrong in 'New Tricks'?","answers":["Brian Lane","Brian","Lane"],"difficulty":"hard"},
+{"type":"text","text":"In 'Taggart', what was the surname of the detective Mike, played by James MacPherson, who went on to lead the team?","answers":["Jardine","Mike Jardine"],"difficulty":"hard"},
+{"type":"tf","text":"Tom Burke, who plays the private detective Strike, is the son of an actor who played Dr Watson opposite Jeremy Brett.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"The BBC police series 'Z-Cars' was set in a fictional town modelled on a district of Bristol.","answer":false,"difficulty":"hard"},
+{"type":"text","text":"Which American drama starred James Gandolfini as a New Jersey mob boss who sees a therapist?","answers":["The Sopranos","Sopranos"],"difficulty":"easy"},
+{"type":"text","text":"In which BBC drama does Cillian Murphy play the Birmingham gang leader Tommy Shelby?","answers":["Peaky Blinders"],"difficulty":"easy"},
+{"type":"choice","text":"In 'Breaking Bad', which school subject did Walter White teach before turning to crime?","options":["Chemistry","Physics","Biology","Mathematics"],"difficulty":"easy"},
+{"type":"choice","text":"The early series of the Netflix drama 'Narcos' follow the rise and fall of which Colombian drug lord?","options":["Pablo Escobar","Joaquín Guzmán","Carlos Lehder","Manuel Noriega"],"difficulty":"easy"}
+]
