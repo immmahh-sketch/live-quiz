@@ -261,7 +261,7 @@ window.LQNT = (() => {
     $('.modal', m).style.maxWidth = '720px';
     const draw = () => {
       $('#cm_zones', m).innerHTML = Object.entries(Z).map(([id, z]) => {
-        const on = st.zones.includes(id), games = Object.values(MG).filter((g) => g.zone === id).map((g) => `${g.icon} ${g.name}${g.team ? ' (team)' : ''}`).join(' · ');
+        const on = st.zones.includes(id), games = Object.values(MG).filter((g) => g.zone === id && !g.warm).map((g) => `${g.icon} ${g.name}${g.team ? ' (team)' : ''}`).join(' · ');
         return `<div class="row" style="gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><button class="btn btn-sm ${on ? 'btn-primary' : 'btn-ghost'}" data-z="${id}" style="width:190px">${z.icon} ${z.name}</button><span class="muted small" style="order:3;flex-basis:100%">${games}</span><select data-zc="${id}" style="max-width:200px" ${on ? '' : 'disabled'}>${cats.map((c) => `<option value="${esc(c)}" ${st.cats[id] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
       }).join('');
       $$('[data-z]', m).forEach((b) => b.onclick = () => { const id = b.dataset.z; st.zones = st.zones.includes(id) ? st.zones.filter((x) => x !== id) : Object.keys(Z).filter((x) => x === id || st.zones.includes(x)); draw(); });
@@ -284,7 +284,7 @@ window.LQNT = (() => {
         slide('💎 How it works', cell ? `One player from each team goes into the cell. Their game is on the big screen, so shout your advice! Your phone shows their screen too: tap it to point.\n\nGet out in time and your team wins a crystal. Run out of time and you are locked in, unless your team spends a crystal to free you.\n\nAt the end comes the Crystal Dome: ${LQMaze.DOME_BASE} seconds, plus ${LQMaze.DOME_PER} for every crystal your team holds. Anyone still locked in misses it.` : `In an individual game, everyone plays on their own phone. Beat it before the clock runs out and you win a crystal, plus points for speed.\n\n${teams ? 'In a team game, the action is on the big screen and your phone is the controller. Everyone in the winning team gets a crystal.\n\n' : ''}At the end comes the Crystal Dome. Everyone gets ${LQMaze.DOME_BASE} seconds, plus ${LQMaze.DOME_PER} more for every crystal.`, { theme: 'crystal', zone: 'dome' }), ...(teams ? [game('pick')] : [])]);
       st.zones.forEach((id, i) => {
         const z = Z[id];
-        addRound(z.name, '', [slide(z.name, z.intro, { theme: 'crystal', zone: id }), ...shuffle(Object.keys(MG).filter((k) => MG[k].zone === id && !MG[k].team)).slice(0, solo).map(game), ...(teams ? Object.keys(MG).filter((k) => MG[k].zone === id && MG[k].team).map(game) : [])]);
+        addRound(z.name, '', [slide(z.name, z.intro, { theme: 'crystal', zone: id }), ...shuffle(Object.keys(MG).filter((k) => MG[k].zone === id && !MG[k].team && !MG[k].warm)).slice(0, solo).map(game), ...(teams ? Object.keys(MG).filter((k) => MG[k].zone === id && MG[k].team).map(game) : [])]);
         if (n) { const cat = st.cats[id], choice = Math.max(1, Math.ceil(n * 0.7)), mix = n > choice ? { choice, text: n - choice } : { choice: n }; rounds.push({ id: uid('r'), title: cat, intro: `${z.name} questions`, brief: '', mix, count: n, types: Object.keys(mix), practice: false, source: 'bankonly' }); }
         if (mins && st.zones.length > 1 && i === Math.ceil(st.zones.length / 2) - 1) addRound('Half-time', '', [slide('Half-time!', 'Top up your drinks and compare crystals. Back in a few minutes.', { break: true, breakMins: mins })]);
       });

@@ -308,6 +308,7 @@ function render() {
   if (key === P.viewKey) { tickTimer(); tickBreak(); if (s.draw) drawUpdate(s); if (s.maze) mazeSync(s); return; }
   P.viewKey = key;
   clearInterval(timerT);
+  if (window.mazeHold?.(s)) return; // the warm-up's result screen stays until the next thing starts
   if (!(s.phase === 'question' && s.maze)) window.mazeDrop?.();
   if (!(s.phase === 'question' && s.wipe)) app.className = 'app';
   const r = myResult();

@@ -6,7 +6,15 @@ const MAZE_OVER_MS = 7000;
 const mazeGame = (q) => LQMaze.GAMES[q?.game] || LQMaze.GAMES.steady;
 /** How many crystals a player holds: one per game beaten (kept by question, so asking one again never gives two). */
 const mazeCrystals = (pid) => (mzCellMode() ? (G.mzTeams?.of?.[pid] === undefined ? 0 : mzGems(G.mzTeams.of[pid])) : Object.keys(G.crystals?.[pid] || {}).length); // in the cell the team shares them (maze-cell.js)
-const mazeDomeSecs = (pid) => LQMaze.DOME_BASE + LQMaze.DOME_PER * mazeCrystals(pid);
+const mazeDomeSecs = (pid, q = question()) => (+q?.base || LQMaze.DOME_BASE) + (+q?.per || LQMaze.DOME_PER) * mazeCrystals(pid);
+/** "Challenge" rules (the warm-up): each player steps in when ready, against their own clock, with lives; out of either and they are locked in. */
+const mazeChallenge = (q) => !!q && q.type === 'maze' && (!!q.challenge || !!mazeGame(q).warm) && !mazeGame(q).team && !mzCellMode();
+const MAZE_READY_MS = 120000; // how long anyone has to press the button before the door shuts for them
+/** Which challenge games each player has won, lost or still to come: [1, 0, null, ...] in the order they are played. */
+function mazeRack(pid) {
+  return G.quiz.questions.map((q, i) => [q, i]).filter(([q]) => q.game !== 'dome' && mazeChallenge(q))
+    .map(([q, i]) => (G.crystals?.[pid]?.[q.id] ? 1 : i < G.qIndex || (i === G.qIndex && (G.q?.maze?.step === 'over' || G.q?.maze?.ch?.failed[pid])) ? 0 : null));
+}
 
 function mazeStart(afterVote) {
   const q = question(), dome = q.game === 'dome', pids = livePids().filter((p) => !mzcLocked(p));
@@ -14,10 +22,11 @@ function mazeStart(afterVote) {
   if (mzCellMode() && !dome) return mzCellStart(q);
   if (dome && mzCellMode() && !afterVote && mzcLastChance(q)) return;
   mzcDrop();
-  const secs = {}; if (dome) for (const pid of pids) secs[pid] = mazeDomeSecs(pid);
+  const secs = {}; if (dome) for (const pid of pids) secs[pid] = mazeDomeSecs(pid, q);
+  const ch = mazeChallenge(q) ? { lives: dome ? 0 : +q.lives || 3, secs: +q.time || mazeGame(q).secs, entered: {}, left: {}, failed: {} } : null;
   const total = dome ? Math.max(LQMaze.DOME_BASE, ...Object.values(secs)) * 1000 : (+q.time || mazeGame(q).secs) * 1000;
-  G.q.maze = { game: q.game, step: 'play', until: 0, total: 0, seed: 1 + Math.floor(Math.random() * 1e9), secs, prog: {}, done: {}, pts: {}, t0: Date.now() };
-  stepTo(G.q.maze, 'play', total + MAZE_HOW_GRACE); sound('go');
+  G.q.maze = { game: q.game, step: 'play', until: 0, total: 0, seed: 1 + Math.floor(Math.random() * 1e9), secs, prog: {}, done: {}, pts: {}, t0: Date.now(), ...(ch ? { ch } : {}) };
+  stepTo(G.q.maze, 'play', (ch ? MAZE_READY_MS : total) + MAZE_HOW_GRACE); sound('go');
   persist(); mazeRender(); broadcastState();
   for (const b of G.bots || []) mazeBot(b);
 }
@@ -28,27 +37,52 @@ function mazeAnswer(pid, a) {
   if (g.step !== 'play' || mzcLocked(pid)) return;
   if (g.team) return mazeTeamAnswer(pid, a);
   if (pid in g.done) return;
-  const dome = g.game === 'dome', elapsed = Date.now() - g.t0;
+  const dome = g.game === 'dome', ch = g.ch;
+  if (ch) {
+    const limit = dome ? g.secs[pid] || (g.secs[pid] = mazeDomeSecs(pid)) : ch.secs;
+    if (a.enter) {
+      if (!(pid in ch.entered)) { ch.entered[pid] = Date.now(); if (!dome) ch.left[pid] = ch.lives; g.until = Math.max(g.until, Date.now() + limit * 1000 + 3000 + MAZE_HOW_GRACE); persist(); broadcastState(); }
+      return;
+    }
+    if (pid in ch.failed || !(pid in ch.entered)) return;
+    if (!dome && a.lives !== undefined) ch.left[pid] = Math.min(ch.left[pid] ?? ch.lives, LQ.clamp(Math.round(+a.lives || 0), 0, ch.lives));
+    if (a.fail) { ch.failed[pid] = a.fail === 'lives' ? 'lives' : 'time'; g.prog[pid] = LQ.clamp(+a.p || 0, 0, 0.99); sound('trombone'); return mazeCheckAllIn(g, true); }
+  }
+  const elapsed = Date.now() - (ch?.entered[pid] ?? g.t0);
   if (dome) {
     if (!(pid in g.secs)) g.secs[pid] = mazeDomeSecs(pid);
     const most = Math.ceil(elapsed / 1000) * 600; // nobody can tap more than six tokens a second
     g.pts[pid] = LQ.clamp(Math.round(+a.score || 0), 0, most); g.prog[pid] = Math.min(1, elapsed / (g.secs[pid] * 1000));
     if (a.done) { g.done[pid] = elapsed; g.prog[pid] = 1; sound('ding'); }
   } else if (a.done) {
-    const ms = (g.total - MAZE_HOW_GRACE) || 1;
-    g.done[pid] = elapsed; g.prog[pid] = 1; g.pts[pid] = 500 + Math.round(500 * Math.max(0, 1 - elapsed / ms));
+    const ms = (ch ? ch.secs * 1000 : g.total - MAZE_HOW_GRACE) || 1;
+    g.done[pid] = elapsed; g.prog[pid] = 1;
+    // challenge: 400 for the crystal, up to 300 for speed, up to 300 for the lives kept
+    g.pts[pid] = ch ? 400 + Math.round(300 * Math.max(0, 1 - elapsed / ms)) + Math.round(300 * (ch.left[pid] ?? 0) / ch.lives) : 500 + Math.round(500 * Math.max(0, 1 - elapsed / ms));
     G.crystals = G.crystals || {}; (G.crystals[pid] = G.crystals[pid] || {})[question().id] = 1;
     sound('ding');
   } else g.prog[pid] = LQ.clamp(+a.p || 0, 0, 0.99);
+  mazeCheckAllIn(g, !!a.done);
+}
+/** After a report: end the game once everyone who matters has finished or been locked in. */
+function mazeCheckAllIn(g, finished) {
   // in a warm-up the bots are only company: nobody waits for them to finish
-  const waiting = livePids().filter((p) => G.players[p] && !(p in g.done) && !mzcLocked(p) && !(WARMUP && p.startsWith('p_bot')));
-  if (a.done && !waiting.length) return mazeOver();
-  persist(); mazePaint(); if (a.done) broadcastState();
+  const waiting = livePids().filter((p) => G.players[p] && !(p in g.done) && !g.ch?.failed[p] && !mzcLocked(p) && !(WARMUP && p.startsWith('p_bot')));
+  if (finished && !waiting.length) return mazeOver();
+  persist(); mazePaint(); if (finished) broadcastState();
 }
 
 function mazeOver() {
   const g = G.q.maze; if (!g || g.step === 'over') return;
-  botClear(); if (g.team) mazeTeamFinish(g); if (g.cell) mzCellFinish(g); stepTo(g, 'over', MAZE_OVER_MS); sound(g.game === 'pick' || Object.keys(g.done).length ? 'fanfare' : 'trombone');
+  botClear(); if (g.team) mazeTeamFinish(g); if (g.cell) mzCellFinish(g);
+  // bots still out when the player finishes get the go that was settled for them
+  for (const [pid, p] of Object.entries(g.plan || {})) {
+    if (!G.players[pid] || pid in g.done || pid in g.ch.failed || !p.win) continue;
+    g.done[pid] = p.at; g.prog[pid] = 1; g.pts[pid] = 400 + Math.round(300 * Math.max(0, 1 - p.at / (g.ch.secs * 1000))) + p.win * 100;
+    G.crystals = G.crystals || {}; (G.crystals[pid] = G.crystals[pid] || {})[question().id] = 1;
+  }
+  if (g.ch) for (const p of Object.keys(G.players)) if (!(p in g.done) && !(p in g.ch.failed) && g.game !== 'dome') g.ch.failed[p] = 'time';
+  stepTo(g, 'over', g.ch ? 30000 : MAZE_OVER_MS); // a challenge waits for the player to press Next sound(g.game === 'pick' || Object.keys(g.done).length ? 'fanfare' : 'trombone');
   persist(); mazeRender(); broadcastState();
 }
 function mazeStepDone() { const g = G.q.maze; return g.cell ? mzCellStepDone(g) : g.step === 'play' ? mazeOver() : endQuestion(); }
@@ -56,7 +90,13 @@ function mazeTick(now) { if (G.q.maze?.team) mazeTeamTick(now); else if (G.q.maz
 
 /** Test bots: some beat the game, some run out of time, all at their own pace. */
 function mazeBot(b) {
-  const g = G.q.maze, dome = g.game === 'dome', total = g.total - MAZE_HOW_GRACE;
+  const g = G.q.maze, dome = g.game === 'dome', total = g.ch ? (dome ? 0 : g.ch.secs * 1000) : g.total - MAZE_HOW_GRACE;
+  if (g.ch) {
+    mazeAnswer(b.pid, { enter: true });
+    // a challenge ends when the player does, often before a bot would have: settle each bot's go now and show it later
+    if (!dome) (g.plan = g.plan || {})[b.pid] = chance(0.25 + b.skill * 0.45) ? { win: 1 + Math.floor(Math.random() * 3), at: total * (0.55 + b.pace * 0.4) } : { win: 0, at: total * (0.4 + b.pace * 0.5) };
+    if (!dome) { const p = g.plan[b.pid]; for (const f of [0.35, 0.7]) botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, { p: f * (p.win ? 1 : 0.7) }); }, p.at * f); return botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, p.win ? { done: true, lives: p.win } : { fail: 'lives', lives: 0 }); }, p.at); }
+  }
   if (dome) {
     const ms = (g.secs[b.pid] || LQMaze.DOME_BASE) * 1000;
     return botLater(() => { if (G.q?.maze === g) mazeAnswer(b.pid, { score: Math.round((ms / 1000) * (0.4 + b.skill)) * 50, done: true }); }, ms * 0.98);
@@ -71,6 +111,7 @@ function mazeState(s) {
   const now = G.paused ? G.pausedAt : Date.now();
   s.maze = { game: g.game, step: g.step, seed: g.seed, remainingMs: g.until ? Math.max(0, g.until - now - (g.step === 'play' ? MAZE_HOW_GRACE : 0)) : 0, totalMs: g.step === 'play' ? g.total - MAZE_HOW_GRACE : g.total,
     done: Object.keys(g.done), prog: g.team ? undefined : g.prog, pts: g.pts, secs: g.secs, crystals: Object.fromEntries(Object.keys(G.players).map((p) => [p, mazeCrystals(p)])) };
+  if (g.ch) s.maze.ch = { lives: g.ch.lives, secs: g.ch.secs, failed: g.ch.failed, left: g.ch.left, ago: Object.fromEntries(Object.entries(g.ch.entered).map(([p, t]) => [p, now - t])), rack: Object.fromEntries(Object.keys(G.players).map((p) => [p, mazeRack(p)])), at: G.quiz.questions.filter((q) => q.game !== 'dome' && mazeChallenge(q)).indexOf(question()), per: +question().per || LQMaze.DOME_PER, base: +question().base || LQMaze.DOME_BASE };
   if (g.team) mazeTeamState(s, g);
   else if (g.cell) mzCellState(s, g);
   else if (G.mzTeams) Object.assign(s.maze, { n: G.mzTeams.n, of: G.mzTeams.of, locked: mzCellMode() ? Object.keys(G.mzTeams.locked || {}) : undefined });
@@ -81,7 +122,7 @@ const mazePids = (g) => [...new Set([...livePids(), ...Object.keys(g.prog)])].fi
 function mazeRows(g) {
   const dome = g.game === 'dome';
   return mazePids(g).map((pid) => {
-    const done = pid in g.done, tag = dome ? (mzcLocked(pid) ? '🔒' : `${g.pts[pid] || 0}`) : done ? `💎 ${(g.done[pid] / 1000).toFixed(1)}s` : g.step === 'over' ? '🔒' : '';
+    const done = pid in g.done, tag = dome ? (mzcLocked(pid) ? '🔒' : `${g.pts[pid] || 0}`) : done ? `💎 ${(g.done[pid] / 1000).toFixed(1)}s` : g.step === 'over' || g.ch?.failed[pid] ? '🔒' : g.ch?.left[pid] !== undefined ? '❤️'.repeat(g.ch.left[pid]) : '';
     return `<div class="mzrunner ${done ? 'won' : g.step === 'over' && !dome ? 'lost' : ''}"><span class="mzwho">${G.mzTeams ? MZ_TEAMS[mzTeamOf(pid)].icon + ' ' : ''}${pem(pid)} ${esc(pname(pid))}</span><span class="mzbar"><i style="width:${Math.round((g.prog[pid] || 0) * 100)}%"></i></span><span class="mztag">${tag}</span><span class="mzheld">${mazeCrystals(pid) ? '💎' + mazeCrystals(pid) : ''}</span></div>`;
   }).join('');
 }
@@ -128,7 +169,7 @@ function mazeGrade(q, byPlayer, PL, stats) {
     if (g.cell) { const t = mzTeamOf(pid), won = g.win.includes(t), who = esc(pname(g.who[t] || pid)); byPlayer[pid] = { answered: true, correct: won, partial: won ? 1 : 0, points: pts, note: won ? `💎 ${who} got your team a crystal!` : g.freed.includes(g.who[t]) ? `🔓 ${who} was bought out` : `🔒 ${who} was locked in` }; if (won) stats.right++; continue; }
     if (g.team) { const T = MZ_TEAMS[mzTeamOf(pid)]; byPlayer[pid] = { answered: pid in g.prog, correct: done, partial: done ? 1 : 0, points: pts, note: g.game === 'pick' ? `${T.icon} You're in the ${T.name} team` : done ? `💎 ${T.name} won the crystal!` : `${T.icon} ${T.name} didn't get this one` }; if (done) stats.right++; continue; }
     byPlayer[pid] = { answered: pid in g.prog, correct: dome ? pts > 0 : done, partial: done ? 1 : g.prog[pid] || 0, points: pts,
-      note: dome ? `💎 ${pts} points in the Crystal Dome` : done ? `💎 Crystal won in ${(g.done[pid] / 1000).toFixed(1)}s!` : '🔒 No crystal this time' };
+      note: dome ? `💎 ${pts} points in the Crystal Dome` : done ? `💎 Crystal won in ${(g.done[pid] / 1000).toFixed(1)}s!` : g.ch?.failed[pid] === 'lives' ? '🔒 Locked in: out of lives' : g.ch ? '🔒 Locked in: out of time' : '🔒 No crystal this time' };
     if (done) stats.right++;
   }
   stats.answered = Object.keys(g.prog).length;

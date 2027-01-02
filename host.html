@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20270102b">
+<link rel="stylesheet" href="assets/style.css?v=20270102e">
 <link rel="stylesheet" href="assets/boxes.css?v=20261108d">
 <link rel="stylesheet" href="assets/train.css">
 <link rel="stylesheet" href="assets/xmas.css?v=20261217a">
@@ -32,9 +32,9 @@
 <script src="assets/tvcams.js"></script>
 <script src="assets/dpad.js"></script>
 <script src="assets/demo-quiz.js"></script>
-<script src="assets/maze-games.js?v=20270101d"></script>
+<script src="assets/maze-games.js?v=20270102e"></script>
 <script src="assets/maze-mirror.js?v=20270102b"></script>
-<script src="assets/maze.js?v=20270102b"></script>
+<script src="assets/maze.js?v=20270102e"></script>
 <script src="assets/maze-team.js?v=20270102b"></script>
 <script src="assets/maze-cell.js?v=20270102b"></script>
 <script src="assets/mystery-shared.js?v=20270102d"></script>
@@ -906,6 +906,7 @@ function autoDelay() {
   if (G.phase === 'slide') return G.brk ? 0 : LQ.clamp(+question()?.time || 20, 5, 120) * 1000; // a break moves on when its clock runs out
   if (G.phase === 'typecard') return 8000;
   if (G.phase === 'scoreboard') return 6000;
+  if (G.phase === 'reveal' && mazeChallenge(question())) return 300; // the phone has already shown how it went
   if (G.phase === 'reveal') return ['choice', 'tf', 'highlow', 'rhyme', 'smash', 'wheel', 'club', 'dingbat', 'tune', 'whosaid', 'about'].includes(question()?.type) ? 8000 : 11000;
   return 0;
 }
@@ -925,6 +926,7 @@ function onCtrl({ pid, cmd }) {
   if (cmd === 'pause') return togglePause(true);
   if (cmd === 'resume') return togglePause(false);
   if (cmd === 'start' && G.phase === 'lobby') return primaryAction();
+  if (cmd === 'next' && G.phase === 'question' && G.q?.maze?.ch && G.q.maze.step === 'over') return mazeStepDone(); // warm-up: on from the result
   if (cmd === 'next' && G.phase === 'slide' && G.brk) return; // a break runs its clock; only the host screen ends it early
   if (cmd === 'next' && ['round', 'slide', 'typecard', 'reveal', 'scoreboard'].includes(G.phase)) return primaryAction();
 }
@@ -967,6 +969,7 @@ function primaryAction() {
 function skipScoreboard() {
   if (G.quiz.settings?.noScores) return true; // an unscored session has no scoreboard at all
   if (G.quiz.questions[G.qIndex]?.game === 'pick') return true; // picking teams scores nothing
+  { const q = G.quiz.questions[G.qIndex]; if (q?.game !== 'dome' && mazeChallenge(q)) return true; } // warm-up games run straight on
   if (G.quiz.settings?.scoreEvery !== 'round') return false;
   const cur = G.quiz.questions[G.qIndex];
   return G.quiz.questions.slice(G.qIndex + 1).some((x) => x.round === cur.round && !isSlide(x));
@@ -1284,6 +1287,7 @@ function skipItem() { if (typeof xmOn === 'function' && xmOn() && G.xm.screen) r
 function startCountdown(i) {
   markPlayed(i);
   if (G.quiz.questions[i]?.type === 'mystery') { clearInterval(tickT); clearInterval(countT); G.qIndex = i; if (!G.startedAt) G.startedAt = new Date().toISOString(); return startQuestion(); } // no count-in: the story just carries on
+  if (mazeChallenge(G.quiz.questions[i])) { clearInterval(tickT); clearInterval(countT); G.qIndex = i; if (!G.startedAt) G.startedAt = new Date().toISOString(); return startQuestion(); } // warm-up: its own ready screen
   if (LQ.BANK_GAMES.includes(G.quiz.questions[i]?.type) || ['draw', 'twenty', 'unique', 'cards', 'behind', 'intro', 'maze'].includes(G.quiz.questions[i]?.type) || (G.quiz.questions[i]?.type === 'task' && !WARMUP)) return startRaceIntro(i); // a splash first; the race adds 3-2-1 and the pistol
   clearInterval(tickT); clearInterval(countT); if (typeof stopTune === 'function') stopTune(); G.raceIntro = null;
   G.qIndex = i; G.phase = 'countdown'; G.q = null; if (!G.startedAt) G.startedAt = new Date().toISOString(); clk(i);
@@ -1557,7 +1561,7 @@ const isRight = (row, k) => !!row && G.q.keys[k] === 'R:' + row.id;
 function shiftGame(d) {
   const p = G.q?.potato; if (p) for (const b of p.bombs) { b.fuseEnd += d; b.startedAt += d; if (b.passBy) b.passBy += d; }
   for (const g of [G.q?.koth, G.q?.bb, G.q?.chase, G.q?.draw, G.q?.uq, G.q?.pc, G.q?.task, G.q?.tm, G.q?.ob, G.q?.bi, G.q?.maze, G.q?.mys]) if (g?.until) g.until += d;
-  if (G.q?.maze) G.q.maze.t0 += d;
+  if (G.q?.maze) { G.q.maze.t0 += d; for (const p in G.q.maze.ch?.entered || {}) G.q.maze.ch.entered[p] += d; }
   if (G.q?.tm?.openAt) G.q.tm.openAt += d; if (G.q?.tm?.spin) G.q.tm.spin.at += d;
 }
 function stepTo(g, step, ms) { g.step = step; g.until = ms ? Date.now() + ms : 0; g.total = ms || 0; }

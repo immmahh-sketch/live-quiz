@@ -33,7 +33,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Aztec: Steady Hand
-  function steady(el, { seed, onProgress, onDone, half = 24 }) {
+  function steady(el, { seed, onProgress, onDone, onMiss = () => {}, half = 24 }) {
     const r = rng(seed), j = (v) => v + (r() - 0.5) * 36, flip = r() < 0.5 ? (x) => 360 - x : (x) => x;
     const pts = [[180, 448], [j(62), j(392)], [j(298), j(318)], [j(296), j(246)], [j(72), j(208)], [j(70), j(132)], [j(288), j(104)], [180, 40]].map(([x, y]) => ({ x: flip(x), y }));
     const seg = []; let len = 0;
@@ -58,7 +58,7 @@ window.LQMaze = (() => {
       if (!dragging || won) return; e.preventDefault();
       const p = at(e), n = near(p);
       // off the path, or jumping across to a later stretch of it: back to the start
-      if (n.d > HALF - 6 || n.s - here > 60) return reset();
+      if (n.d > HALF - 6 || n.s - here > 60) { reset(); return onMiss(); }
       here = n.s; pos = p; if (here > best) { best = here; onProgress(Math.min(0.99, best / len)); }
       if (here >= len - 14) { won = true; dragging = false; pos = pts.at(-1); onProgress(1); onDone(); }
     };
@@ -121,7 +121,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Medieval: Stop the Needle
-  function needle(el, { seed, onProgress, onDone, hits: NH = 3 }) {
+  function needle(el, { seed, onProgress, onDone, onMiss = () => {}, hits: NH = 3 }) {
     const r = rng(seed), widths = Array.from({ length: NH }, (_, i) => Math.max(0.11, 0.2 - i * 0.015)), speeds = widths.map((_, i) => Math.min(1.05, 0.55 + i * 0.075)), zones = widths.map((w) => 0.08 + r() * (0.84 - w));
     let n = 0, x = 0, dir = 1, wait = 0;
     make(el, `<p class="mzhint">${NH} winches hold the drawbridge. Stop the needle in the green to loosen each one.</p>
@@ -131,7 +131,7 @@ window.LQMaze = (() => {
     btn.onpointerdown = () => {
       if (wait > 0 || n >= NH) return;
       if (x >= zones[n] - 0.008 && x <= zones[n] + widths[n] + 0.008) { n++; buzz(60); place(); onProgress(n / NH); wait = 0.35; if (n >= NH) onDone(); }
-      else { wait = 0.9; buzz(150); btn.classList.add('miss'); }
+      else { wait = 0.9; buzz(150); btn.classList.add('miss'); onMiss(); }
     };
     const stop = loop(el, (dt) => {
       if (n >= NH) return;
@@ -218,7 +218,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Futuristic: Copy the Lights
-  function lights(el, { seed, onProgress, onDone, rounds = [3, 4, 5] }) {
+  function lights(el, { seed, onProgress, onDone, onMiss = () => {}, rounds = [3, 4, 5] }) {
     const r = rng(seed), NR = rounds.length, seqs = rounds.map((n) => Array.from({ length: n }, () => Math.floor(r() * 4)));
     let n = 0, at = 0, listening = false, timers = [];
     make(el, '<p class="mzhint">Watch the lights, then tap them in the same order. Each round is longer than the last.</p><div class="mzcount"></div><div class="mzsimon">' + [0, 1, 2, 3].map((i) => `<button class="mzlamp c${i}" data-i="${i}"></button>`).join('') + '</div>');
@@ -232,7 +232,7 @@ window.LQMaze = (() => {
     };
     lamps.forEach((b) => b.onpointerdown = () => {
       if (!listening) return; const i = +b.dataset.i; flash(i, 180);
-      if (i !== seqs[n][at]) { listening = false; buzz(200); count.textContent = '❌ Not quite: watch again'; return later(play, 500); }
+      if (i !== seqs[n][at]) { listening = false; buzz(200); count.textContent = '❌ Not quite: watch again'; onMiss(); return later(play, 500); }
       if (++at < seqs[n].length) return;
       n++; listening = false; onProgress(n / NR);
       if (n >= NR) { count.textContent = '✅ Done!'; buzz([60, 40, 120]); return onDone(); }
@@ -243,7 +243,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Futuristic: Crystal Catch
-  function catcher(el, { seed, onProgress, onDone, need: NEED = 12 }) {
+  function catcher(el, { seed, onProgress, onDone, onMiss = () => {}, need: NEED = 12 }) {
     const r = rng(seed);
     let bx = 180, got = 0, next = 0.3, drops = [], over = false, flash = 0, k = 0;
     make(el, `<p class="mzhint">Slide the tray to catch ${NEED} crystals. Catch a 💣 and you lose two.</p>`);
@@ -255,7 +255,7 @@ window.LQMaze = (() => {
         next -= dt;
         // every fourth or so is a bomb, in the same places for everyone
         if (next <= 0) { k++; drops.push({ x: 30 + r() * 300, y: -20, v: 190 + r() * 90 + Math.min(got, 14) * 6, bad: k % 4 === 0 }); next = 0.5; }
-        for (const d of drops) { d.y += d.v * dt; if (!d.hit && d.y > 412 && d.y < 446 && Math.abs(d.x - bx) < 46) { d.hit = true; if (d.bad) { got = Math.max(0, got - 2); flash = 0.4; buzz(200); } else { got++; buzz(20); } onProgress(Math.min(0.99, got / NEED)); } }
+        for (const d of drops) { d.y += d.v * dt; if (!d.hit && d.y > 412 && d.y < 446 && Math.abs(d.x - bx) < 46) { d.hit = true; if (d.bad) { got = Math.max(0, got - 2); flash = 0.4; buzz(200); onMiss(); } else { got++; buzz(20); } onProgress(Math.min(0.99, got / NEED)); } }
         drops = drops.filter((d) => !d.hit && d.y < 500);
         if (got >= NEED) { over = true; onProgress(1); onDone(); }
       }
@@ -290,7 +290,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Medieval: Archery
-  function archery(el, { seed, onProgress, onDone, hits: NEED = 5 }) {
+  function archery(el, { seed, onProgress, onDone, onMiss = () => {}, hits: NEED = 5 }) {
     const r = rng(seed);
     let bow = 180, hits = 0, arrow = null, cool = 0, x = 60 + r() * 240, dir = r() < 0.5 ? 1 : -1, miss = 0;
     make(el, `<p class="mzhint">Slide your finger to move the bow, lift it to shoot. The target is moving, so aim ahead. ${NEED} hits wins.</p>`);
@@ -310,7 +310,7 @@ window.LQMaze = (() => {
           arrow.y -= 640 * dt;
           if (arrow.y <= 80 + size()) {
             if (Math.abs(arrow.x - x) <= size() + 4) { hits++; arrow = null; buzz(50); onProgress(hits / NEED); if (hits >= NEED) onDone(); }
-            else if (arrow.y < 40) { arrow = null; miss = 0.25; }
+            else if (arrow.y < 40) { arrow = null; miss = 0.25; onMiss(); }
           }
         }
       }
@@ -326,7 +326,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Industrial: Crate Stacker
-  function stacker(el, { seed, onProgress, onDone, need: NEED = 8 }) {
+  function stacker(el, { seed, onProgress, onDone, onMiss = () => {}, strict = 0, need: NEED = 8 }) {
     const r = rng(seed), H = 40, BASE = { x: 110, w: 140 };
     let stack = [BASE], w = BASE.w, x = 0, dir = 1, flash = 0, best = 0;
     make(el, `<p class="mzhint">Tap to drop each crate. Anything hanging over the edge is lost. Stack ${NEED} to win; miss the pile and you lose two.</p>`);
@@ -337,7 +337,8 @@ window.LQMaze = (() => {
       const top = stack[stack.length - 1];
       let left = Math.max(x, top.x), right = Math.min(x + w, top.x + top.w);
       if (Math.abs(x - top.x) <= 7 && Math.abs(w - top.w) < 1) { left = top.x; right = top.x + top.w; } // near enough is spot on
-      if (right - left < 8) { stack = stack.slice(0, Math.max(1, stack.length - 2)); w = stack[stack.length - 1].w; flash = 0.4; buzz(200); return fresh(); }
+      if (right - left < 8) { stack = stack.slice(0, Math.max(1, stack.length - 2)); w = stack[stack.length - 1].w; flash = 0.4; buzz(200); onMiss(); return fresh(); }
+      if (strict && right - left < w * strict) { flash = 0.4; onMiss(); } // warm-up: a sloppy drop costs a life too
       w = right - left; stack.push({ x: left, w }); buzz(30);
       const n = stack.length - 1; if (n > best) { best = n; onProgress(Math.min(1, n / NEED)); }
       if (n >= NEED) return onDone();
@@ -359,7 +360,7 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Futuristic: Laser Run
-  function laser(el, { seed, onProgress, onDone, beams: NB = 5, crossings = 1 }) {
+  function laser(el, { seed, onProgress, onDone, onMiss = () => {}, beams: NB = 5, crossings = 1 }) {
     const r = rng(seed), START = 444, GOAL = 34;
     const beams = Array.from({ length: NB }, (_, i) => ({ y: Math.round(380 - i * (280 / (NB - 1))), on: 0.8 + r() * 0.5, off: 1.1 + r() * 0.6, at: r() * 3 }));
     let y = START, walking = false, t = 0, zap = 0, over = false, best = 0, leg = 0;
@@ -373,7 +374,7 @@ window.LQMaze = (() => {
         t += dt; zap -= dt;
         const down = leg % 2 === 1, from = down ? GOAL : START, to = down ? START : GOAL;
         if (walking && zap <= 0) y += (down ? 85 : -85) * dt;
-        if (beams.some((b) => stateOf(b) === 'on' && Math.abs(y - b.y) < 13)) { y = from; walking = false; zap = 0.5; buzz(200); }
+        if (beams.some((b) => stateOf(b) === 'on' && Math.abs(y - b.y) < 13)) { y = from; walking = false; zap = 0.5; buzz(200); onMiss(); }
         const p = (leg + Math.abs(y - from) / (START - GOAL)) / crossings; if (p > best + 0.15) { best = p; onProgress(Math.min(0.99, p)); }
         if (down ? y >= to : y <= to) { y = to; walking = false; buzz([60, 40, 60]); if (++leg >= crossings) { over = true; onProgress(1); onDone(); } }
       }
@@ -387,6 +388,102 @@ window.LQMaze = (() => {
       g.fillStyle = walking ? '#ffd60a' : '#2bc4d8'; g.beginPath(); g.arc(180, y, 12, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
     });
     return { destroy: stop };
+  }
+
+  // ------------------------------------------------------------------ warm-up: Memory Floor
+  function floor(el, { seed, onProgress, onDone, onMiss = () => {}, w: W = 4, h: H = 5 }) {
+    const r = rng(seed), N = W * H;
+    // a path from the bottom row to the top: up, left or right, never over itself, with a few bends in it
+    let path = null;
+    for (let t = 0; t < 400 && !path; t++) {
+      let x = Math.floor(r() * W), y = H - 1; const seen = new Set([y * W + x]), p = [y * W + x];
+      while (y > 0 && p.length < H + W + 3) {
+        const ways = shuffled([[0, -1], [1, 0], [-1, 0]], r).filter(([dx, dy]) => x + dx >= 0 && x + dx < W && !seen.has((y + dy) * W + x + dx));
+        if (!ways.length) break;
+        x += ways[0][0]; y += ways[0][1]; seen.add(y * W + x); p.push(y * W + x);
+      }
+      if (y === 0 && p.length >= H + 2) path = p;
+    }
+    if (!path) path = Array.from({ length: H }, (_, i) => (H - 1 - i) * W);
+    let at = 1, showing = true, over = false, timers = [];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    make(el, `<p class="mzhint">Watch the safe stones light up, then walk them in the same order from the 👣. A wrong stone costs a life.</p><div class="mzcount"></div><div class="mzfloor" style="grid-template-columns:repeat(${W},1fr);max-width:${W * 64}px">${Array.from({ length: N }, (_, i) => `<button class="mzstone" data-i="${i}"></button>`).join('')}</div>`);
+    const stones = [...el.querySelectorAll('.mzstone')], count = el.querySelector('.mzcount');
+    const paint = () => { stones.forEach((b, i) => { b.className = 'mzstone'; b.textContent = ''; const k = path.indexOf(i); if (k >= 0 && k < at) b.classList.add('walked'); }); stones[path[0]].textContent = '👣'; stones[path[at - 1]].textContent = '🧍'; };
+    const show = (gap) => {
+      showing = true; paint(); count.textContent = 'Watch…';
+      path.forEach((s, k) => { if (k) later(() => stones[s].classList.add('lit'), 300 + k * gap); });
+      later(() => { showing = false; paint(); count.textContent = `Your turn: ${path.length - at} stones to go`; }, 300 + path.length * gap + 800);
+    };
+    stones.forEach((b, i) => b.onpointerdown = () => {
+      if (showing || over || path.indexOf(i) >= 0 && path.indexOf(i) < at) return;
+      if (i !== path[at]) { showing = true; b.classList.add('wrong'); buzz(200); count.textContent = '❌ The floor gives way!'; onMiss(); return later(() => show(170), 700); }
+      at++; buzz(20); paint(); onProgress((at - 1) / (path.length - 1));
+      count.textContent = `${path.length - at} stones to go`;
+      if (at >= path.length) { over = true; count.textContent = '✅ Across!'; onDone(); }
+    });
+    show(330);
+    return { destroy: () => timers.forEach(clearTimeout) };
+  }
+
+  // ------------------------------------------------------------------ warm-up: Impostor Seals
+  function spot(el, { seed, onProgress, onDone, onMiss = () => {} }) {
+    const r = rng(seed);
+    const ROUNDS = [['E', 'F', 5, 6], ['O', 'Q', 6, 7], ['M', 'N', 6, 7], ['▲', '▲', 6, 7, 'tilt'], ['b', 'd', 7, 8]];
+    let n = 0, odd = 0, over = false;
+    make(el, '<p class="mzhint">One seal in each wall is a fake. Find it. A wrong tap costs a life.</p><div class="mzcount"></div><div class="mzseals"></div>');
+    const grid = el.querySelector('.mzseals'), count = el.querySelector('.mzcount');
+    const deal = () => {
+      const [a, b, W, H, tilt] = ROUNDS[n]; odd = Math.floor(r() * W * H);
+      count.textContent = `Wall ${n + 1} of ${ROUNDS.length}`;
+      grid.style.gridTemplateColumns = `repeat(${W},1fr)`; grid.style.maxWidth = W * 50 + 'px';
+      grid.innerHTML = Array.from({ length: W * H }, (_, i) => `<button class="mzseal" data-i="${i}"><span${tilt && i === odd ? ' style="transform:rotate(17deg)"' : ''}>${i === odd ? b : a}</span></button>`).join('');
+      grid.querySelectorAll('.mzseal').forEach((btn) => btn.onpointerdown = (e) => {
+        e.preventDefault(); if (over || btn.classList.contains('wrong')) return;
+        if (+btn.dataset.i !== odd) { btn.classList.add('wrong'); buzz(200); return onMiss(); }
+        n++; buzz(40); onProgress(n / ROUNDS.length);
+        if (n >= ROUNDS.length) { over = true; btn.classList.add('right'); count.textContent = '✅ All found!'; return onDone(); }
+        deal();
+      });
+    };
+    deal();
+    return { destroy() {} };
+  }
+
+  // ------------------------------------------------------------------ warm-up: Bomb Wires
+  const WIRES = [['RED', '#ff4d5e'], ['BLUE', '#3f8cff'], ['GREEN', '#3fd16b'], ['YELLOW', '#ffd60a'], ['WHITE', '#f4f4f8']];
+  function wires(el, { seed, onProgress, onDone, onMiss = () => {}, wires: NW = 6, cuts: NC = 4 }) {
+    const r = rng(seed), pick = (a) => a[Math.floor(r() * a.length)];
+    const cols = shuffled(Array.from({ length: NW }, (_, i) => i % Math.min(4, NW - 2)), r), pal = shuffled([0, 1, 2, 3, 4], r);
+    const col = cols.map((i) => pal[i]), of = (c) => col.map((v, i) => (v === c ? i : -1)).filter((i) => i >= 0);
+    const ord = (k) => ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k];
+    // the colour's name, printed in a different colour: read the word, not the ink
+    const word = (c) => `<b style="color:${WIRES[pick([0, 1, 2, 3, 4].filter((x) => x !== c))][1]}">${WIRES[c][0]}</b>`;
+    const clue = (t) => {
+      const good = [], c = col[t], same = of(c);
+      if (same.length === 1) good.push(`the only ${word(c)} wire`);
+      else { if (same[0] === t) good.push(`the ${word(c)} wire furthest left`); if (same[same.length - 1] === t) good.push(`the ${word(c)} wire furthest right`); }
+      // the one next door, named by its colour (and which of that colour, if there are two)
+      const name = (k) => { const all = of(col[k]); return all.length === 1 ? `the ${word(col[k])} one` : k === all[0] ? `the left-hand ${word(col[k])}` : k === all[all.length - 1] ? `the right-hand ${word(col[k])}` : ''; };
+      if (t > 0 && name(t - 1)) good.push(`the wire just right of ${name(t - 1)}`);
+      if (t < NW - 1 && name(t + 1)) good.push(`the wire just left of ${name(t + 1)}`);
+      if (good.length && r() < 0.8) return pick(good);
+      return r() < 0.5 ? `the ${ord(t)} wire from the left` : `the ${ord(NW - 1 - t)} wire from the right`;
+    };
+    const order = shuffled([...Array(NW).keys()], r).slice(0, NC), says = order.map(clue);
+    let n = 0, over = false;
+    make(el, `<p class="mzhint">Cut the wires exactly as the note says. Read the <b>word</b>, not its colour. A wrong wire costs a life.</p><div class="mzcount"></div><div class="mznote"></div><div class="mzbomb">${col.map((c, i) => `<button class="mzwire" data-i="${i}" style="--wc:${WIRES[c][1]}" aria-label="${WIRES[c][0]} wire"><i></i></button>`).join('')}</div>`);
+    const note = el.querySelector('.mznote'), count = el.querySelector('.mzcount');
+    const say = () => { count.textContent = `💣 Cut ${n + 1} of ${NC}`; note.innerHTML = 'Cut ' + says[n]; };
+    el.querySelectorAll('.mzwire').forEach((b) => b.onpointerdown = (e) => {
+      e.preventDefault(); const i = +b.dataset.i; if (over || b.classList.contains('cut')) return;
+      if (i !== order[n]) { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); buzz(200); return onMiss(); }
+      b.classList.add('cut'); n++; buzz(40); onProgress(n / NC);
+      if (n >= NC) { over = true; count.textContent = '✅ Defused!'; note.textContent = 'The ticking stops.'; return onDone(); }
+      say();
+    });
+    say();
+    return { destroy() {} };
   }
 
   // ------------------------------------------------------------------ the Crystal Dome
@@ -440,18 +537,27 @@ window.LQMaze = (() => {
     lights: [[catcher, { need: 30 }, 'Gather power cells'], [laser, {}, 'Reach the console'], [lights, { rounds: [4, 5, 6] }, 'The light code']],
     catch: [[lights, {}, 'Wake the ship'], [laser, {}, 'Cross the bay'], [catcher, { need: 38 }, 'Catch the crystals']],
     laser: [[lights, {}, 'Disarm the panel'], [catcher, { need: 18 }, 'Charge the suit'], [laser, { beams: 6, crossings: 2 }, 'There and back']],
+    // the warm-up's own games: shorter clocks and three lives (assets/maze-phone.js counts them)
+    x_snake: [[steady, { half: 20 }, 'The first passage'], [steady, { half: 15 }, 'The snake passage']],
+    x_floor: [[floor, { w: 4, h: 5 }, 'The outer floor'], [floor, { w: 5, h: 6 }, 'The inner floor']],
+    x_butts: [[needle, { hits: 3 }, 'Lower the drawbridge'], [archery, { hits: 4 }, 'The archery butts']],
+    x_seals: [[spot, {}, 'Find the fakes']],
+    x_bombs: [[wires, { wires: 6, cuts: 4 }, 'The first charge'], [wires, { wires: 8, cuts: 5 }, 'The big one']],
+    x_crane: [[stacker, { need: 8, strict: 0.6 }, 'Stack the crates']],
+    x_vault: [[laser, { beams: 5 }, 'The outer vault'], [laser, { beams: 6, crossings: 2 }, 'Grab it and get out']],
+    x_reactor: [[lights, { rounds: [4, 5, 6] }, 'The reactor code']],
   };
   /** Runs a chain: one lock at a time, each opening the next. opts.start carries on from a lock already opened. */
-  function chain(id, el, { seed, onProgress, onDone, start = 0 }) {
+  function chain(id, el, { seed, onProgress, onDone, onMiss, start = 0 }) {
     const locks = CHAINS[id], N = locks.length;
     let i = Math.max(0, Math.min(N - 1, start)), part = null, timer = null;
     make(el, '<div class="mzlocks"></div><div class="mzstageh"></div>');
     const head = el.querySelector('.mzlocks'), stage = el.querySelector('.mzstageh');
     const show = () => {
       const [fn, opts, title] = locks[i];
-      head.innerHTML = `<span>${locks.map((_, k) => (k < i ? '🔓' : '🔒')).join(' ')}</span><b>Lock ${i + 1} of ${N}: ${title}</b>`;
+      head.innerHTML = `<span>${locks.map((_, k) => (k < i ? '🔓' : '🔒')).join(' ')}</span><b>${N > 1 ? `Lock ${i + 1} of ${N}: ` : ''}${title}</b>`;
       const box = document.createElement('div'); box.className = 'mzpart'; box.dataset.part = fn.name; box.dataset.lock = i; stage.innerHTML = ''; stage.appendChild(box);
-      part = fn(box, { ...opts, seed: seed + i * 101, onProgress: (p) => onProgress((i + Math.min(p, 0.97)) / N), onDone: opened });
+      part = fn(box, { ...opts, seed: seed + i * 101, onProgress: (p) => onProgress((i + Math.min(p, 0.97)) / N), onDone: opened, onMiss });
     };
     function opened() {
       i++;
@@ -469,7 +575,17 @@ window.LQMaze = (() => {
   const G = (zone, name, icon, how, id) => ({ zone, name, icon, secs: 120, how, locks: CHAINS[id].length, mount: (el, opts) => chain(id, el, opts) });
   // team games: played on the big screen with the phones as controllers (assets/maze-team.js), one crystal between the teams
   const T = (zone, name, icon, secs, how) => ({ zone, name, icon, secs, how, team: true });
+  // warm-up games: kept out of the night maker (warm: true)
+  const W = (zone, name, icon, kind, secs, how, id) => ({ zone, name, icon, kind, secs, how, warm: true, locks: CHAINS[id].length, mount: (el, opts) => chain(id, el, opts) });
   const GAMES = {
+    x_snake: W('aztec', 'Snake Passage', '🐍', 'Skill', 40, 'Drag the stone through two twisting passages. Touch a wall and you lose a life.', 'x_snake'),
+    x_floor: W('aztec', 'Temple Floor', '👣', 'Mystery', 50, 'Remember which stones are safe and walk across, twice.', 'x_floor'),
+    x_butts: W('medieval', 'The Archer', '🏹', 'Skill', 45, 'Lower the drawbridge with three well-timed stops, then hit a moving target four times. Every miss costs a life.', 'x_butts'),
+    x_seals: W('medieval', 'Impostor Seals', '🔍', 'Mystery', 40, 'Five walls of seals, one fake on each. A wrong tap costs a life.', 'x_seals'),
+    x_bombs: W('industrial', 'Bomb Bay', '💣', 'Mental', 60, 'Cut the wires in the order the notes say. The colour words are printed to fool you.', 'x_bombs'),
+    x_crane: W('industrial', 'Crate Crane', '📦', 'Physical', 35, 'Stack eight crates. A miss, or a crate hanging mostly off, costs a life.', 'x_crane'),
+    x_vault: W('futuristic', 'Laser Vault', '🚨', 'Physical', 45, 'Get past the lasers, grab the crystal and get back out. Every zap costs a life.', 'x_vault'),
+    x_reactor: W('futuristic', 'Reactor Code', '🚥', 'Mental', 40, 'Watch the lights and repeat them: four, then five, then six. A slip costs a life.', 'x_reactor'),
     steady: G('aztec', 'Steady Hand', '✋', 'Three locks: find the gate keys, then two passages to drag through without touching the walls.', 'steady'),
     key: G('aztec', 'Hidden Key', '🗝️', 'Three locks: match the temple stones, crack the chest, then find the hidden keys.', 'key'),
     pairs: G('aztec', 'Temple Pairs', '🗿', 'Three locks: find the keys, carry them through the passage, then match the temple stones.', 'pairs'),

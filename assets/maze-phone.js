@@ -3,13 +3,14 @@
 let mazeLive = null; // { key, node, handle }
 let mazeSentAt = 0;
 function mazeDrop() { if (mazeLive) { mazeLive.handle?.destroy(); mazeLive = null; } window.mzpCellDrop?.(); }
-const mazeKey = (s) => { const g = s.maze, me = P.pid; return ['maze', g.step, g.done.includes(me), g.team || g.cell ? g.of?.[me] ?? '' : '', g.cell ? mzpCellKey(g) + g.done.includes(g.who?.[g.of?.[me]]) : ''].join('|'); };
+const mazeKey = (s) => { const g = s.maze, me = P.pid; return ['maze', g.step, g.done.includes(me), g.ch ? g.ch.failed?.[me] || (g.ch.ago?.[me] !== undefined) : '', g.ch && g.step === 'over' ? g.pts?.[me] : '', g.team || g.cell ? g.of?.[me] ?? '' : '', g.cell ? mzpCellKey(g) + g.done.includes(g.who?.[g.of?.[me]]) : ''].join('|'); };
 function mazeSend(s, answer) { send('answer', { pid: P.pid, qId: s.q.id, answer }); }
 
 /** Draws the maze question into #app (top = the usual name and score bar). */
 function mazePhone(s, top) {
   if (s.maze.team) return mazeTeamPhone(s, top);
   if (s.maze.cell) return mzpCellPhone(s, top);
+  if (s.maze.ch) return mazeChallengePhone(s, top);
   const g = s.maze, m = LQMaze.GAMES[g.game], me = P.pid, done = g.done.includes(me), mine = g.crystals?.[me] || 0, dome = g.game === 'dome';
   app.className = 'app';
   const head = `<div class="mzphead"><b>${m.icon} ${esc(m.name)}</b><span>💎 ${mine}</span></div>`;
@@ -39,6 +40,113 @@ function mazeSync(s) {
   mazeLive.node.classList.toggle('paused', !!s.paused);
   mazeLive.update?.(s);
 }
+
+// ---------------------------------------------------------------- warm-up "challenge" games: ready screen, clock, lives, lock-in
+let mzMine = null; // this phone's go: { key, qIndex, lives, ms, p, over, holding, shown, top }
+let mzAC = null;
+function mzSound(kind) {
+  try {
+    mzAC = mzAC || new (window.AudioContext || window.webkitAudioContext)(); mzAC.resume();
+    const t = mzAC.currentTime, tone = (f, at, len, type = 'sine', vol = 0.16) => { const o = mzAC.createOscillator(), a = mzAC.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(vol, t + at); a.gain.exponentialRampToValueAtTime(0.001, t + at + len); o.connect(a).connect(mzAC.destination); o.start(t + at); o.stop(t + at + len); };
+    if (kind === 'go') { tone(330, 0, 0.12, 'square', 0.07); tone(660, 0.12, 0.22, 'square', 0.07); }
+    else if (kind === 'tick') tone(1100, 0, 0.06, 'square', 0.06);
+    else if (kind === 'miss') { tone(170, 0, 0.3, 'sawtooth'); tone(115, 0.12, 0.3, 'sawtooth'); }
+    else if (kind === 'won') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.32, 'triangle'));
+    else if (kind === 'lock') { tone(95, 0, 0.6, 'sawtooth', 0.25); tone(62, 0.18, 0.7, 'square', 0.18); }
+  } catch {}
+}
+const mzZone = (m) => LQMaze.ZONES[m.zone] || { colour: '#8d7bff', dark: '#0d0b2b', name: 'The Crystal Dome' };
+const mzRackHtml = (rack, at) => `<div class="mzrack">${rack.map((v, i) => `<i class="${v === 0 ? 'lost' : ''} ${i === at ? 'now' : ''}">${v === 1 ? '💎' : v === 0 ? '✖' : '◇'}</i>`).join('')}</div>`;
+const mzHearts = (n, of) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, of - n));
+
+function mazeChallengePhone(s, top) {
+  const g = s.maze, ch = g.ch, m = LQMaze.GAMES[g.game], z = mzZone(m), me = P.pid, dome = g.game === 'dome', key = s.q.id + ':' + g.seed;
+  app.className = 'app';
+  const mine = mzMine?.key === key ? mzMine : null;
+  if (mine) { mine.top = top; mine.qIndex = s.qIndex; }
+  // the slam or the sparkle gets its moment before the result screen takes over
+  if (mine?.holding && mazeLive?.key === key) { app.innerHTML = top + '<div id="mzhost"></div>'; $('#mzhost').appendChild(mazeLive.node); return; }
+  const ended = mine?.over || (g.done.includes(me) ? (dome ? 'dome' : 'won') : ch.failed?.[me] || (g.step === 'over' ? (dome ? 'dome' : 'time') : null));
+  if (ended) { mazeDrop(); return mzResult(s, top, ended); }
+  if (mazeLive?.key === key) { app.innerHTML = top + '<div id="mzhost"></div>'; $('#mzhost').appendChild(mazeLive.node); return; }
+  mazeDrop();
+  if (ch.ago?.[me] !== undefined) return mzPlay(s, top, ch.ago[me], ch.left?.[me]); // a reload: carry on, the clock has not stopped
+  const rack = ch.rack?.[me] || [], secs = dome ? g.secs?.[me] || ch.secs : ch.secs, won = rack.filter((v) => v === 1).length;
+  app.innerHTML = top + `<div class="mzready" style="--zc:${z.colour};--zd:${z.dark}">
+    <div class="mzzonename">${esc(z.name)}${m.kind ? ` · ${esc(m.kind)} game` : ''}</div><div class="mzbigicon">${m.icon}</div><h2>${esc(m.name)}</h2>
+    ${dome ? `<p>${won ? `${won} crystal${won === 1 ? '' : 's'} × ${ch.per}s, plus ${ch.base}s for turning up` : `No crystals: just the ${ch.base} seconds everyone gets`}</p>${mzRackHtml(rack, -1)}<div class="mzdometime">${secs}<small>seconds</small></div><p>Tap the gold: +50. Silver takes 50 off.</p>`
+    : `<p>${esc(m.how)}</p><div class="mzstats"><span>⏱ ${secs} seconds</span><span>${mzHearts(ch.lives, ch.lives)}</span><span>💎 = +${ch.per}s in the Dome</span></div>${mzRackHtml(rack, ch.at)}`}
+    <button class="btn btn-primary btn-lg btn-block" id="mzEnter" ${s.paused ? 'disabled' : ''}>${dome ? 'Enter the Dome 💎' : 'Step into the cell 🚪'}</button>
+    <p class="mzsmall">The clock starts when you press.${dome ? '' : ' Run out of time or lives and you are locked in.'}</p></div>`;
+  $('#mzEnter').onclick = () => { mzSound('go'); mazeSend(s, { enter: true }); mzPlay(s, top, 0); };
+}
+
+function mzPlay(s, top, ago, livesLeft) {
+  const g = s.maze, ch = g.ch, m = LQMaze.GAMES[g.game], me = P.pid, dome = g.game === 'dome', key = s.q.id + ':' + g.seed;
+  const limit = (dome ? g.secs?.[me] || ch.secs : ch.secs) * 1000;
+  app.innerHTML = top + '<div id="mzhost"></div>';
+  const node = document.createElement('div'); node.className = 'mzgame mzch'; $('#mzhost').appendChild(node);
+  node.innerHTML = (dome ? '' : `<div class="mzphead"><b>${m.icon} ${esc(m.name)}</b></div><div class="mzhud"><span class="mzhearts"></span><div class="mzclock"><i></i></div><b class="mzsecs"></b></div>`) + '<div class="mzplay"></div><div class="mzflash"></div>';
+  const mine = mzMine = { key, qIndex: s.qIndex, lives: livesLeft ?? ch.lives, ms: Math.max(0, limit - ago), p: g.prog?.[me] || 0, over: null, holding: false, shown: false, top };
+  const play = node.querySelector('.mzplay'), flash = node.querySelector('.mzflash');
+  let handle = null, timer = null, last = Date.now(), tickAt = 0, sent = 0;
+  const paint = () => {
+    if (dome) return;
+    node.querySelector('.mzhearts').textContent = mzHearts(mine.lives, ch.lives);
+    node.querySelector('.mzsecs').textContent = Math.ceil(mine.ms / 1000);
+    node.querySelector('.mzclock i').style.width = (mine.ms / limit * 100) + '%';
+    node.classList.toggle('mzurgent', mine.ms < 10000);
+  };
+  const finish = (why) => {
+    if (mine.over) return;
+    mine.over = why; mine.holding = true; clearInterval(timer);
+    if (why === 'won') { mazeSend(s, { done: true, lives: mine.lives }); mzSound('won'); }
+    else { mazeSend(s, { fail: why, p: mine.p, lives: mine.lives }); mzSound('lock'); }
+    try { navigator.vibrate?.(why === 'won' ? [60, 40, 60, 40, 180] : [300, 80, 300]); } catch {}
+    handle?.destroy(); node.classList.add('ended');
+    node.insertAdjacentHTML('beforeend', why === 'won' ? '<div class="mzverdict gem"><span><em>💎</em>Crystal!</span></div>' : `<div class="mzverdict lock"><span>🔒 Locked in!<br><small>${why === 'lives' ? 'Out of lives' : 'Out of time'}</small></span></div>`);
+    setTimeout(() => { mine.holding = false; if (P.state?.qIndex === mine.qIndex && P.state?.phase === 'question' && P.state.maze) { mazeDrop(); mzResult(P.state, mine.top, why); } }, 2200);
+  };
+  if (dome) {
+    handle = m.mount(play, { seed: g.seed + me.length, secs: Math.max(1, Math.round(mine.ms / 1000)), onScore: (score) => { if (Date.now() - sent < 700) return; sent = Date.now(); mazeSend(s, { score }); },
+      onDone: (score) => { if (mine.over) return; mine.over = 'dome'; mine.pts = score; mazeSend(s, { score, done: true }); mzSound('won'); mine.holding = true; setTimeout(() => { mine.holding = false; if (P.state?.qIndex === mine.qIndex && P.state.maze) { mazeDrop(); mzResult(P.state, mine.top, 'dome'); } }, 2000); } });
+  } else {
+    handle = m.mount(play, {
+      seed: g.seed, start: Math.floor(mine.p * (m.locks || 1) + 0.001),
+      onProgress: (p) => { if (mine.over || p >= 1) return; mine.p = p; if (Date.now() - sent < 700) return; sent = Date.now(); mazeSend(s, { p, lives: mine.lives }); },
+      onMiss: () => {
+        if (mine.over) return;
+        mine.lives--; mzSound('miss'); flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on'); paint(); mazeSend(s, { p: mine.p, lives: mine.lives });
+        if (mine.lives <= 0) setTimeout(() => finish('lives'), 60); // after the game has finished its own move
+      },
+      onDone: () => finish('won'),
+    });
+    timer = setInterval(() => {
+      const now = Date.now(); if (!node.classList.contains('paused')) mine.ms = Math.max(0, mine.ms - (now - last)); last = now; paint();
+      const left = Math.ceil(mine.ms / 1000); if (left <= 10 && left > 0 && left !== tickAt) { tickAt = left; mzSound('tick'); }
+      if (mine.ms <= 0) finish('time');
+    }, 100);
+  }
+  paint();
+  mazeLive = { key, node, handle: { destroy: () => { clearInterval(timer); handle?.destroy(); } } };
+}
+
+function mzResult(s, top, why) {
+  const g = s.maze, ch = g.ch, m = LQMaze.GAMES[g.game], z = mzZone(m), me = P.pid, dome = g.game === 'dome';
+  const rack = (ch.rack?.[me] || []).slice(); if (!dome && ch.at >= 0) rack[ch.at] = why === 'won' ? 1 : 0;
+  const won = rack.filter((v) => v === 1).length, pts = g.pts?.[me] || (mzMine?.qIndex === s.qIndex ? mzMine.pts : 0) || 0, left = rack.filter((v) => v === null).length;
+  if (mzMine?.qIndex === s.qIndex) mzMine.shown = true;
+  app.className = 'app';
+  app.innerHTML = top + `<div class="mzready" style="--zc:${z.colour};--zd:${z.dark}">
+    ${dome ? `<div class="mzbigicon">💎</div><h2>${pts} points</h2><p>from the Crystal Dome</p>`
+    : why === 'won' ? `<div class="mzbigicon">💎</div><h2>Crystal won!</h2><p>+${ch.per} seconds in the Dome${pts ? ` · +${pts} points` : ''}</p>`
+    : `<div class="mzbigicon">🔒</div><h2>Locked in!</h2><p>${why === 'lives' ? 'You ran out of lives.' : 'You ran out of time.'} No crystal from this one.</p>`}
+    ${mzRackHtml(rack, dome ? -1 : ch.at)}
+    ${dome ? '' : `<div class="mzdometime">${ch.base + ch.per * won}<small>seconds in the Dome so far</small></div>`}
+    ${g.step === 'over' ? `<button class="btn btn-primary btn-lg btn-block" data-ctrl="next">${dome ? 'See the scores 🏆' : left ? 'Next ▶' : 'To the Dome ▶'}</button>` : '<p class="mzsmall">Waiting for the others…</p>'}</div>`;
+}
+/** The result stays up while the host marks the game and moves on. */
+const mazeHold = (s) => !!mzMine?.shown && s.qIndex === mzMine.qIndex && (s.phase === 'grading' || s.phase === 'reveal');
 
 // ---------------------------------------------------------------- team games: the phone is a controller
 const MZP_TEAMS = [['Red', '🔴', '#e21b3c'], ['Blue', '🔵', '#1368ce'], ['Gold', '🟡', '#d89e00'], ['Green', '🟢', '#26890c']];
