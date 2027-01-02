@@ -1,0 +1,22 @@
+[
+{"type":"tf","text":"A fig is really a cluster of tiny flowers that have turned inwards, rather than a simple fruit.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Marmite is made from yeast left over from brewing beer.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"Bombay duck, served in some Indian restaurants, is actually a fish.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"The Hawaiian pizza, topped with ham and pineapple, was created in Canada.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"German chocolate cake takes its name from a man called Samuel German, not from the country.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"The bulb of a kohlrabi is a swollen stem rather than a root.","answer":true,"difficulty":"hard"},
+{"type":"tf","text":"The Waldorf salad is named after a hotel in New York.","answer":true,"difficulty":"medium"},
+{"type":"tf","text":"Ghee is made by heating butter and removing the water and milk solids.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"Marzipan is made mainly from ground hazelnuts and sugar.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"The main ingredient of traditional hummus is red lentils.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Couscous is a cereal crop that is harvested from the fields as tiny grains.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"By law, Dijon mustard can only be made in or around the French city of Dijon.","answer":false,"difficulty":"hard"},
+{"type":"tf","text":"Japanese miso paste is made chiefly from fermented fish.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Gouda cheese takes its name from a city in Belgium.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"A traditional Indian chapati is made to rise with yeast.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The Jerusalem artichoke was first cultivated in the Middle East.","answer":false,"difficulty":"hard","wow":true},
+{"type":"order","text":"Put these curries in order of the heat you would expect on a British menu, mildest first.","items":["Korma","Madras","Vindaloo","Phaal"],"hint":"The last one is rarely ordered twice","difficulty":"easy"},
+{"type":"order","text":"Put these citrus fruits in order of their usual size, smallest first.","items":["Kumquat","Tangerine","Grapefruit","Pomelo"],"hint":"Start with one you can eat whole","difficulty":"medium"},
+{"type":"sort","text":"Is each of these seafoods a mollusc or a crustacean?","categories":["Mollusc","Crustacean"],"items":[{"text":"Oyster","category":"Mollusc"},{"text":"Squid","category":"Mollusc"},{"text":"Scallop","category":"Mollusc"},{"text":"Langoustine","category":"Crustacean"},{"text":"Crab","category":"Crustacean"},{"text":"Crayfish","category":"Crustacean"}],"difficulty":"medium"},
+{"type":"sort","text":"Is each of these cheeses traditionally made from cow's milk or sheep's milk?","categories":["Cow's milk","Sheep's milk"],"items":[{"text":"Gruyère","category":"Cow's milk"},{"text":"Taleggio","category":"Cow's milk"},{"text":"Reblochon","category":"Cow's milk"},{"text":"Manchego","category":"Sheep's milk"},{"text":"Roquefort","category":"Sheep's milk"},{"text":"Ossau-Iraty","category":"Sheep's milk"}],"difficulty":"hard"}
+]
