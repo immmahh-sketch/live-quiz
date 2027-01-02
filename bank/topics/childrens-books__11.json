@@ -1,0 +1,337 @@
+[
+{
+"type": "text",
+"text": "In Lauren Child's picture books, what is the name of Charlie's funny little sister?",
+"answers": [
+"Lola"
+],
+"difficulty": "easy"
+},
+{
+"type": "choice",
+"text": "What does Paddington Bear keep under his hat in case of emergencies?",
+"options": [
+"A marmalade sandwich",
+"A spare train ticket",
+"A jar of honey",
+"A folded five-pound note"
+],
+"difficulty": "easy"
+},
+{
+"type": "text",
+"text": "In Enid Blyton's Toyland stories, what is the name of Noddy's bearded friend who lives in a toadstool house?",
+"answers": [
+"Big Ears",
+"Big-Ears"
+],
+"difficulty": "easy"
+},
+{
+"type": "choice",
+"text": "In Judith Kerr's 'The Tiger Who Came to Tea', why can't Sophie have her bath after the visit?",
+"options": [
+"The tiger has drunk all the water in the tap",
+"The tiger has fallen asleep in the bathtub",
+"The tiger has eaten all the soap",
+"The tiger has run off with the plug"
+],
+"difficulty": "easy"
+},
+{
+"type": "text",
+"text": "In 'Peter Pan', what is the name of Captain Hook's bumbling bosun?",
+"answers": [
+"Smee",
+"Mr Smee"
+],
+"difficulty": "easy"
+},
+{
+"type": "tf",
+"text": "In the Winnie-the-Pooh stories, Kanga's baby is called Tiny.",
+"answer": false,
+"difficulty": "easy"
+},
+{
+"type": "tf",
+"text": "In the Mr Men books, Mr Happy is coloured bright orange.",
+"answer": false,
+"difficulty": "easy"
+},
+{
+"type": "tf",
+"text": "Roald Dahl did much of his writing in a small hut in his garden.",
+"answer": true,
+"difficulty": "easy"
+},
+{
+"type": "choice",
+"text": "In Lynley Dodd's rhyming books, where is the little dog Hairy Maclary from?",
+"options": [
+"Donaldson's Dairy",
+"Miller's Farm",
+"Baker's Yard",
+"Fisher's Wharf"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "What are the names of the three children in E. Nesbit's 'The Railway Children'?",
+"options": [
+"Roberta, Peter and Phyllis",
+"Margaret, John and Susan",
+"Charlotte, Edward and Lucy",
+"Dorothy, George and Alice"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In Roald Dahl's tale of the Ladderless Window-Cleaning Company, which bird holds the water in its beak?",
+"options": [
+"A pelican",
+"A toucan",
+"A heron",
+"A puffin"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "What is the name of Paddington's grumpy, penny-pinching next-door neighbour?",
+"options": [
+"Mr Curry",
+"Mr Pepper",
+"Mr Crabtree",
+"Mr Mustard"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "What kind of animal is Beatrix Potter's villainous Samuel Whiskers?",
+"options": [
+"A rat",
+"A cat",
+"A badger",
+"A weasel"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In Julia Donaldson's 'The Snail and the Whale', how does the snail summon help when the whale is stranded on a beach?",
+"options": [
+"By writing a message in slime on a school blackboard",
+"By sliding across the keys of a telephone",
+"By ringing the bell on a lifeboat station",
+"By hitching a ride to a lighthouse keeper"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In Carlo Collodi's original story, what does Pinocchio do to the Talking Cricket who tries to give him advice?",
+"options": [
+"Throws a wooden mallet at it and kills it",
+"Shuts it in a matchbox for a year",
+"Feeds it to a passing hen",
+"Appoints it as his official conscience"
+],
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "text",
+"text": "In Nina Bawden's 'Carrie's War', to which country of the United Kingdom are Carrie and her brother evacuated?",
+"answers": [
+"Wales"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "In C. S. Lewis's 'The Magician's Nephew', what is the name of the boy who rings the bell that wakes the White Witch?",
+"answers": [
+"Digory",
+"Digory Kirke"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "What is the name of the rare animal with a head at each end that Doctor Dolittle brings back from Africa?",
+"answers": [
+"Pushmi-pullyu",
+"Pushmi Pullyu",
+"Pushme-pullyu",
+"Push me pull you"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "Which clattering character, covered from head to foot in kitchenware, lives in Enid Blyton's Faraway Tree?",
+"answers": [
+"The Saucepan Man",
+"Saucepan Man"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "In 'Charlotte's Web', what is the name of the girl who saves Wilbur the piglet from her father's axe?",
+"answers": [
+"Fern",
+"Fern Arable"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "On which Canadian island is Green Gables, the farmhouse where the red-haired orphan Anne goes to live?",
+"answers": [
+"Prince Edward Island",
+"PEI"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "In Jill Murphy's books, Mildred Hubble struggles through her lessons at whose Academy for witches?",
+"answers": [
+"Miss Cackle",
+"Cackle",
+"Miss Cackle's",
+"Cackle's"
+],
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "Peter Rabbit's mother warns him away from Mr McGregor's garden because his father was put in a pie by Mrs McGregor.",
+"answer": true,
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "tf",
+"text": "At the start of 'James and the Giant Peach', James's parents are eaten by a rhinoceros that has escaped from London Zoo.",
+"answer": true,
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "tf",
+"text": "The Reverend W. Awdry's railway engine stories began as tales told to his son, who was in bed with measles.",
+"answer": true,
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "tf",
+"text": "'The Secret Garden' and 'Little Lord Fauntleroy' were written by two different authors.",
+"answer": false,
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "tf",
+"text": "In the Paddington books, the Browns' housekeeper is called Mrs Bridges.",
+"answer": false,
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "In the original French adventures, Tintin's faithful little dog is called Idefix.",
+"answer": false,
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "Roald Dahl's 'The Witches' is narrated by a young girl.",
+"answer": false,
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In the Mr Men books, what is the accident-prone Mr Bump usually wrapped in?",
+"options": [
+"Bandages",
+"A woolly scarf",
+"Bubble wrap",
+"Brown paper"
+],
+"difficulty": "easy"
+},
+{
+"type": "choice",
+"text": "In Rudyard Kipling's story, what kind of animal is the cobra-fighting hero Rikki-Tikki-Tavi?",
+"options": [
+"A mongoose",
+"A meerkat",
+"A porcupine",
+"A civet"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In Roald Dahl's 'Matilda', what does Matilda's crooked father do for a living?",
+"options": [
+"Sells second-hand cars",
+"Runs a betting shop",
+"Sells double glazing",
+"Works as an estate agent"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In Kipling's 'Just So Stories', which creature pulls the Elephant's Child's nose until it stretches into a trunk?",
+"options": [
+"A crocodile",
+"A baboon",
+"A hippopotamus",
+"A giraffe"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "In Beatrix Potter's 'The Tale of Two Bad Mice', what do Tom Thumb and Hunca Munca ransack?",
+"answers": [
+"A doll's house",
+"Dolls house",
+"A dolls' house",
+"Doll house"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "According to A. A. Milne, Winnie-the-Pooh lived in the forest 'under the name of' whom?",
+"answers": [
+"Sanders",
+"Mr Sanders"
+],
+"difficulty": "medium"
+},
+{
+"type": "text",
+"text": "In Arthur Ransome's 'Swallows and Amazons', what is the surname of the sisters Nancy and Peggy?",
+"answers": [
+"Blackett"
+],
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "Enid Blyton's Noddy books were first illustrated by a Dutch artist.",
+"answer": true,
+"difficulty": "medium",
+"wow": true
+}
+]

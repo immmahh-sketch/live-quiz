@@ -1,0 +1,209 @@
+[
+{
+"type": "choice",
+"text": "If your birthday falls on 1 November, which is your star sign?",
+"options": [
+"Scorpio",
+"Libra",
+"Sagittarius",
+"Capricorn"
+],
+"difficulty": "medium"
+},
+{
+"type": "choice",
+"text": "In years gone by, what did a craftsman known as a lorimer make?",
+"options": [
+"Bits, spurs and other metal parts for horse harness",
+"Barrels and casks for brewers",
+"Wheels for carts and wagons",
+"Arrows for archers"
+],
+"difficulty": "hard"
+},
+{
+"type": "tf",
+"text": "A triathlon is made up of swimming, cycling and rowing.",
+"answer": false,
+"difficulty": "easy"
+},
+{
+"type": "tf",
+"text": "A kilogram weighs a little more than two pounds.",
+"answer": true,
+"difficulty": "easy"
+},
+{
+"type": "tf",
+"text": "Write out every whole number from one to ninety-nine in words and you will never use the letter 'a'.",
+"answer": true,
+"difficulty": "medium",
+"wow": true
+},
+{
+"type": "tf",
+"text": "A greengage is a type of plum.",
+"answer": true,
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "The Morse code distress signal SOS is sent as three dashes, three dots and then three more dashes.",
+"answer": false,
+"difficulty": "medium"
+},
+{
+"type": "tf",
+"text": "An imperial gill is a quarter of a pint.",
+"answer": true,
+"difficulty": "hard"
+},
+{
+"type": "tf",
+"text": "A sheet of A0 paper has an area of two square metres.",
+"answer": false,
+"difficulty": "hard",
+"wow": true
+},
+{
+"type": "order",
+"text": "Put these dates in the order they fall in the calendar year, starting from January.",
+"items": [
+"Burns Night",
+"St David's Day",
+"St George's Day",
+"St Andrew's Day"
+],
+"hint": "Scotland appears at both ends",
+"difficulty": "easy"
+},
+{
+"type": "order",
+"text": "Put these British honours in order of rank, highest first.",
+"items": [
+"Knighthood",
+"CBE",
+"OBE",
+"MBE"
+],
+"hint": "The first one comes with a title",
+"difficulty": "medium"
+},
+{
+"type": "order",
+"text": "Put these old measures of length in order, shortest first.",
+"items": [
+"Inch",
+"Hand",
+"Cubit",
+"Fathom"
+],
+"hint": "Horses are measured in one of them, and an ark in another",
+"difficulty": "hard"
+},
+{
+"type": "sort",
+"text": "Does each of these words come from the name of a person or the name of a place?",
+"categories": [
+"A person",
+"A place"
+],
+"items": [
+{
+"text": "Leotard",
+"category": "A person"
+},
+{
+"text": "Saxophone",
+"category": "A person"
+},
+{
+"text": "Sideburns",
+"category": "A person"
+},
+{
+"text": "Denim",
+"category": "A place"
+},
+{
+"text": "Bikini",
+"category": "A place"
+},
+{
+"text": "Tuxedo",
+"category": "A place"
+}
+],
+"difficulty": "medium"
+},
+{
+"type": "sort",
+"text": "Is each of these the name of a knot or of an embroidery stitch?",
+"categories": [
+"Knot",
+"Stitch"
+],
+"items": [
+{
+"text": "Sheet bend",
+"category": "Knot"
+},
+{
+"text": "Clove hitch",
+"category": "Knot"
+},
+{
+"text": "Sheepshank",
+"category": "Knot"
+},
+{
+"text": "Herringbone",
+"category": "Stitch"
+},
+{
+"text": "Blanket",
+"category": "Stitch"
+},
+{
+"text": "Satin",
+"category": "Stitch"
+}
+],
+"difficulty": "medium"
+},
+{
+"type": "sort",
+"text": "Would you find each of these on a sailing ship or inside a church?",
+"categories": [
+"On a ship",
+"In a church"
+],
+"items": [
+{
+"text": "Bowsprit",
+"category": "On a ship"
+},
+{
+"text": "Binnacle",
+"category": "On a ship"
+},
+{
+"text": "Scuppers",
+"category": "On a ship"
+},
+{
+"text": "Transept",
+"category": "In a church"
+},
+{
+"text": "Narthex",
+"category": "In a church"
+},
+{
+"text": "Clerestory",
+"category": "In a church"
+}
+],
+"difficulty": "hard"
+}
+]
