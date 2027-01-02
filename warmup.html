@@ -307,8 +307,17 @@ function gameGo() {
     const pf = $('#playFrame');
     let xm = false; try { xm = hostFrame.contentWindow.eval('!!(G.quiz && G.quiz.settings && G.quiz.settings.theme === "christmas")'); } catch {}
     if (xm) startSnow();
-    pf.src = 'play?g=' + encodeURIComponent(code) + '&solo=1' + (xm ? '&xmas=1' : '');
+    let asked = '';
+    const point = (c) => { asked = c; pf.src = 'play?g=' + encodeURIComponent(c) + '&solo=1' + (xm ? '&xmas=1' : ''); };
+    point(code);
     pf.hidden = false; $('#waiting')?.remove();
+    // The hidden quiz can restart before anyone is in (a new version going out reloads it once) and take a new code: follow it.
+    const follow = setInterval(() => {
+      try {
+        const h = hostFrame.contentWindow.eval('typeof G !== "undefined" && G ? [G.code, G.phase] : null');
+        if (h && h[1] !== 'lobby') clearInterval(follow); else if (h && h[0] !== asked) point(h[0]);
+      } catch {}
+    }, 500);
     pf.addEventListener('load', () => { try { pf.contentDocument.addEventListener('pointerdown', soundOn); } catch {} });
   }, 300);
   preloadTunes(hostFrame);
