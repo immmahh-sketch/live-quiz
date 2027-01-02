@@ -1,0 +1,18 @@
+[
+{"type":"choice","text":"Which artistic duo, known for dressing in matching suits, have described themselves as 'living sculptures'?","options":["Gilbert & George","Jake and Dinos Chapman","Pierre et Gilles","Langlands & Bell"],"difficulty":"medium","wow":true},
+{"type":"choice","text":"Which Colombian artist is famous for painting and sculpting plump, rounded figures?","options":["Fernando Botero","Rufino Tamayo","Wifredo Lam","Roberto Matta"],"difficulty":"medium"},
+{"type":"choice","text":"Which Italian painted eerie, empty town squares with long shadows and called the style 'metaphysical'?","options":["Giorgio de Chirico","Giacomo Balla","Umberto Boccioni","Giorgio Morandi"],"difficulty":"hard"},
+{"type":"choice","text":"Which 18th-century English painter is celebrated for candlelit scenes such as 'An Experiment on a Bird in the Air Pump'?","options":["Joseph Wright of Derby","George Romney","Johann Zoffany","Henry Raeburn"],"difficulty":"hard"},
+{"type":"choice","text":"Which Scottish-born artist designed the colourful mosaics at Tottenham Court Road Underground station?","options":["Eduardo Paolozzi","John Bellany","Alan Davie","Steven Campbell"],"difficulty":"hard"},
+
+{"type":"text","text":"What name is given to the decorative style of around 1900 known for flowing, plant-like curves?","answers":["Art Nouveau","Jugendstil"],"difficulty":"medium"},
+{"type":"text","text":"What is the drawing technique of building up shadow with two sets of lines that cross each other?","answers":["Cross-hatching","Crosshatching","Cross hatching","Hatching"],"difficulty":"medium"},
+{"type":"text","text":"What French word describes decorating an object by gluing paper cut-outs to it and varnishing over them?","answers":["Decoupage","Découpage"],"difficulty":"medium"},
+{"type":"text","text":"What is the name of the padded stick that painters use to steady their brush hand?","answers":["Mahlstick","Maulstick","Mahl stick"],"difficulty":"hard"},
+{"type":"text","text":"Which Swedish woman was painting large abstract canvases several years before Kandinsky's first ones?","answers":["Hilma af Klint","af Klint"],"difficulty":"hard","wow":true},
+
+{"type":"tf","text":"Paul Gauguin worked as a stockbroker before he became a full-time painter.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"The sculptor Henry Moore was gassed while serving as a soldier in the First World War.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Michelangelo never wrote any poetry.","answer":false,"difficulty":"medium","wow":true},
+{"type":"tf","text":"The painter Georgia O'Keeffe spent much of her later life living in Alaska.","answer":false,"difficulty":"medium"}
+]
