@@ -20,7 +20,7 @@ window.LQMaze = (() => {
   /** Runs fn(dt seconds, t seconds) every frame until the element leaves the page or stop() is called. */
   function loop(el, fn) {
     let on = true, last = 0, t = 0;
-    const step = (now) => { if (!on) return; if (el.isConnected) { const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; t += dt; fn(dt, t); } else last = 0; requestAnimationFrame(step); };
+    const step = (now) => { if (!on) return; if (el.isConnected) { const held = !!el.closest('.held'), dt = last && !held ? Math.min(0.05, (now - last) / 1000) : 0; last = now; t += dt; if (!held) fn(dt, t); } else last = 0; requestAnimationFrame(step); };
     requestAnimationFrame(step);
     return () => { on = false; };
   }
@@ -121,8 +121,8 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Medieval: Stop the Needle
-  function needle(el, { seed, onProgress, onDone, onMiss = () => {}, hits: NH = 3 }) {
-    const r = rng(seed), widths = Array.from({ length: NH }, (_, i) => Math.max(0.11, 0.2 - i * 0.015)), speeds = widths.map((_, i) => Math.min(1.05, 0.55 + i * 0.075)), zones = widths.map((w) => 0.08 + r() * (0.84 - w));
+  function needle(el, { seed, onProgress, onDone, onMiss = () => {}, hits: NH = 3, widths: W_ = null, speeds: S_ = null }) {
+    const r = rng(seed), widths = W_ || Array.from({ length: NH }, (_, i) => Math.max(0.11, 0.2 - i * 0.015)), speeds = S_ || widths.map((_, i) => Math.min(1.05, 0.55 + i * 0.075)), zones = widths.map((w) => 0.08 + r() * (0.84 - w));
     let n = 0, x = 0, dir = 1, wait = 0;
     make(el, `<p class="mzhint">${NH} winches hold the drawbridge. Stop the needle in the green to loosen each one.</p>
       <div class="mzbridge"><span>🏰</span><div class="mzdeck"></div><span>🛡️</span></div><div class="mzgauge"><i class="mzzone"></i><b class="mzneedle"></b></div><div class="mzcount"></div><button class="mzbig">STOP</button>`);
@@ -218,25 +218,30 @@ window.LQMaze = (() => {
   }
 
   // ------------------------------------------------------------------ Futuristic: Copy the Lights
-  function lights(el, { seed, onProgress, onDone, onMiss = () => {}, rounds = [3, 4, 5] }) {
-    const r = rng(seed), NR = rounds.length, seqs = rounds.map((n) => Array.from({ length: n }, () => Math.floor(r() * 4)));
+  function lights(el, { seed, onProgress, onDone, onMiss = () => {}, rounds = [3, 4, 5], grow = null }) {
+    const r = rng(seed), code = grow ? Array.from({ length: grow[1] }, () => Math.floor(r() * 4)) : null;
+    // grow [3, 10]: the same code every time with one more light on the end, until all ten
+    const seqs = grow ? Array.from({ length: grow[1] - grow[0] + 1 }, (_, i) => code.slice(0, grow[0] + i)) : rounds.map((n) => Array.from({ length: n }, () => Math.floor(r() * 4))), NR = seqs.length, gap = grow ? 450 : 520;
+    const label = () => (grow ? `${seqs[n].length} of ${grow[1]} lights` : `Round ${n + 1} of ${NR}`);
     let n = 0, at = 0, listening = false, timers = [];
-    make(el, '<p class="mzhint">Watch the lights, then tap them in the same order. Each round is longer than the last.</p><div class="mzcount"></div><div class="mzsimon">' + [0, 1, 2, 3].map((i) => `<button class="mzlamp c${i}" data-i="${i}"></button>`).join('') + '</div>');
+    make(el, `<p class="mzhint">Watch the lights, then tap them in the same order. ${grow ? 'The same code grows by one each time.' : 'Each round is longer than the last.'}</p><div class="mzcount"></div><div class="mzsimon">` + [0, 1, 2, 3].map((i) => `<button class="mzlamp c${i}" data-i="${i}"></button>`).join('') + '</div>');
     const count = el.querySelector('.mzcount'), lamps = [...el.querySelectorAll('.mzlamp')];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     const flash = (i, ms = 320) => { lamps[i].classList.add('lit'); later(() => lamps[i].classList.remove('lit'), ms); };
     const play = () => {
-      listening = false; at = 0; count.textContent = `Round ${n + 1} of ${NR}: watch…`;
-      seqs[n].forEach((c, k) => later(() => flash(c), 700 + k * 520));
-      later(() => { listening = true; count.textContent = `Round ${n + 1} of ${NR}: your turn`; }, 700 + seqs[n].length * 520);
+      listening = false; at = 0; count.textContent = `${label()}: watch…`;
+      seqs[n].forEach((c, k) => later(() => flash(c), 700 + k * gap));
+      later(() => { listening = true; count.textContent = `${label()}: your turn`; }, 700 + seqs[n].length * gap);
     };
+    // not while a trade is being offered: the pattern would play unseen
+    const replay = (ms) => later(() => (el.closest('.held') ? replay(200) : play()), ms);
     lamps.forEach((b) => b.onpointerdown = () => {
       if (!listening) return; const i = +b.dataset.i; flash(i, 180);
-      if (i !== seqs[n][at]) { listening = false; buzz(200); count.textContent = '❌ Not quite: watch again'; onMiss(); return later(play, 500); }
+      if (i !== seqs[n][at]) { listening = false; buzz(200); count.textContent = '❌ Not quite: watch again'; onMiss(); return replay(500); }
       if (++at < seqs[n].length) return;
       n++; listening = false; onProgress(n / NR);
       if (n >= NR) { count.textContent = '✅ Done!'; buzz([60, 40, 120]); return onDone(); }
-      count.textContent = '✅'; later(play, 500);
+      count.textContent = '✅'; replay(500);
     });
     play();
     return { destroy: () => timers.forEach(clearTimeout) };
@@ -417,13 +422,54 @@ window.LQMaze = (() => {
     };
     stones.forEach((b, i) => b.onpointerdown = () => {
       if (showing || over || path.indexOf(i) >= 0 && path.indexOf(i) < at) return;
-      if (i !== path[at]) { showing = true; b.classList.add('wrong'); buzz(200); count.textContent = '❌ The floor gives way!'; onMiss(); return later(() => show(170), 700); }
+      if (i !== path[at]) { showing = true; b.classList.add('wrong'); buzz(200); count.textContent = '❌ The floor gives way!'; onMiss(); const again = (ms) => later(() => (el.closest('.held') ? again(200) : show(170)), ms); return again(700); }
       at++; buzz(20); paint(); onProgress((at - 1) / (path.length - 1));
       count.textContent = `${path.length - at} stones to go`;
       if (at >= path.length) { over = true; count.textContent = '✅ Across!'; onDone(); }
     });
     show(330);
     return { destroy: () => timers.forEach(clearTimeout) };
+  }
+
+  // ------------------------------------------------------------------ warm-up: riddles
+  // [riddle, answer, five wrong ones]. Even entries go to one riddle game and odd to the other, so neither repeats the other.
+  const RIDDLES = [
+    ['I have cities but no houses, mountains but no trees, and water but no fish. What am I?', 'A map', 'A painting', 'A dream', 'A desert', 'A mirror', 'A postcard'],
+    ['The more you take, the more you leave behind. What are they?', 'Footsteps', 'Coins', 'Breaths', 'Promises', 'Minutes', 'Biscuits'],
+    ['What has keys but opens no locks?', 'A piano', 'A jailer', 'A map', 'A castle', 'A monkey', 'A clock'],
+    ['I speak without a mouth and hear without ears. I have no body, but I answer when you call. What am I?', 'An echo', 'A whistle', 'A flag', 'A ghost', 'A shadow', 'A radio'],
+    ['What gets wetter the more it dries?', 'A towel', 'The sun', 'Soap', 'A river', 'A fire', 'An umbrella'],
+    ['What can you catch but never throw?', 'A cold', 'A ball', 'A net', 'A frisbee', 'A boomerang', 'A fish'],
+    ['Forwards I am heavy, but backwards I am not. What am I?', 'A ton', 'A stone', 'A pound', 'Lead', 'A load', 'An anchor'],
+    ['What has a neck but no head, and two arms but no hands?', 'A shirt', 'A bottle', 'A guitar', 'A chair', 'A river', 'A vase'],
+    ['Its maker does not want it, its buyer does not use it, and its user never sees it. What is it?', 'A coffin', 'A secret', 'A blindfold', 'A wig', 'A wedding ring', 'A surprise party'],
+    ['What runs but never walks, and has a mouth but never talks?', 'A river', 'A tap', 'A clock', 'A train', 'A nose', 'A horse'],
+    ['What has one eye but cannot see?', 'A needle', 'A pirate', 'A camera', 'A cyclops', 'A potato', 'A peacock'],
+    ['The more of me there is, the less you can see. What am I?', 'Darkness', 'Money', 'Sunshine', 'Glass', 'Wind', 'Time'],
+    ['What belongs to you, but other people use it more than you do?', 'Your name', 'Your phone', 'Your money', 'Your chair', 'Your birthday', 'Your face'],
+    ['Feed me and I live. Give me a drink and I die. What am I?', 'Fire', 'A plant', 'A baby', 'A battery', 'A virus', 'A dog'],
+    ['What has hands but cannot clap?', 'A clock', 'A snake', 'A tree', 'A river', 'A chair', 'A drum'],
+    ['What can fill a room but takes up no space?', 'Light', 'Air', 'Water', 'Furniture', 'A crowd', 'Smoke'],
+  ];
+  function riddle(el, { seed, onProgress, onDone, onMiss = () => {}, set = 0, n: N = 3 }) {
+    const r = rng(seed), picks = shuffled(RIDDLES.filter((_, i) => i % 2 === set), r).slice(0, N);
+    let at = 0, over = false;
+    make(el, '<p class="mzhint">Solve the riddle. A wrong answer costs a life.</p><div class="mzcount"></div><div class="mzriddle"></div><div class="mzanswers"></div>');
+    const count = el.querySelector('.mzcount'), ask = el.querySelector('.mzriddle'), box = el.querySelector('.mzanswers');
+    const deal = () => {
+      const [q, right, ...wrong] = picks[at];
+      count.textContent = `Riddle ${at + 1} of ${N}`; ask.textContent = q;
+      box.innerHTML = shuffled([right, ...wrong], r).map((a) => `<button class="mzans">${a}</button>`).join('');
+      box.querySelectorAll('.mzans').forEach((b) => b.onclick = () => {
+        if (over) return;
+        if (b.textContent !== right) { b.disabled = true; buzz(200); return onMiss(); }
+        at++; buzz(40); onProgress(at / N);
+        if (at >= N) { over = true; b.classList.add('right'); count.textContent = '✅ All solved!'; return onDone(); }
+        deal();
+      });
+    };
+    deal();
+    return { destroy() {} };
   }
 
   // ------------------------------------------------------------------ warm-up: Impostor Seals
@@ -540,12 +586,14 @@ window.LQMaze = (() => {
     // the warm-up's own games: shorter clocks and three lives (assets/maze-phone.js counts them)
     x_snake: [[steady, { half: 20 }, 'The first passage'], [steady, { half: 15 }, 'The snake passage']],
     x_floor: [[floor, { w: 4, h: 5 }, 'The outer floor'], [floor, { w: 5, h: 6 }, 'The inner floor']],
-    x_butts: [[needle, { hits: 3 }, 'Lower the drawbridge'], [archery, { hits: 4 }, 'The archery butts']],
+    x_butts: [[needle, { hits: 3, widths: [0.18, 0.13, 0.09], speeds: [0.65, 0.9, 1.15] }, 'Lower the drawbridge'], [archery, { hits: 4 }, 'The archery butts']],
     x_seals: [[spot, {}, 'Find the fakes']],
     x_bombs: [[wires, { wires: 6, cuts: 4 }, 'The first charge'], [wires, { wires: 8, cuts: 5 }, 'The big one']],
     x_crane: [[stacker, { need: 8, strict: 0.6 }, 'Stack the crates']],
     x_vault: [[laser, { beams: 5 }, 'The outer vault'], [laser, { beams: 6, crossings: 2 }, 'Grab it and get out']],
-    x_reactor: [[lights, { rounds: [4, 5, 6] }, 'The reactor code']],
+    x_reactor: [[lights, { grow: [3, 10] }, 'The reactor code']],
+    x_sphinx: [[riddle, { set: 0 }, 'Answer the idol']],
+    x_wizard: [[riddle, { set: 1 }, 'Answer the wizard']],
   };
   /** Runs a chain: one lock at a time, each opening the next. opts.start carries on from a lock already opened. */
   function chain(id, el, { seed, onProgress, onDone, onMiss, start = 0 }) {
@@ -580,12 +628,14 @@ window.LQMaze = (() => {
   const GAMES = {
     x_snake: W('aztec', 'Snake Passage', '🐍', 'Skill', 40, 'Drag the stone through two twisting passages. Touch a wall and you lose a life.', 'x_snake'),
     x_floor: W('aztec', 'Temple Floor', '👣', 'Mystery', 50, 'Remember which stones are safe and walk across, twice.', 'x_floor'),
-    x_butts: W('medieval', 'The Archer', '🏹', 'Skill', 45, 'Lower the drawbridge with three well-timed stops, then hit a moving target four times. Every miss costs a life.', 'x_butts'),
+    x_butts: W('medieval', 'The Archer', '🏹', 'Skill', 45, 'Stop the needle three times: the green shrinks and the needle speeds up. Then hit a moving target four times.', 'x_butts'),
     x_seals: W('medieval', 'Impostor Seals', '🔍', 'Mystery', 40, 'Five walls of seals, one fake on each. A wrong tap costs a life.', 'x_seals'),
     x_bombs: W('industrial', 'Bomb Bay', '💣', 'Mental', 60, 'Cut the wires in the order the notes say. The colour words are printed to fool you.', 'x_bombs'),
     x_crane: W('industrial', 'Crate Crane', '📦', 'Physical', 35, 'Stack eight crates. A miss, or a crate hanging mostly off, costs a life.', 'x_crane'),
     x_vault: W('futuristic', 'Laser Vault', '🚨', 'Physical', 45, 'Get past the lasers, grab the crystal and get back out. Every zap costs a life.', 'x_vault'),
-    x_reactor: W('futuristic', 'Reactor Code', '🚥', 'Mental', 40, 'Watch the lights and repeat them: four, then five, then six. A slip costs a life.', 'x_reactor'),
+    x_reactor: W('futuristic', 'Reactor Code', '🚥', 'Mental', 100, 'Repeat the lights. The same code grows by one each time: get all ten right to win. A slip costs a life.', 'x_reactor'),
+    x_sphinx: W('aztec', 'The Stone Idol', '🗿', 'Mystery', 60, 'Answer three riddles from the idol. A wrong answer costs a life.', 'x_sphinx'),
+    x_wizard: W('medieval', 'The Wizard\'s Door', '🧙', 'Mental', 60, 'Three riddles open the wizard\'s door. A wrong answer costs a life.', 'x_wizard'),
     steady: G('aztec', 'Steady Hand', '✋', 'Three locks: find the gate keys, then two passages to drag through without touching the walls.', 'steady'),
     key: G('aztec', 'Hidden Key', '🗝️', 'Three locks: match the temple stones, crack the chest, then find the hidden keys.', 'key'),
     pairs: G('aztec', 'Temple Pairs', '🗿', 'Three locks: find the keys, carry them through the passage, then match the temple stones.', 'pairs'),

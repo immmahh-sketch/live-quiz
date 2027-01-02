@@ -2285,3 +2285,9 @@ body.panelctl .stage-bottom .hostbar [data-act="back"], body.panelctl .stage-bot
 .mzbomb { display: flex; justify-content: center; gap: 4px; width: min(100%, 390px); box-sizing: border-box; background: #14151f; border: 3px solid #555a72; border-radius: 16px; padding: 10px 6px; }
 .mzwire { flex: 1; max-width: 48px; height: min(220px, 28vh); background: transparent; border: 0; padding: 0; cursor: pointer; display: flex; justify-content: center; }
 .mzwire i { width: 12px; height: 100%; border-radius: 8px; background: var(--wc); box-shadow: 0 0 10px var(--wc); } .mzwire.cut i { background: linear-gradient(var(--wc) 43%, transparent 43% 57%, var(--wc) 57%); box-shadow: none; } .mzwire.wrong { animation: mzshake .35s; }
+.mztrade { position: fixed; inset: 0; z-index: 46; display: grid; place-items: center; background: rgba(8,6,28,.86); padding: 18px; }
+.mztrade > div { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; text-align: center; color: #fff; }
+.mztrade em { font-style: normal; font-size: 4rem; } .mztrade h3 { margin: 0; font-size: 1.8rem; text-transform: uppercase; } .mztrade p { margin: 0; font-weight: 700; } .mztrade small { opacity: .8; font-weight: 700; }
+.mzriddle { font-weight: 800; font-size: 1.15rem; line-height: 1.4; text-align: center; padding: 14px; border-radius: 16px; background: #1d1740; color: #fff; margin: 6px 0 10px; }
+.mzanswers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mzans { min-height: 52px; border: 0; border-radius: 14px; background: #d9c8f5; color: #1d1740; font: inherit; font-weight: 800; cursor: pointer; } .mzans:disabled { background: #e21b3c; color: #fff; opacity: .55; } .mzans.right { background: #26890c; color: #fff; }
+.mznolives { color: #ffd60a; }
