@@ -1,0 +1,681 @@
+[
+ {
+  "type": "choice",
+  "text": "Which actress plays Wanda Maximoff, the Scarlet Witch, in the Marvel films?",
+  "options": [
+   "Elizabeth Olsen",
+   "Kat Dennings",
+   "Karen Gillan",
+   "Rachel McAdams"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "Who directed 'Thor: Ragnarok'?",
+  "options": [
+   "Taika Waititi",
+   "James Gunn",
+   "Jon Favreau",
+   "Ryan Coogler"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "choice",
+  "text": "What is the name of the indestructible metal that is bonded to Wolverine's skeleton?",
+  "options": [
+   "Adamantium",
+   "Vibranium",
+   "Uru",
+   "Titanium"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "Doctor Doom is the ruler of which fictional European country?",
+  "options": [
+   "Latveria",
+   "Sokovia",
+   "Genosha",
+   "Symkaria"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "choice",
+  "text": "In 'Black Panther: Wakanda Forever', what is the name of Namor's underwater kingdom?",
+  "options": [
+   "Talokan",
+   "Atlantis",
+   "Attilan",
+   "Madripoor"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "choice",
+  "text": "Which actor played Ronan the Accuser in 'Guardians of the Galaxy'?",
+  "options": [
+   "Lee Pace",
+   "Djimon Hounsou",
+   "Michael Rooker",
+   "Christopher Eccleston"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "choice",
+  "text": "Who composed the score for 'The Avengers', released in 2012?",
+  "options": [
+   "Alan Silvestri",
+   "Michael Giacchino",
+   "Brian Tyler",
+   "Ramin Djawadi"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "choice",
+  "text": "What is the name of the machine that Professor X uses to locate other mutants?",
+  "options": [
+   "Cerebro",
+   "The Danger Room",
+   "Sentinel",
+   "The Blackbird"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "choice",
+  "text": "Which famous actor helped to perform the villain Dormammu in the film 'Doctor Strange'?",
+  "options": [
+   "Benedict Cumberbatch",
+   "Mads Mikkelsen",
+   "Andy Serkis",
+   "Ralph Ineson"
+  ],
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "choice",
+  "text": "The teenage hero Kamala Khan, known as Ms Marvel, comes from which American city?",
+  "options": [
+   "Jersey City",
+   "Chicago",
+   "Boston",
+   "Philadelphia"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "choice",
+  "text": "Which actress plays Pepper Potts in the Marvel films?",
+  "options": [
+   "Gwyneth Paltrow",
+   "Natalie Portman",
+   "Rachel McAdams",
+   "Cobie Smulders"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "Who played the Abomination, Emil Blonsky, in the 2008 film 'The Incredible Hulk'?",
+  "options": [
+   "Tim Roth",
+   "Tim Blake Nelson",
+   "Gary Oldman",
+   "Ray Winstone"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "choice",
+  "text": "In the comics, what was the Silver Surfer's name before he became the herald of Galactus?",
+  "options": [
+   "Norrin Radd",
+   "Adam Warlock",
+   "Richard Rider",
+   "Mar-Vell"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "choice",
+  "text": "What is the superhero codename of Natasha Romanoff?",
+  "options": [
+   "Black Widow",
+   "White Tiger",
+   "Black Cat",
+   "Silk"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "Who directed the Marvel film 'Eternals'?",
+  "options": [
+   "Chloé Zhao",
+   "Nia DaCosta",
+   "Anna Boden",
+   "Cate Shortland"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "choice",
+  "text": "In a 1998 film, Wesley Snipes starred as which Marvel vampire hunter?",
+  "options": [
+   "Blade",
+   "Morbius",
+   "Spawn",
+   "Van Helsing"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "What is the name of the spy agency that Nick Fury leads?",
+  "options": [
+   "S.H.I.E.L.D.",
+   "S.W.O.R.D.",
+   "H.A.M.M.E.R.",
+   "A.I.M."
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "choice",
+  "text": "In 'Guardians of the Galaxy Vol. 3', which villain is revealed to have experimented on Rocket?",
+  "options": [
+   "The High Evolutionary",
+   "Kang the Conqueror",
+   "Annihilus",
+   "The Mad Thinker"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which film-maker directed the first 'Iron Man' film and also played Tony Stark's driver, Happy Hogan?",
+  "answers": [
+   "Jon Favreau",
+   "Favreau"
+  ],
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "text",
+  "text": "In 'Spider-Man: Homecoming', Adrian Toomes becomes which winged villain?",
+  "answers": [
+   "Vulture",
+   "The Vulture"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which actor played the villain Erik Killmonger in 'Black Panther'?",
+  "answers": [
+   "Michael B. Jordan",
+   "Michael Jordan"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "What is the first name of Tony Stark's young daughter in 'Avengers: Endgame'?",
+  "answers": [
+   "Morgan",
+   "Morgan Stark"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "After JARVIS becomes part of Vision, what is the name of Tony Stark's new artificial intelligence assistant?",
+  "answers": [
+   "FRIDAY",
+   "F.R.I.D.A.Y."
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "text",
+  "text": "Which British actor played Heimdall, the all-seeing guardian of Asgard, in the Thor films?",
+  "answers": [
+   "Idris Elba",
+   "Elba"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "In 'Avengers: Infinity War', which 'Game of Thrones' star plays Eitri, the giant-sized dwarf who forges weapons?",
+  "answers": [
+   "Peter Dinklage",
+   "Dinklage"
+  ],
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "text",
+  "text": "What is the name of the rainbow bridge that links Asgard to other worlds?",
+  "answers": [
+   "Bifrost",
+   "The Bifrost",
+   "Bifrost Bridge",
+   "Bifröst"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which mutant, a long-time enemy of the X-Men, has the power to control metal?",
+  "answers": [
+   "Magneto"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "Which green-skinned heroine is really a lawyer called Jennifer Walters, the cousin of Bruce Banner?",
+  "answers": [
+   "She-Hulk",
+   "She Hulk"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "In 'WandaVision', what is the name of the New Jersey town that Wanda takes control of?",
+  "answers": [
+   "Westview"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which actress played the witch Agatha Harkness in 'WandaVision'?",
+  "answers": [
+   "Kathryn Hahn",
+   "Hahn"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "text",
+  "text": "In the television series 'Loki', which actor plays Mobius, an agent of the Time Variance Authority?",
+  "answers": [
+   "Owen Wilson"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Oscar Isaac stars as which Marvel hero, a man with more than one personality who serves an Egyptian god?",
+  "answers": [
+   "Moon Knight"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "The Marvel vigilante known as the Punisher has what real name?",
+  "answers": [
+   "Frank Castle",
+   "Francis Castle",
+   "Castle"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which member of the X-Men, real name Ororo Munroe, can control the weather?",
+  "answers": [
+   "Storm"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "The X-Men leader known as Cyclops has the first name Scott. What is his surname?",
+  "answers": [
+   "Summers",
+   "Scott Summers"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "text",
+  "text": "What is the name of the New York skyscraper that serves as the headquarters of the Fantastic Four?",
+  "answers": [
+   "Baxter Building",
+   "The Baxter Building"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "text",
+  "text": "Which British actress played Agent Peggy Carter?",
+  "answers": [
+   "Hayley Atwell",
+   "Atwell"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "text",
+  "text": "Which veteran Hong Kong star played Wenwu, the title character's father, in 'Shang-Chi and the Legend of the Ten Rings'?",
+  "answers": [
+   "Tony Leung",
+   "Tony Leung Chiu-wai"
+  ],
+  "difficulty": "hard"
+ },
+ {
+  "type": "text",
+  "text": "What is the first name of the aunt who brings up Peter Parker?",
+  "answers": [
+   "May",
+   "Aunt May"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "Which son of the actor Kurt Russell plays John Walker in 'The Falcon and the Winter Soldier'?",
+  "answers": [
+   "Wyatt Russell",
+   "Wyatt"
+  ],
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "text",
+  "text": "Who directed the 2003 film 'Hulk', which starred Eric Bana?",
+  "answers": [
+   "Ang Lee"
+  ],
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "text",
+  "text": "Which actress plays MJ opposite Tom Holland's Spider-Man?",
+  "answers": [
+   "Zendaya"
+  ],
+  "difficulty": "easy"
+ },
+ {
+  "type": "text",
+  "text": "Which actor played the flaming-skulled motorcyclist Johnny Blaze in the 2007 film 'Ghost Rider'?",
+  "answers": [
+   "Nicolas Cage",
+   "Nic Cage",
+   "Cage"
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "Marvel's parent company filed for bankruptcy during the 1990s.",
+  "answer": true,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "The Ultimate Comics version of Nick Fury was drawn to look like Samuel L. Jackson before he was ever cast in the films.",
+  "answer": true,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "Terrence Howard played James Rhodes in 'Iron Man 2'.",
+  "answer": false,
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "Harrison Ford took over the role of Thaddeus 'Thunderbolt' Ross following the death of William Hurt.",
+  "answer": true,
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "Namor the Sub-Mariner made his first appearance in comics after the Second World War had ended.",
+  "answer": false,
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "'Howard the Duck', released in 1986, was a feature film based on a Marvel comics character.",
+  "answer": true,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "Captain America was a member of the Avengers in the very first issue of their comic.",
+  "answer": false,
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "Iceman and Angel were both among the original five X-Men in the comics.",
+  "answer": true,
+  "difficulty": "hard"
+ },
+ {
+  "type": "tf",
+  "text": "Wolverine was one of the original five X-Men when the comic began in 1963.",
+  "answer": false,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "In the comics, Deadpool comes from Australia.",
+  "answer": false,
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "Joaquin Phoenix played the villain Gorr in 'Thor: Love and Thunder'.",
+  "answer": false,
+  "difficulty": "easy"
+ },
+ {
+  "type": "tf",
+  "text": "Natalie Portman's character, Jane Foster, wields Mjölnir in 'Thor: Love and Thunder'.",
+  "answer": true,
+  "difficulty": "easy"
+ },
+ {
+  "type": "tf",
+  "text": "In the Marvel films, Scott Lang's daughter is called Hope.",
+  "answer": false,
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "Paul Rudd is credited as one of the writers of the first 'Ant-Man' film.",
+  "answer": true,
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "Edgar Wright directed the 2015 film 'Ant-Man'.",
+  "answer": false,
+  "difficulty": "hard"
+ },
+ {
+  "type": "tf",
+  "text": "'Black Panther' was nominated for the Academy Award for Best Picture.",
+  "answer": true,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "The first 'Iron Man' film was released in cinemas in 2010.",
+  "answer": false,
+  "difficulty": "easy"
+ },
+ {
+  "type": "tf",
+  "text": "Ben Affleck played Daredevil on the big screen before he played Batman.",
+  "answer": true,
+  "difficulty": "easy"
+ },
+ {
+  "type": "tf",
+  "text": "Halle Berry played Jean Grey in the X-Men films.",
+  "answer": false,
+  "difficulty": "easy"
+ },
+ {
+  "type": "tf",
+  "text": "Kelsey Grammer, the star of 'Frasier', played Beast in 'X-Men: The Last Stand'.",
+  "answer": true,
+  "difficulty": "hard"
+ },
+ {
+  "type": "tf",
+  "text": "Hugh Jackman was born in New Zealand.",
+  "answer": false,
+  "difficulty": "medium"
+ },
+ {
+  "type": "tf",
+  "text": "In the comics, Eddie Brock was the first person on Earth to wear the Venom symbiote.",
+  "answer": false,
+  "difficulty": "medium",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "In the original comics, the robot Ultron was created by Hank Pym rather than by Tony Stark.",
+  "answer": true,
+  "difficulty": "hard"
+ },
+ {
+  "type": "tf",
+  "text": "In the original comics, Jarvis is a human butler who looks after the Avengers.",
+  "answer": true,
+  "difficulty": "hard",
+  "wow": true
+ },
+ {
+  "type": "tf",
+  "text": "In the films, Peter Quill was taken from Earth during the 1970s.",
+  "answer": false,
+  "difficulty": "medium"
+ },
+ {
+  "type": "order",
+  "text": "Arrange these mutant movies by the year they reached cinemas, starting with the oldest.",
+  "items": [
+   "X-Men",
+   "X-Men: First Class",
+   "X-Men: Days of Future Past",
+   "Logan"
+  ],
+  "hint": "It starts in the year 2000",
+  "difficulty": "medium"
+ },
+ {
+  "type": "order",
+  "text": "Put these Marvel television series in the order they first arrived on Disney+, earliest first.",
+  "items": [
+   "WandaVision",
+   "The Falcon and the Winter Soldier",
+   "Loki",
+   "Hawkeye"
+  ],
+  "hint": "All four began in the same year",
+  "difficulty": "hard"
+ },
+ {
+  "type": "sort",
+  "text": "Did this Marvel series first stream on Netflix or on Disney+?",
+  "categories": [
+   "Netflix",
+   "Disney+"
+  ],
+  "items": [
+   {
+    "text": "Jessica Jones",
+    "category": "Netflix"
+   },
+   {
+    "text": "Luke Cage",
+    "category": "Netflix"
+   },
+   {
+    "text": "Iron Fist",
+    "category": "Netflix"
+   },
+   {
+    "text": "WandaVision",
+    "category": "Disney+"
+   },
+   {
+    "text": "Moon Knight",
+    "category": "Disney+"
+   },
+   {
+    "text": "Ms. Marvel",
+    "category": "Disney+"
+   }
+  ],
+  "difficulty": "medium"
+ },
+ {
+  "type": "sort",
+  "text": "Is this a villain from the Spider-Man films or from the Thor films?",
+  "categories": [
+   "Spider-Man",
+   "Thor"
+  ],
+  "items": [
+   {
+    "text": "Vulture",
+    "category": "Spider-Man"
+   },
+   {
+    "text": "Sandman",
+    "category": "Spider-Man"
+   },
+   {
+    "text": "Electro",
+    "category": "Spider-Man"
+   },
+   {
+    "text": "Hela",
+    "category": "Thor"
+   },
+   {
+    "text": "Malekith",
+    "category": "Thor"
+   },
+   {
+    "text": "Gorr",
+    "category": "Thor"
+   }
+  ],
+  "difficulty": "medium"
+ }
+]
