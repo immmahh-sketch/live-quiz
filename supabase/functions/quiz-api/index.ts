@@ -1734,13 +1734,19 @@ Deno.serve(async (req) => {
       return json({ ok: true, marked });
     }
     if (action === "bank_status") {
-      const counts = await restAll(`quiz_bank_counts?select=type,category,difficulty,used,n&order=type,category,difficulty,used`);
+      const counts: any[] = [];
+      for (const [type, category, used, ...unused] of (await rpc("quiz_bank_tally", {})) || []) {
+        if (used) counts.push({ type, category, difficulty: "", used: true, n: used });
+        ["easy", "medium", "hard", ""].forEach((difficulty, i) => { if (unused[i]) counts.push({ type, category, difficulty, used: false, n: unused[i] }); });
+      }
       return json({ bank: bankStatus(counts), categories: bankCategories(counts), low: BANK_LOW });
     }
     if (action === "bank_list") {
       const type = String(body.type || "");
-      const qs: any[] = (await bankRow(type)).questions;
-      return json({ questions: qs.map((q) => ({ id: q.id, text: q.text || q.phrase || q.place || "", answer: q.type === "choice" ? (q.options || []).find((o: any) => o.id === q.correct)?.text : q.type === "tf" ? String(q.answer) : q.type === "wheel" ? q.phrase : q.type === "pin" ? q.place : q.type === "order" ? (q.items || []).map((i: any) => i.text).join(" → ") : q.type === "rhyme" ? [q.answer1, q.answer2].filter(Boolean).join(" / ") : q.type === "smash" ? q.smash || "" : q.type === "tune" ? `${q.track || ""} — ${q.artist || ""}` : (q.answers || [])[0] || "", category: q.category || "", tags: q.tags || [], used: q.used || null, pct: q.pct, rejected: !!q.used?.rejected, difficulty: q.difficulty || "", media: q.media?.kind && q.media.kind !== "none" ? q.media.kind : "" })) });
+      const summary = (q: any) => ({ id: q.id, text: q.text || q.phrase || q.place || "", answer: q.type === "choice" ? (q.options || []).find((o: any) => o.id === q.correct)?.text : q.type === "tf" ? String(q.answer) : q.type === "wheel" ? q.phrase : q.type === "pin" ? q.place : q.type === "order" ? (q.items || []).map((i: any) => i.text).join(" → ") : q.type === "rhyme" ? [q.answer1, q.answer2].filter(Boolean).join(" / ") : q.type === "smash" ? q.smash || "" : q.type === "tune" ? `${q.track || ""} — ${q.artist || ""}` : (q.answers || [])[0] || "", category: q.category || "", tags: q.tags || [], used: q.used || null, pct: q.pct, rejected: !!q.used?.rejected, difficulty: q.difficulty || "", media: q.media?.kind && q.media.kind !== "none" ? q.media.kind : "" });
+      if (!body.limit) return json({ questions: (await bankRow(type)).questions.map(summary) });
+      const page = await rpc("quiz_bank_page", { t: type, cat: typeof body.category === "string" ? body.category : null, show: String(body.show || "all"), diff: String(body.difficulty || "all"), find: String(body.find || "").slice(0, 80), lim: Math.max(1, Math.min(200, Math.round(+body.limit) || 100)), off: Math.max(0, Math.round(+body.offset || 0)) });
+      return json({ questions: (page.rows || []).map(summary), total: page.total, unused: page.unused, rejected: page.rejected, matched: page.matched });
     }
     if (action === "bank_patch") {
       // Sets difficulty (and optionally category / tags) on bank items, matched by id or, failing that, by what
@@ -1748,7 +1754,9 @@ Deno.serve(async (req) => {
       const type = String(body.type || "");
       const patches = (Array.isArray(body.patches) ? body.patches : []).slice(0, 500);
       if (!patches.length) return json({ error: "Nothing to change." }, 400);
-      const row = await bankRow(type);
+      const named = await bankByIds(type, patches.map((p: any) => p.id));
+      const others = patches.filter((p: any) => !(p.id && named.some((x) => x.id === p.id))).map((p: any) => ({ ...p, type }));
+      const row = bankRowOf(type, onceEach([...named, ...(await bankAlike(type, others, true))]));
       const byKey = new Map<string, any>(); for (const q of row.questions) byKey.set(bankKey(q), q);
       let changed = 0, missing = 0;
       for (const p of patches) {
@@ -1770,7 +1778,7 @@ Deno.serve(async (req) => {
       // players might not recognise to its continent. An item whose place would be off the new map is left alone.
       const patches = (Array.isArray(body.patches) ? body.patches : []).slice(0, 400);
       if (!patches.length) return json({ error: "Nothing to change." }, 400);
-      const row = await bankRow("pin");
+      const row = bankRowOf("pin", await bankByIds("pin", patches.map((p: any) => p.id)));
       const byId = new Map<string, any>(row.questions.map((q: any) => [q.id, q]));
       let changed = 0; const skipped: string[] = [];
       for (const p of patches) {
@@ -1787,8 +1795,9 @@ Deno.serve(async (req) => {
     }
     if (action === "bank_move") {
       // Moves a category of items from one bank row to another (e.g. Catchphrase clips out of Type the answer).
-      const from = await bankRow(String(body.from || "")), to = await bankRow(String(body.to || "")), cat = String(body.category || "");
-      if (!cat || from.id === to.id) return json({ error: "Nothing to move." }, 400);
+      const cat = String(body.category || ""), fromType = String(body.from || ""), to = bankRowOf(String(body.to || ""), []);
+      if (!cat || fromType === String(body.to || "")) return json({ error: "Nothing to move." }, 400);
+      const from = bankRowOf(fromType, (await restAll(`quiz_bank?type=eq.${encodeURIComponent(fromType)}&category=eq.${encodeURIComponent(cat)}&select=q&order=pos`)).map((r) => r.q));
       const moving = from.questions.filter((q: any) => q.category === cat);
       if (!moving.length) return json({ moved: 0 });
       from.questions = from.questions.filter((q: any) => q.category !== cat);
@@ -1821,7 +1830,7 @@ Deno.serve(async (req) => {
     if (action === "bank_restore") {
       // Back to fresh: clears the used stamp (rejected or not) so the item can go into a quiz again.
       const type = String(body.type || ""), id = String(body.id || "");
-      const row = await bankRow(type);
+      const row = bankRowOf(type, await bankByIds(type, [id]));
       const q = row.questions.find((x: any) => x.id === id);
       if (!q) return json({ error: "That bank item no longer exists." }, 404);
       delete q.used; await bankSave(row);
@@ -1832,7 +1841,7 @@ Deno.serve(async (req) => {
       // gets a fresh picture when its picture answer changes; a tune gets a fresh clip when its song or artist changes.
       // "fresh" puts the item back into stock.
       const type = String(body.type || ""), id = String(body.id || "");
-      const row = await bankRow(type);
+      const row = bankRowOf(type, await bankByIds(type, [id]));
       const i = row.questions.findIndex((x: any) => x.id === id);
       if (i < 0) return json({ error: "That bank item no longer exists." }, 404);
       const nq = body.question && typeof body.question === "object" ? body.question : null;
@@ -1874,7 +1883,7 @@ Deno.serve(async (req) => {
       if (!q || !q.type) return json({ error: "Nothing to reject." }, 400);
       if (RACE_GAMES[String(q.type)] || q.type === "draw") return json({ ok: true, skipped: true }); // these games keep no bank rows of their own
       const quizId = UUID_RE.test(String(body.quizId || "")) ? String(body.quizId) : "";
-      const row = await bankRow(String(q.kind || q.type));
+      const row = await bankMatching(String(q.kind || q.type), [q]);
       const at = new Date().toISOString();
       let item = row.questions.find((x: any) => x.id === q.bankId) || row.questions.find((x: any) => nearDuplicate(x, q));
       let added = false;
@@ -1894,7 +1903,7 @@ Deno.serve(async (req) => {
       if (!q || !q.type) return json({ error: "Nothing to pass on." }, 400);
       if (RACE_GAMES[String(q.type)] || q.type === "draw") return json({ ok: true, skipped: true }); // these games keep no bank rows of their own
       const quizId = UUID_RE.test(String(body.quizId || "")) ? String(body.quizId) : "";
-      const row = await bankRow(String(q.kind || q.type));
+      const row = await bankMatching(String(q.kind || q.type), [q]);
       let item = row.questions.find((x: any) => x.id === q.bankId) || row.questions.find((x: any) => nearDuplicate(x, q));
       let added = false;
       if (!item) {
@@ -1923,38 +1932,37 @@ Deno.serve(async (req) => {
       if (!quiz) return json({ error: "That quiz no longer exists." }, 404);
       if (quiz.settings?.bank) return json({ error: "That is a bank row, not a quiz." }, 400);
       const roundTitle = (rid: string) => String((Array.isArray(quiz.settings?.rounds) ? quiz.settings.rounds : []).find((r: any) => r?.id === rid)?.title || "");
-      const usedTypes = [...new Set((await restAll(`quiz_bank?used=is.true&q->used->>quiz=eq.${id}&select=type&order=id`)).map((r) => String(r.type)))];
-      const banks: any[] = []; for (const t of usedTypes) banks.push(await bankRow(t));
       const out: Record<string, { restored: number; added: number; skipped: number }> = {};
-      const touched = new Set<any>();
       // 1. anything this quiz took from the bank goes back to fresh (rejected stays rejected)
-      for (const row of banks) for (const q of row.questions || []) if (q.used && q.used.quiz === id && !q.used.rejected) { delete q.used; touched.add(row); const t = row.settings.type; out[t] = out[t] || { restored: 0, added: 0, skipped: 0 }; out[t].restored++; }
+      for (const [t, n] of Object.entries((await rpc("quiz_bank_release", { quiz: id })) || {})) out[t] = { restored: +(n as number), added: 0, skipped: 0 };
       // 2. everything the writer made goes in as new stock, with a duplicate check against the whole bank of its type
+      const written: Record<string, any[]> = {};
       for (const q of (Array.isArray(quiz.questions) ? quiz.questions : [])) {
         if (!q || !q.type || q.type === "slide" || q.type === "draw" || RACE_GAMES[q.type]) continue; // slides are not questions, and the race-bank games have no bank rows of their own
         const t = String(q.kind || q.type); out[t] = out[t] || { restored: 0, added: 0, skipped: 0 };
         if (q.fromBank || q.bankId) continue; // already counted under restored
-        let row = banks.find((r) => r.settings?.type === t);
-        if (!row) { row = await bankRow(t); banks.push(row); }
-        const key = bankKey(q);
-        if (!key || row.questions.some((x: any) => nearDuplicate(x, q))) { out[t].skipped++; continue; }
-        const cat0 = String(q.category || roundTitle(q.round) || "").trim();
-        const c = { ...q, id: "q_" + crypto.randomUUID().replace(/-/g, "").slice(0, 8), category: (junkCategory(cat0) ? "" : cat0).slice(0, 60), tags: (q.tags || []).slice(0, 12) };
-        if (c.type === "race") Object.assign(c, { perCorrect: 100, prize: 500, prize2: 200, prize3: 100, forfeit: 200 });
-        delete c.used; delete c.fromBank; delete c.round; delete c.bankId; delete c.check;
-        row.questions.push(c); touched.add(row); out[t].added++;
+        (written[t] = written[t] || []).push(q);
       }
-      for (const row of touched) await bankSave(row);
+      for (const [t, list] of Object.entries(written)) {
+        const row = bankRowOf(t, await bankAlike(t, list));
+        for (const q of list) {
+          const key = bankKey(q);
+          if (!key || row.questions.some((x: any) => nearDuplicate(x, q))) { out[t].skipped++; continue; }
+          const cat0 = String(q.category || roundTitle(q.round) || "").trim();
+          const c = { ...q, id: "q_" + crypto.randomUUID().replace(/-/g, "").slice(0, 8), category: (junkCategory(cat0) ? "" : cat0).slice(0, 60), tags: (q.tags || []).slice(0, 12) };
+          if (c.type === "race") Object.assign(c, { perCorrect: 100, prize: 500, prize2: 200, prize3: 100, forfeit: 200 });
+          delete c.used; delete c.fromBank; delete c.round; delete c.bankId; delete c.check;
+          row.questions.push(c); out[t].added++;
+        }
+        await bankSave(row);
+      }
       if (body.keep !== true) await rest(`quiz_quizzes?id=eq.${id}`, { method: "DELETE" });
       return json({ ok: true, title: quiz.title, deleted: body.keep !== true, result: out });
     }
     if (action === "bank_delete") {
       const type = String(body.type || ""), id = String(body.id || "");
-      const row = await bankRow(type);
-      const before = row.questions.length;
-      row.questions = row.questions.filter((q: any) => q.id !== id);
-      if (row.questions.length !== before) await bankSave(row);
-      return json({ ok: true, removed: before - row.questions.length });
+      const gone = await rest(`quiz_bank?type=eq.${encodeURIComponent(type)}&id=eq.${encodeURIComponent(id)}&select=id`, { method: "DELETE", headers: { Prefer: "return=representation" } });
+      return json({ ok: true, removed: gone?.length || 0 });
     }
     if (action === "bank_import") {
       // Raw items in the writer's JSON shape (plus category/tags); finished here so pictures, maps and clips are resolved once.
@@ -1962,7 +1970,7 @@ Deno.serve(async (req) => {
       const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60).map((r: any) => ({ ...r, type }));
       if (!items.length) return json({ error: "Nothing to import." }, 400);
       const { questions, warnings } = await finishRaw(items, items.length, [], true);
-      const row = await bankRow(type);
+      const row = bankRowOf(type, await bankAlike(type, questions.filter(Boolean)));
       const keyOf = bankKey, rawKey = bankKey;
       const have = new Set(row.questions.map(keyOf));
       let added = 0;
@@ -1975,7 +1983,7 @@ Deno.serve(async (req) => {
         row.questions.push(q); added++;
       });
       await bankSave(row);
-      return json({ added, skipped: items.length - added, warnings, total: row.questions.length });
+      return json({ added, skipped: items.length - added, warnings, total: await bankCount(type) });
     }
     if (action === "bank_add") {
       // Already-finished questions (from the writer) go straight into the bank under a topic.
@@ -1984,7 +1992,7 @@ Deno.serve(async (req) => {
       const tags = (Array.isArray(body.tags) ? body.tags : []).map((t: unknown) => String(t).slice(0, 40)).slice(0, 12);
       const qs = (Array.isArray(body.questions) ? body.questions : []).filter((q: any) => q && (q.type === type || q.kind === type)).slice(0, 40);
       if (!qs.length) return json({ error: "Nothing to add." }, 400);
-      const row = await bankRow(type);
+      const row = bankRowOf(type, await bankAlike(type, qs));
       const keyOf = bankKey;
       const have = new Set(row.questions.map(keyOf));
       let added = 0;
@@ -1996,7 +2004,7 @@ Deno.serve(async (req) => {
         row.questions.push(c); added++;
       }
       if (added) await bankSave(row);
-      return json({ added, skipped: qs.length - added, total: row.questions.length });
+      return json({ added, skipped: qs.length - added, total: await bankCount(type) });
     }
     if (action === "lyrics_first") {
       // Beat the Intro: when does the first sung line start? LRCLIB (free, no key) keeps time-synced lyrics; only the timestamp of the
@@ -2514,6 +2522,43 @@ async function bankPool(type: string, { categories = null as string[] | null, wo
   }
   return bankRowOf(type, qs);
 }
+// The helpers below read just the rows one job needs, so the work stays in the database (see the
+// 20270102150000_quiz_bank_lean migration). Each hands back a part-row that bankSave can write as usual.
+const rpc = (fn: string, args: Record<string, unknown>) => rest(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
+const LIST_TYPES = ["order", "sort", "match", "wipeout", "race", "cards"]; // two of these are the same when their lists are
+/** What quiz_bank_alike needs to find the rows a question might repeat; nearDuplicate still makes the decision. */
+function probeOf(q: any, keyOnly = false) {
+  const key = bankKey(q), survey = q?.kind === "survey", list = !keyOnly && LIST_TYPES.includes(q?.type);
+  const noWords = keyOnly || list || q?.kind === "conundrum" || ["twenty", "unique", "dingbat", "pin"].includes(q?.type) || /^(img|yt):/.test(key);
+  const words = noWords ? [] : [...tokens(key)].filter((w) => !survey || !SURVEY_STOP.has(w));
+  return { key, words, list, answer: keyOnly || q?.type === "tf" ? "" : norm(bankAnswer(q)) };
+}
+async function bankAlike(type: string, items: any[], keyOnly = false): Promise<any[]> {
+  if (!items.length) return [];
+  return (await rpc("quiz_bank_alike", { t: type, probes: items.map((q) => probeOf(q, keyOnly)), stop: [...DUP_STOP], survey_stop: [...SURVEY_STOP] })) || [];
+}
+async function bankByIds(type: string, ids: unknown[]): Promise<any[]> {
+  const clean = [...new Set(ids.map((id) => String(id || "").replace(/["\\]/g, "")).filter(Boolean))], out: any[] = [];
+  for (let i = 0; i < clean.length; i += 100) {
+    const list = encodeURIComponent(clean.slice(i, i + 100).map((id) => `"${id}"`).join(","));
+    out.push(...((await rest(`quiz_bank?type=eq.${encodeURIComponent(type)}&id=in.(${list})&select=q&order=pos`)) || []).map((r: any) => r.q));
+  }
+  return out;
+}
+const onceEach = (qs: any[]) => [...new Map(qs.map((q) => [q.id, q])).values()];
+/** The bank rows these questions came from (by bankId) or, for the rest, might repeat. */
+async function bankMatching(type: string, items: any[]): Promise<any> {
+  const own = await bankByIds(type, items.map((q) => q.bankId));
+  const rest_ = items.filter((q) => !own.some((x) => x.id === q.bankId));
+  return bankRowOf(type, onceEach([...own, ...(await bankAlike(type, rest_))]));
+}
+const bankCount = async (type: string): Promise<number> => +(await rpc("quiz_bank_count", { t: type })) || 0;
+/** A themed pick: the unused rows that share a telling word with the brief, and which words those were. */
+async function bankThemed(type: string, about: string): Promise<any> {
+  const words = [...WORD(about)].filter((w) => !THEME_STOP.has(w));
+  const r = await rpc("quiz_bank_themed", { t: type, words, about: " " + norm(about) + " ", fallback: EVERGREEN.includes(type) ? 200 : 0 });
+  return { ...bankRowOf(type, r?.rows || []), want: r?.words || [] };
+}
 async function bankSave(row: any) {
   const type = String(row.settings?.type || "");
   const orig: Map<string, string> = row._orig || new Map();
@@ -2711,7 +2756,8 @@ async function bankTake(type: string, need: number, topic: string, brief: string
   const localRound = LOCAL.test(about);
   const musicRound = themed && MUSIC_ROUND.test(about) && !MUSIC_ASKED.test(about);
   // Load only what this pick can use (see bankPool): a mixed round of a big type draws on a random sample.
-  const row = await bankPool(type, { categories: byCategory ? [...cats] : null, wowOnly, sample: !byCategory && !wowOnly && !themed && ["choice", "text", "tf"].includes(type) ? 900 : 0 });
+  const sample = byCategory || wowOnly || themed ? 0 : ["choice", "text", "tf"].includes(type) ? 900 : type === "race" ? 60 : 200;
+  const row = themed ? await bankThemed(type, about) : await bankPool(type, { categories: byCategory ? [...cats] : null, wowOnly, sample });
   const qs: any[] = Array.isArray(row.questions) ? row.questions : [];
   const fresh = qs.filter((q) => !q.used && !flagged(q) && (type !== "race" || raceOk(q)) && !(quizId && Array.isArray(q.passed) && q.passed.includes(quizId))
     // North East questions only where the round is about the North East, and never the easy ones
@@ -2726,7 +2772,8 @@ async function bankTake(type: string, need: number, topic: string, brief: string
   // A word counts only when it is specific: not a filler word, and not one that turns up across a big slice of the
   // bank (so "Dexter" pulls Dexter questions, while "round" or "show" pull nothing).
   const common = Math.max(8, Math.round(fresh.length * 0.03));
-  const want = new Set([...WORD(about)].filter((w) => !THEME_STOP.has(w) && [...haves.values()].filter((h) => h.has(w)).length <= common));
+  // (for a themed pick the database has already judged this against the whole type, not just the rows it sent)
+  const want: Set<string> = row.want ? new Set<string>(row.want) : new Set([...WORD(about)].filter((w) => !THEME_STOP.has(w) && [...haves.values()].filter((h) => h.has(w)).length <= common));
   const text = " " + norm(about) + " ";
   const score = (q: any) => {
     let sc = 0; const cat = norm(q.category || "");
