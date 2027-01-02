@@ -1,0 +1,22 @@
+[
+{"type":"choice","text":"Who waves a hand and tells a stormtrooper, 'These aren't the droids you're looking for'?","options":["Obi-Wan Kenobi","Luke Skywalker","Han Solo","Lando Calrissian"],"difficulty":"easy"},
+{"type":"choice","text":"Whose holographic message pleads, 'Help me, Obi-Wan Kenobi, you're my only hope'?","options":["Princess Leia","Padmé Amidala","Mon Mothma","Aunt Beru"],"difficulty":"easy"},
+{"type":"choice","text":"In the original film, which character is struck down by Darth Vader in a duel aboard the Death Star?","options":["Obi-Wan Kenobi","Yoda","Qui-Gon Jinn","Mace Windu"],"difficulty":"easy"},
+{"type":"choice","text":"Inside which character are the stolen Death Star plans hidden in the original film?","options":["R2-D2","C-3PO","Chewbacca","Han Solo"],"difficulty":"easy"},
+{"type":"choice","text":"What is the name of the famous piece of music that heralds the arrival of Darth Vader?","options":["The Imperial March","Duel of the Fates","Binary Sunset","The Throne Room"],"difficulty":"easy"},
+{"type":"choice","text":"In which film do the Ewoks help the Rebels to defeat the Empire?","options":["Return of the Jedi","The Empire Strikes Back","The Phantom Menace","Revenge of the Sith"],"difficulty":"easy"},
+{"type":"choice","text":"Which masked villain of the sequel trilogy wields a lightsaber with a crackling crossguard?","options":["Kylo Ren","Darth Maul","Count Dooku","General Hux"],"difficulty":"easy"},
+{"type":"text","text":"Complete the words that open the saga films: 'A long time ago in a galaxy ...'","answers":["far, far away","far far away"],"difficulty":"easy"},
+{"type":"text","text":"What is the name of the Rebel starfighter whose wings open into a cross shape for combat?","answers":["X-wing","X wing"],"difficulty":"easy"},
+{"type":"tf","text":"In 'Return of the Jedi', Darth Vader turns on the Emperor in order to save Luke.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"Han Solo turns out to be Luke Skywalker's long-lost brother.","answer":false,"difficulty":"easy"},
+{"type":"choice","text":"On which salt-covered planet is the final battle of 'The Last Jedi' fought?","options":["Crait","Jakku","Scarif","Geonosis"],"difficulty":"medium"},
+{"type":"choice","text":"On which hidden Sith planet does 'The Rise of Skywalker' reach its climax?","options":["Exegol","Mustafar","Korriban","Malachor"],"difficulty":"medium"},
+{"type":"choice","text":"Which Swedish composer wrote the music for 'The Mandalorian'?","options":["Ludwig Göransson","Benjamin Wallfisch","Michael Giacchino","Nicholas Britell"],"difficulty":"medium"},
+{"type":"choice","text":"Which Oscar winner played the slippery codebreaker DJ in 'The Last Jedi'?","options":["Benicio del Toro","Javier Bardem","Forest Whitaker","Mahershala Ali"],"difficulty":"medium"},
+{"type":"text","text":"What is the name of the First Order's weapon, built into a whole planet, in 'The Force Awakens'?","answers":["Starkiller Base","Starkiller"],"difficulty":"medium"},
+{"type":"text","text":"Which four-armed cyborg general does Obi-Wan hunt down in 'Revenge of the Sith'?","answers":["General Grievous","Grievous"],"difficulty":"medium"},
+{"type":"text","text":"Which character advises R2-D2 to 'let the Wookiee win' at a holographic board game?","answers":["C-3PO","C3PO","Threepio"],"difficulty":"medium"},
+{"type":"tf","text":"Samuel L. Jackson asked for Mace Windu's lightsaber to be purple.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Darth Vader's theme, 'The Imperial March', can be heard in the original 1977 film.","answer":false,"difficulty":"medium","wow":true}
+]
