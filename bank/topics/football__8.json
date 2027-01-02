@@ -1,0 +1,19 @@
+[
+  {"type":"text","text":"What is the term for a goal that a player accidentally scores against their own side?","answers":["An own goal","own goal"],"difficulty":"easy"},
+  {"type":"text","text":"What name is given to a match between two close local rivals, such as Arsenal and Tottenham?","answers":["A derby","derby","local derby"],"difficulty":"easy"},
+  {"type":"choice","text":"Which Spanish giants play in all-white and are nicknamed Los Blancos?","options":["Real Madrid","Valencia","Sevilla","Barcelona"],"difficulty":"easy"},
+  {"type":"text","text":"How many players does each side have on the pitch at kick-off in a full game of football?","answers":["11","eleven"],"difficulty":"easy"},
+  {"type":"tf","text":"A Premier League match is made up of two halves of 45 minutes.","answer":true,"difficulty":"easy"},
+  {"type":"tf","text":"Outfield players are allowed to control the ball with their hands.","answer":false,"difficulty":"easy"},
+  {"type":"choice","text":"Which club did Bradford City beat to win their only FA Cup, in 1911?","options":["Newcastle United","Wolverhampton Wanderers","Barnsley","Aston Villa"],"difficulty":"hard","wow":true},
+  {"type":"choice","text":"Which club did Everton beat in the 1985 Cup Winners' Cup final?","options":["Rapid Vienna","Bayern Munich","Sparta Prague","Anderlecht"],"difficulty":"hard"},
+  {"type":"choice","text":"Which was the first club to win the English league title three seasons in a row?","options":["Huddersfield Town","Arsenal","Liverpool","Aston Villa"],"difficulty":"hard"},
+  {"type":"text","text":"Which Bournemouth striker scored nine goals in a single FA Cup tie against Margate in 1971?","answers":["Ted MacDougall","MacDougall"],"difficulty":"hard","wow":true},
+  {"type":"text","text":"Which enormous Sheffield United goalkeeper of the 1890s and 1900s was nicknamed 'Fatty'?","answers":["William Foulke","Bill Foulke","Willie Foulke","Foulke"],"difficulty":"hard","wow":true},
+  {"type":"text","text":"Which Dutch midfielder joined his countryman Arnold Mühren at Ipswich Town and helped them win the 1981 UEFA Cup?","answers":["Frans Thijssen","Thijssen"],"difficulty":"hard"},
+  {"type":"text","text":"Which Aston Villa official is credited with founding the Football League in 1888?","answers":["William McGregor","McGregor"],"difficulty":"hard"},
+  {"type":"text","text":"Which Arsenal goalkeeper's fumble let Cardiff City score the only goal of the 1927 FA Cup final?","answers":["Dan Lewis","Lewis"],"difficulty":"hard","wow":true},
+  {"type":"choice","text":"In which city was the April 1888 meeting at which the Football League was formally named and established?","options":["Manchester","London","Birmingham","Sheffield"],"difficulty":"hard","wow":true},
+  {"type":"tf","text":"The goal net was patented by an engineer from Liverpool.","answer":true,"difficulty":"hard","wow":true},
+  {"type":"tf","text":"The first FA Cup final, in 1872, was won by the Royal Engineers.","answer":false,"difficulty":"hard"}
+]
