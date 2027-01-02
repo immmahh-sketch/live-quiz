@@ -1,0 +1,34 @@
+[
+{"type":"text","text":"Which Derbyshire town is famous for the church with a crooked, twisted spire?","answers":["Chesterfield"],"difficulty":"easy"},
+{"type":"text","text":"What is the name of the Italianate village in North Wales, created by the architect Clough Williams-Ellis?","answers":["Portmeirion"],"difficulty":"easy"},
+{"type":"text","text":"Which Cornish seaside town is home to the Barbara Hepworth Museum and a branch of the Tate gallery?","answers":["St Ives","Saint Ives"],"difficulty":"easy"},
+{"type":"text","text":"What is the name of the long shingle bank in Dorset that separates the Fleet lagoon from the open sea?","answers":["Chesil Beach","Chesil Bank","Chesil"],"difficulty":"medium"},
+{"type":"text","text":"Which town on the west coast of Scotland is the main mainland ferry port for sailings to the Isle of Mull?","answers":["Oban"],"difficulty":"medium"},
+{"type":"text","text":"In which Lake District town, on the shore of Derwentwater, would you find the Pencil Museum?","answers":["Keswick"],"difficulty":"medium"},
+{"type":"text","text":"What is the county town of East Sussex?","answers":["Lewes"],"difficulty":"medium"},
+{"type":"text","text":"What is the name of the long, narrow spit of sand and shingle that curls across the mouth of the Humber estuary?","answers":["Spurn Point","Spurn Head","Spurn"],"difficulty":"medium","wow":true},
+{"type":"text","text":"Although it is on England's east coast, which Norfolk seaside resort faces west across The Wash, so you can watch the sun set over the sea?","answers":["Hunstanton"],"difficulty":"hard","wow":true},
+{"type":"text","text":"What is the name of the notorious whirlpool in the strait between the Scottish islands of Jura and Scarba?","answers":["Corryvreckan","Gulf of Corryvreckan","The Corryvreckan"],"difficulty":"hard","wow":true},
+{"type":"text","text":"The River Severn and the River Wye both rise on the slopes of which mountain in mid Wales?","answers":["Plynlimon","Pumlumon"],"difficulty":"hard"},
+{"type":"text","text":"The huge pothole known as Gaping Gill is on the slopes of which of the Yorkshire Three Peaks?","answers":["Ingleborough"],"difficulty":"hard"},
+
+{"type":"tf","text":"Cornwall shares a land border with only one other English county.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"The county of Suffolk lies directly to the north of Norfolk.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Stratford-upon-Avon is in the county of Worcestershire.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"The county of Derbyshire has a short stretch of coastline.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"You can drive a car across the famous red Forth Bridge in Scotland.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The Isle of Arran lies in the Firth of Forth.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The Peak District was the first area in the UK to be made a national park.","answer":true,"difficulty":"medium"},
+{"type":"tf","text":"Part of the border between England and Wales follows the course of the River Wye.","answer":true,"difficulty":"medium"},
+{"type":"tf","text":"Nowhere on the island of Great Britain is more than 100 miles from the sea.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"The River Thames is tidal as far upstream as Teddington in south-west London.","answer":true,"difficulty":"hard"},
+{"type":"tf","text":"Loch Morar, in the Highlands, is deeper than Loch Ness.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Land's End is the most westerly point on the mainland of Great Britain.","answer":false,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Lichfield has the only medieval cathedral in England with three spires.","answer":true,"difficulty":"hard","wow":true},
+
+{"type":"order","text":"Put these south coast towns in order from west to east.","items":["Penzance","Torquay","Bournemouth","Eastbourne"],"hint":"Start in Cornwall.","difficulty":"medium"},
+{"type":"order","text":"Put these British islands in order of size, largest first.","items":["Lewis and Harris","Skye","Mull","Anglesey"],"hint":"Three are Scottish and one is Welsh.","difficulty":"hard"},
+
+{"type":"sort","text":"Is each town in Cornwall or Devon?","categories":["Cornwall","Devon"],"items":[{"text":"Newquay","category":"Cornwall"},{"text":"Barnstaple","category":"Devon"},{"text":"Bodmin","category":"Cornwall"},{"text":"Tiverton","category":"Devon"},{"text":"Falmouth","category":"Cornwall"},{"text":"Okehampton","category":"Devon"}],"difficulty":"medium"},
+{"type":"sort","text":"Is each beauty spot in the Yorkshire Dales or the Peak District?","categories":["Yorkshire Dales","Peak District"],"items":[{"text":"Malham Cove","category":"Yorkshire Dales"},{"text":"Kinder Scout","category":"Peak District"},{"text":"Aysgarth Falls","category":"Yorkshire Dales"},{"text":"Mam Tor","category":"Peak District"},{"text":"Ribblehead Viaduct","category":"Yorkshire Dales"},{"text":"Dovedale","category":"Peak District"}],"difficulty":"medium"}
+]

@@ -1,0 +1,36 @@
+[
+{"type":"text","text":"In which Italian city can visitors see the balcony said to be Juliet's, from Shakespeare's play?","answers":["Verona"],"difficulty":"easy"},
+{"type":"text","text":"Which Greek island is famous for its blue-domed churches perched above a flooded volcanic crater?","answers":["Santorini","Thira","Thera"],"difficulty":"easy"},
+{"type":"text","text":"Which town on the French Riviera hosts the film festival that awards the Palme d'Or?","answers":["Cannes"],"difficulty":"easy"},
+{"type":"text","text":"What is the name of the passionate style of song and dance, with clapping and castanets, that comes from Andalusia?","answers":["Flamenco"],"difficulty":"easy"},
+{"type":"text","text":"What is the collective name for the Spanish island group that includes Majorca, Minorca and Ibiza?","answers":["Balearic Islands","Balearics","The Balearics"],"difficulty":"easy"},
+{"type":"text","text":"In which Austrian city was Mozart born?","answers":["Salzburg"],"difficulty":"easy"},
+{"type":"text","text":"In which Belgian town is the Last Post sounded in the evenings at the Menin Gate memorial?","answers":["Ypres","Ieper"],"difficulty":"medium"},
+{"type":"text","text":"In the shipyards of which Polish port was the Solidarity trade union movement born in 1980?","answers":["Gdansk","Gdańsk","Danzig"],"difficulty":"medium"},
+{"type":"text","text":"Which Slovenian lake is famous for the little church on an island in its middle, overlooked by a clifftop castle?","answers":["Lake Bled","Bled"],"difficulty":"medium"},
+{"type":"text","text":"What is the name of the melancholy style of singing, usually accompanied by guitar, that is closely associated with Lisbon?","answers":["Fado"],"difficulty":"medium"},
+{"type":"text","text":"Which Swiss ski resort is known for hosting the annual meeting of the World Economic Forum?","answers":["Davos","Davos-Klosters"],"difficulty":"medium"},
+{"type":"text","text":"To which Mediterranean island was Napoleon first sent into exile in 1814?","answers":["Elba"],"difficulty":"medium"},
+{"type":"text","text":"In which Baltic country would you find the Hill of Crosses, a pilgrimage site covered in many thousands of crosses?","answers":["Lithuania"],"difficulty":"medium","wow":true},
+{"type":"text","text":"Which Norwegian city is known for the colourful old wooden wharf buildings of Bryggen?","answers":["Bergen"],"difficulty":"medium"},
+{"type":"text","text":"In which French region do thousands of prehistoric standing stones line the fields at Carnac?","answers":["Brittany","Bretagne"],"difficulty":"medium"},
+{"type":"text","text":"What is the name of the towering road bridge that carries a motorway across the Tarn valley in southern France?","answers":["Millau Viaduct","Millau","Millau Bridge"],"difficulty":"medium"},
+{"type":"text","text":"Which Belgian town, famous for its mineral springs, has given its name to health resorts around the world?","answers":["Spa"],"difficulty":"medium","wow":true},
+{"type":"text","text":"What is the name of the famous spring flower gardens near Lisse in the Netherlands, known for their vast displays of tulips?","answers":["Keukenhof","Keukenhof Gardens"],"difficulty":"hard"},
+{"type":"text","text":"What is the name of the huge ice cap in south-east Iceland that is the country's largest glacier?","answers":["Vatnajokull","Vatnajökull"],"difficulty":"hard"},
+{"type":"text","text":"What do Italians call the leisurely early evening stroll taken through town to see and be seen?","answers":["Passeggiata","La passeggiata"],"difficulty":"hard"},
+{"type":"text","text":"Which limestone mountain range runs down the eastern side of the Adriatic, through Croatia and its neighbours?","answers":["Dinaric Alps","Dinarides","Dinaric"],"difficulty":"hard"},
+{"type":"text","text":"In which Danish town was the original Legoland opened, close to the Lego company's headquarters?","answers":["Billund"],"difficulty":"hard"},
+{"type":"text","text":"The very long road bridge opened over the Tagus at Lisbon in 1998 is named after which explorer?","answers":["Vasco da Gama"],"difficulty":"hard"},
+{"type":"text","text":"What is the name of the self-governing monastic peninsula in northern Greece from which women have been banned for centuries?","answers":["Mount Athos","Athos","Holy Mountain"],"difficulty":"hard","wow":true},
+{"type":"text","text":"Which picturesque Austrian lakeside village was copied, almost building for building, by developers in China?","answers":["Hallstatt"],"difficulty":"hard","wow":true},
+
+{"type":"tf","text":"The European Court of Human Rights is an institution of the European Union.","answer":false,"difficulty":"medium","wow":true},
+{"type":"tf","text":"France's longest land border with any single country is the one it shares with Brazil.","answer":true,"difficulty":"hard","wow":true},
+
+{"type":"order","text":"Starting with the earliest, sequence these moments in the story of modern Europe.","items":["The Treaty of Rome is signed","The Berlin Wall comes down","The Maastricht Treaty is signed","Euro notes and coins appear"],"hint":"The first was in the 1950s.","difficulty":"medium"},
+{"type":"order","text":"Travelling from the top of France to the bottom, in what sequence would you reach these cities?","items":["Lille","Paris","Lyon","Marseille"],"hint":"Finish on the Mediterranean.","difficulty":"easy"},
+
+{"type":"sort","text":"Is each city in Spain or Italy?","categories":["Spain","Italy"],"items":[{"text":"Zaragoza","category":"Spain"},{"text":"Bari","category":"Italy"},{"text":"Malaga","category":"Spain"},{"text":"Parma","category":"Italy"},{"text":"Murcia","category":"Spain"},{"text":"Padua","category":"Italy"}],"difficulty":"easy"},
+{"type":"sort","text":"Is each place in Switzerland or Austria?","categories":["Switzerland","Austria"],"items":[{"text":"Basel","category":"Switzerland"},{"text":"Graz","category":"Austria"},{"text":"Lucerne","category":"Switzerland"},{"text":"Linz","category":"Austria"},{"text":"Interlaken","category":"Switzerland"},{"text":"Innsbruck","category":"Austria"}],"difficulty":"medium"}
+]

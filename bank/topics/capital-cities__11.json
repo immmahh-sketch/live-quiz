@@ -1,0 +1,33 @@
+[
+{"type":"tf","text":"Reykjavik is the most northerly capital city of any independent country.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"The capital of Luxembourg is a city that is also called Luxembourg.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"Porto is the capital of Portugal.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Zagreb is the capital of Slovenia.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"The French capital, Paris, stands on the River Rhône.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Mumbai is the capital of India.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Wellington is the most southerly capital city of any independent country.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Kinshasa and Brazzaville, two different national capitals, face each other across the same river.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Vienna and Bratislava are less than 50 miles apart.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Rome is further north than New York City.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Vancouver is the capital of the Canadian province of British Columbia.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The capital of Malta today is the walled hilltop city of Mdina.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Guayaquil is the capital of Ecuador.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Kathmandu is the capital of Bhutan.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Las Vegas is the state capital of Nevada.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Lusaka is the capital of Zimbabwe.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The Danish capital, Copenhagen, stands on the Jutland peninsula.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"The Swedish capital, Stockholm, is built across fourteen islands.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"In the Bolivian city of La Paz, cable cars form a major part of the everyday public transport network.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"The winning design for Australia's capital, Canberra, came from a husband and wife team from the United States.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Malta's capital, Valletta, is named after a Grand Master of the Knights of St John.","answer":true,"difficulty":"hard"},
+{"type":"tf","text":"In a typical year, the Peruvian capital, Lima, gets less than two inches of rain.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Baku, the capital of Azerbaijan, lies below sea level and is the lowest national capital in the world.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"Freetown is the capital of Liberia.","answer":false,"difficulty":"hard"},
+{"type":"tf","text":"Bishkek is the capital of Tajikistan.","answer":false,"difficulty":"hard"},
+
+{"type":"order","text":"Put these cities in the order in which they became their country's capital, earliest first.","items":["Washington, D.C.","Ottawa","Canberra","Brasília"],"hint":"One was chosen by a British queen.","difficulty":"medium"},
+{"type":"order","text":"Arrange these four European capitals by their distance from London, starting with the nearest.","items":["Paris","Copenhagen","Rome","Athens"],"hint":"As the crow flies.","difficulty":"easy"},
+
+{"type":"sort","text":"Is each capital also the biggest city in its country?","categories":["Biggest city","Not the biggest"],"items":[{"text":"Lima","category":"Biggest city"},{"text":"Ottawa","category":"Not the biggest"},{"text":"Bangkok","category":"Biggest city"},{"text":"Abuja","category":"Not the biggest"},{"text":"Nairobi","category":"Biggest city"},{"text":"Canberra","category":"Not the biggest"}],"difficulty":"medium"},
+{"type":"sort","text":"Is each of these a Caribbean capital or a Pacific island capital?","categories":["Caribbean","Pacific"],"items":[{"text":"Kingston","category":"Caribbean"},{"text":"Apia","category":"Pacific"},{"text":"Nassau","category":"Caribbean"},{"text":"Honiara","category":"Pacific"},{"text":"Port-au-Prince","category":"Caribbean"},{"text":"Nuku'alofa","category":"Pacific"}],"difficulty":"medium"}
+]
