@@ -1,0 +1,22 @@
+[
+{"type":"tf","text":"The eye of a hurricane is the most violent part of the whole storm.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"A barometer is the instrument used to measure how much rain has fallen.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"Pine trees carry their seeds in cones.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"Cacti are able to store water inside their fleshy stems.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"A wind is named after the direction it is blowing towards, so a north wind is heading north.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Botanically speaking, a potato is a swollen root rather than part of the stem.","answer":false,"difficulty":"medium","wow":true},
+{"type":"tf","text":"The spice saffron is taken from a type of crocus.","answer":true,"difficulty":"medium"},
+{"type":"tf","text":"The Atlantic Ocean is slowly getting wider.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"Lichen is simply a particular kind of moss.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"Cork can be harvested from the bark of a living tree without having to cut the tree down.","answer":true,"difficulty":"medium"},
+{"type":"tf","text":"A lightning strike on sand can melt it into a glassy tube.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"A single honey fungus in the American state of Oregon spreads across more than 2,000 acres.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"A wind gust of more than 170 miles an hour has been recorded on the summit of Cairn Gorm in Scotland.","answer":true,"difficulty":"hard"},
+{"type":"tf","text":"In botanical terms, the Douglas fir is a true fir.","answer":false,"difficulty":"hard","wow":true},
+{"type":"tf","text":"The giant sequoia of California is protected by unusually thin, smooth bark.","answer":false,"difficulty":"hard"},
+{"type":"tf","text":"The monkey puzzle tree grows wild in its native Australia.","answer":false,"difficulty":"hard"},
+{"type":"order","text":"Put these layers of a rainforest in order, from the ground upwards","items":["Forest floor","Understorey","Canopy","Emergent layer"],"hint":"The last one pokes out above the rest","difficulty":"medium"},
+{"type":"order","text":"Put these clouds in order of the height at which they form, lowest first","items":["Stratus","Altocumulus","Cirrus","Noctilucent"],"hint":"The last one glows long after sunset","difficulty":"hard"},
+{"type":"sort","text":"Conifer or broadleaved tree?","categories":["Conifer","Broadleaved"],"items":[{"text":"Scots pine","category":"Conifer"},{"text":"Larch","category":"Conifer"},{"text":"Yew","category":"Conifer"},{"text":"Oak","category":"Broadleaved"},{"text":"Beech","category":"Broadleaved"},{"text":"Birch","category":"Broadleaved"}],"difficulty":"easy"},
+{"type":"sort","text":"Is it a type of cloud or the name of a wind?","categories":["Cloud","Wind"],"items":[{"text":"Cirrus","category":"Cloud"},{"text":"Nimbostratus","category":"Cloud"},{"text":"Cumulus","category":"Cloud"},{"text":"Mistral","category":"Wind"},{"text":"Sirocco","category":"Wind"},{"text":"Chinook","category":"Wind"}],"difficulty":"medium"}
+]

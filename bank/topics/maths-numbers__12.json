@@ -1,0 +1,14 @@
+[
+{"type":"tf","text":"The numbers on opposite faces of a standard dice always add up to seven.","answer":true,"difficulty":"easy"},
+{"type":"tf","text":"A cube has eight edges.","answer":false,"difficulty":"easy"},
+{"type":"tf","text":"'Four' is the only number in English that has the same number of letters as its value.","answer":true,"difficulty":"medium","wow":true},
+{"type":"tf","text":"If a price goes up by 50% and then comes down by 50%, it ends up back where it started.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"It is impossible for a right-angled triangle to have two sides of equal length.","answer":false,"difficulty":"medium"},
+{"type":"tf","text":"'Forty' is the only number in English whose letters appear in alphabetical order.","answer":true,"difficulty":"hard","wow":true},
+{"type":"tf","text":"The smallest perfect number, one equal to the sum of its smaller divisors, is 28.","answer":false,"difficulty":"hard"},
+{"type":"tf","text":"1,729 is the smallest whole number that can be written as the sum of two positive cubes in two different ways.","answer":true,"difficulty":"hard","wow":true},
+{"type":"order","text":"Put these spans of time in order, shortest first.","items":["A million seconds","A fortnight","1,000 hours","100,000 minutes"],"hint":"Turn each one into days.","difficulty":"medium"},
+{"type":"order","text":"Put these famous mathematical numbers in order of size, smallest first.","items":["The square root of 2","The golden ratio","Euler's number, e","Pi"],"hint":"The first two are both less than two.","difficulty":"hard"},
+{"type":"sort","text":"Is the answer to this sum odd or even?","categories":["Odd","Even"],"items":[{"text":"7 × 9","category":"Odd"},{"text":"17 × 3","category":"Odd"},{"text":"25 × 25","category":"Odd"},{"text":"13 + 15","category":"Even"},{"text":"12 × 11","category":"Even"},{"text":"48 + 36","category":"Even"}],"difficulty":"easy"},
+{"type":"sort","text":"Is it a cube number or not?","categories":["Cube number","Not a cube number"],"items":[{"text":"8","category":"Cube number"},{"text":"27","category":"Cube number"},{"text":"125","category":"Cube number"},{"text":"216","category":"Cube number"},{"text":"16","category":"Not a cube number"},{"text":"81","category":"Not a cube number"},{"text":"100","category":"Not a cube number"}],"difficulty":"medium"}
+]

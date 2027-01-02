@@ -1,0 +1,6 @@
+[
+{"type":"order","text":"Put these amounts of computer storage in order of size, smallest first.","items":["Megabyte","Gigabyte","Terabyte","Petabyte"],"hint":"Each is about a thousand times the one before.","difficulty":"easy"},
+{"type":"order","text":"Put these milestones in computing hardware in order, earliest first.","items":["The first transistor","The first integrated circuit","Douglas Engelbart's public demonstration of the mouse","Intel's first microprocessor"],"hint":"They run from the 1940s to the 1970s.","difficulty":"hard"},
+{"type":"sort","text":"Was this company founded before 2000, or after?","categories":["Before 2000","After 2000"],"items":[{"text":"Netflix","category":"Before 2000"},{"text":"eBay","category":"Before 2000"},{"text":"PayPal","category":"Before 2000"},{"text":"Twitter","category":"After 2000"},{"text":"Airbnb","category":"After 2000"},{"text":"Uber","category":"After 2000"}],"difficulty":"medium"},
+{"type":"sort","text":"Is this computer file format used for pictures or for sound?","categories":["Pictures","Sound"],"items":[{"text":"JPEG","category":"Pictures"},{"text":"PNG","category":"Pictures"},{"text":"TIFF","category":"Pictures"},{"text":"MP3","category":"Sound"},{"text":"WAV","category":"Sound"},{"text":"FLAC","category":"Sound"}],"difficulty":"medium"}
+]
