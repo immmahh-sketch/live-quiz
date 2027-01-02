@@ -163,13 +163,13 @@ function mysHostAnswer(x) {
   mysPlay(x.a);
 }
 function mysHostQuestions(q, g) {
-  const Q = mysQuiz(), m = mysData(), told = m.asked[MYS_ONE] || [], used = m.used[MYS_ONE] || 0, left = Math.max(0, m.allow - used);
+  const Q = mysQuiz(), m = mysData(), told = m.asked[MYS_ONE] || [], used = m.used[MYS_ONE] || 0, left = Math.max(0, mysAllow(MYS_ONE) - used);
   if (!left) MYSH.pick = '';
   const p = MYSH.pick ? mysFace(MYSH.pick) || {} : null, asked = (k, ex) => told.some((x) => x.w === MYSH.pick && x.k === k && x.ex === ex);
   const list = p ? `<div class="mysaskbox"><div class="mysaskwho">${mysMedia({ image: p.img })}<b>${mysEsc(p.name)}</b><small>${mysEsc(p.role)}</small><button class="btn btn-ghost" data-mysh="back">◀ Someone else</button></div>
-      <div class="mysasklist">${(q.menu || []).map((x) => `<button class="mysopt" data-mysh="ask" data-v="${mysEsc(x.k)}" ${asked(x.k, '') ? 'disabled' : ''}>${mysEsc(x.label)}</button>`).join('')}</div>
+      <div class="mysasklist">${mysFollow(q, MYS_ONE, MYSH.pick).map((x) => `<button class="mysopt new" data-mysh="ask" data-v="${mysEsc(x.k)}" ${asked(x.k, '') ? 'disabled' : ''}>${mysEsc(x.label)}</button>`).join('')}${(q.menu || []).map((x) => `<button class="mysopt" data-mysh="ask" data-v="${mysEsc(x.k)}" ${asked(x.k, '') ? 'disabled' : ''}>${mysEsc(x.label)}</button>`).join('')}</div>
       <div class="mysasklist">${m.file.map((e) => `<button class="mysopt alt" data-mysh="show" data-v="${mysEsc(e.k)}" ${asked('', e.k) ? 'disabled' : ''}>📎 <b>${mysEsc(e.k)}</b> ${mysEsc(e.title)}</button>`).join('')}</div></div>`
-    : `<div class="mysfaces tap">${Q.suspects.map((k) => { const s = mysFace(k) || {}; return `<figure data-mysh="who" data-v="${mysEsc(k)}" class="${left ? '' : 'off'}">${mysMedia({ image: s.img })}<figcaption>${mysEsc(s.name)}</figcaption></figure>`; }).join('')}</div>`;
+    : `<div class="mysfaces tap">${Q.suspects.map((k) => { const s = mysFace(k) || {}, fresh = mysFollow(q, MYS_ONE, k).filter((x) => !told.some((t) => t.w === k && t.k === x.k)).length; return `<figure data-mysh="who" data-v="${mysEsc(k)}" class="${left ? '' : 'off'}">${fresh ? `<em class="mysnew">${fresh} new</em>` : ''}${mysMedia({ image: s.img })}<figcaption>${mysEsc(s.name)}</figcaption></figure>`; }).join('')}</div>`;
   const notes = told.length ? `<div class="mystold">${told.map((x, i) => `<button data-mysh="hear" data-v="${i}">🔊 ${mysEsc((mysFace(x.w)?.name || '').split(' ')[0])} · ${mysEsc(x.label)}</button>`).join('')}</div>` : '';
   stage.innerHTML = `<div class="mysbg dim"></div><div class="stage-main mysq mysone"><div class="mysqhead"><h1>${mysEsc(q.text)}</h1>${mysClockHtml(g)}</div>
     <p class="mysnote">${left ? `Agree who to question, and what to ask. <b>${'●'.repeat(left)}</b> ${left} question${left === 1 ? '' : 's'} left` : 'No questions left this round. Talk it over.'}</p>${list}${notes}</div>${mysButtons('End questions ▶')}`;
@@ -181,9 +181,9 @@ function mysHostLockMount(q) {
   if (MYSH.lock?.id !== q.id) {
     const box = document.createElement('div'); box.className = 'mz';
     const me = MYSH.lock = { id: q.id, box, typed: '' };
-    if (q.kind === 'pin') mysPinPad(box, me, (guess) => {
+    if (q.kind !== 'code') mysPuzzle(box, mysPuzzleOf(q), me, (guess) => {
       mysApply(MYS_ONE, { guess });
-      if (!mysData().locks[q.id]?.[MYS_ONE]) me.clear('Not that one. Try again.');
+      if (!mysData().locks[q.id]?.[MYS_ONE]) me.no(mysMissed(mysData().near[q.id]?.[MYS_ONE]));
     });
     else LQMaze.lock(box, { seed: [...(G.code + q.id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7), onProgress() {}, onDone() { mysApply(MYS_ONE, { solved: true }); } });
   }
@@ -196,16 +196,19 @@ function mysHostStep(q, g) {
   let body = '', next = 'Carry on ▶', cls = '';
   if (g.step === 'lock') {
     const open = m.locks[q.id]?.[MYS_ONE];
-    body = open ? `<div class="mysopened">${(q.exhibits || []).map((e) => `<div><div class="mystag">Exhibit ${mysEsc(e.k)}</div><h3>${mysEsc(e.title)}</h3>${mysExhibitHtml(e)}</div>`).join('')}</div>`
-      : `<p class="mysnote">${mysEsc(mysSay(q.line))}</p>${g.hinted ? `<p class="myshint">💡 ${mysEsc(q.hint)}</p>` : ''}<div class="mysworking">${q.image ? `<img class="mysobject" src="${mysEsc(q.image)}" alt="">` : ''}<div id="mysHostLock"></div></div>`;
+    body = open ? `${open === 'auto' ? '' : '<p class="mysnote">🔓 Cracked it. That is an extra question.</p>'}<div class="mysopened">${(q.exhibits || []).map((e) => `<div><div class="mystag">${mysEsc(mysExLabel(e))}</div><h3>${mysEsc(e.title)}</h3>${mysExhibitHtml(e)}</div>`).join('')}</div>`
+      : `<p class="mysnote">${mysEsc(mysSay(q.line))}</p>${g.hinted ? `<p class="myshint">💡 ${mysEsc(q.hint)}</p>` : ''}<div class="mysworking">${q.image ? `<img class="mysobject" src="${mysEsc(q.image)}" alt="">` : ''}<div id="mysHostLock"></div></div>${mysRefsHtml(q)}`;
+    cls = ' tight';
     next = open ? 'Carry on ▶' : 'Open it for us 🔓';
   } else if (g.step === 'hunch') {
     const mine = m.hunch[MYS_ONE] || '';
     body = `<p class="mysnote">${mine ? 'Your first hunch is in. You can still change it.' : 'Who do you suspect? Agree on one.'}</p><div class="mysfaces tap">${Q.suspects.map((k) => { const p = mysFace(k) || {}; return `<figure data-mysh="hunch" data-v="${mysEsc(k)}" class="${mine === k ? 'now' : ''}">${mysMedia({ image: p.img })}<figcaption>${mysEsc(p.name)}</figcaption></figure>`; }).join('')}</div>`;
+  } else if (g.step === 'study') {
+    body = mysStudyHtml(q); next = 'Done reading ▶'; cls = ' tight';
   } else {
     const mine = m.picks[MYS_ONE] || {}, locked = !!m.lockedAt[MYS_ONE], parts = q.parts || [], full = parts.every((x) => mine[x.k]);
     body = `<div class="mysparts">${parts.map((x) => `<div><h3>${mysEsc(x.label)}</h3>${x.options.map((o) => `<button class="mysopt${mine[x.k] === o.k ? ' on' : ''}" ${locked ? 'disabled' : `data-mysh="opt" data-v="${mysEsc(x.k)}|${mysEsc(o.k)}"`}>${mysEsc(o.t)}</button>`).join('')}</div>`).join('')}</div>
-      ${locked ? '<p class="mysnote">🔒 Locked in. No changing it now.</p>' : `<button class="btn btn-primary btn-lg mysgo" data-mysh="lockin" ${full ? '' : 'disabled'}>${!full ? 'Choose all four first' : MYSH.confirm ? 'Click again: no changing it' : '🔒 Lock it in'}</button>`}`;
+      ${locked ? '<p class="mysnote">🔒 Locked in. No changing it now.</p>' : `<button class="btn btn-primary btn-lg mysgo" data-mysh="lockin" ${full ? '' : 'disabled'}>${!full ? 'Answer every question first' : MYSH.confirm ? 'Click again: no changing it' : '🔒 Lock it in'}</button>`}`;
     next = 'To the reveal ▶'; cls = ' tight';
   }
   stage.innerHTML = `<div class="mysbg dim"></div><div class="stage-main mysq mysone${cls}">${head}${body}</div>${mysButtons(next)}`;
@@ -248,12 +251,12 @@ function mysOneNext() {
 // ------------------------------------------------------------------ what the room achieved (one team, no points)
 function mysCasebook() {
   const Q = mysQuiz(), m = mysData(), won = m.won[MYS_ONE] || {};
-  const label = { who: 'Named the killer', why: 'Worked out why', when: 'Got the time of death', how: 'Spotted how it was hidden', hunch: 'First hunch was right' };
+  const label = { who: 'Named the killer', why: 'Worked out why', when: 'Got the time of death', how: 'Spotted how it was hidden', proof: 'Found what breaks the alibi', hunch: 'First hunch was right' };
   const marks = (Q?.marking || []).map((x) => ({ t: label[x.k] || x.k, ok: !!won[x.k] }));
   if ((Q?.marking || []).some((x) => x.hunch)) marks.push({ t: label.hunch, ok: !!won.hunch });
   const locks = G.quiz.questions.filter((q) => q.type === 'mystery' && q.step === 'lock');
   const cracked = locks.filter((q) => { const at = m.locks[q.id]?.[MYS_ONE]; return at && at !== 'auto'; }).length;
   const main = (Q?.marking || []).length, got = (Q?.marking || []).filter((x) => won[x.k]).length;
   return { title: won.who ? 'Case solved!' : 'The killer walked free', score: `${got} of ${main} right`, marks,
-    extra: [['Locks cracked without help', `${cracked} of ${locks.length}`], ['Questions asked', String((m.asked[MYS_ONE] || []).length)], ['Exhibits gathered', String(m.file.length)]] };
+    extra: [['Locks cracked without help', `${cracked} of ${locks.length}`], ['Questions asked', String((m.asked[MYS_ONE] || []).length)], ['Exhibits and papers gathered', String(m.file.length)]] };
 }

@@ -62,10 +62,94 @@ function mysTraceSvg(points, end) {
   return `<svg class="mystrace" viewBox="0 0 600 220" role="img" aria-label="Heart rate trace"><path d="M40 30V190H560" fill="none" stroke="#3b465c" stroke-width="2"/><polyline points="${line}" fill="none" stroke="#ff6a5c" stroke-width="4" stroke-linejoin="round"/>${points.map(([t, v], i) => `<circle cx="${x(t).toFixed(1)}" cy="${y(v).toFixed(1)}" r="6" fill="#ff6a5c"/><text x="${x(t).toFixed(1)}" y="${(y(v) - 13).toFixed(1)}" text-anchor="middle">${v ? mysEsc(v) : 'stops'}</text>${label(i, t)}`).join('')}</svg>`;
 }
 
-/** One exhibit, drawn in full. `ex` is { k, title, kind, text } and, by kind: image; chat, chatName, members;
- *  or for a 'set' any of video, pics [{src, cap}], trace (with traceEnd) and rows [[left, right]]. */
+/** A piece of evidence is a lettered exhibit unless it names itself (a numbered paper). */
+const mysExLabel = (ex) => ex?.label || `Exhibit ${ex?.k ?? ''}`;
+
+/** A paper to read. d: { style: 'letter'|'card'|'note'|'news'|'list'|'ledger'|'form'|'ticket'|'email'|'diary' (plus ' hand'),
+ *  head, meta [[name, value]], body [paragraph], rows [[cell]], mails [{from, at, text}], sign } */
+function mysPaperHtml(d) {
+  if (!d) return '';
+  const head = d.head ? `<header>${mysEsc(d.head)}</header>` : '';
+  const meta = d.meta ? `<dl>${d.meta.map(([a, b]) => `<dt>${mysEsc(a)}</dt><dd>${mysEsc(b)}</dd>`).join('')}</dl>` : '';
+  const body = (d.body || []).map((p) => `<p>${mysEsc(p)}</p>`).join('');
+  const rows = d.rows ? `<table>${d.rows.map((r) => `<tr>${r.map((c) => `<td>${mysEsc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+  const mails = (d.mails || []).map((m) => `<section><b>${mysEsc(m.from)}</b><small>${mysEsc(m.at)}</small><p>${mysEsc(m.text)}</p></section>`).join('');
+  const sign = d.sign ? `<footer>${mysEsc(d.sign)}</footer>` : '';
+  return `<article class="myspaper ${mysEsc(d.style || 'letter')}">${head}${meta}${body}${rows}${mails}${sign}</article>`;
+}
+
+/** A puzzle, built once and carried across redraws so work in hand is not lost. P: { kind, len, items [{k, t}] (already
+ *  shuffled), right [{k, t}], n }. tryIt(guess) gets a finished answer; me.no(words) says it was not right. */
+function mysPuzzle(box, P, me, tryIt) {
+  if (P.kind === 'pin') { mysPinPad(box, me, tryIt); me.no = (words) => me.clear(words); return; }
+  const send = (guess) => { me.busy = true; say.textContent = 'Trying it…'; tryIt(guess); };
+  let say;
+  me.no = (words) => { me.busy = false; say.textContent = words; };
+  if (P.kind === 'word') {
+    let typed = '';
+    box.innerHTML = `<div class="mysword" data-word></div><p class="mysnote" data-say></p><div class="mysqwerty">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((r) => `<div>${[...r].map((c) => `<button type="button" data-c="${c}">${c}</button>`).join('')}</div>`).join('')}<div><button type="button" class="wide" data-c="del">⌫ Rub out</button><button type="button" class="wide go" data-c="go">Enter</button></div></div>`;
+    say = box.querySelector('[data-say]');
+    const word = box.querySelector('[data-word]'), show = () => { word.textContent = typed || '…'; };
+    me.no = (words) => { me.busy = false; typed = ''; show(); say.textContent = words; }; // start the next try clean
+    box.querySelectorAll('[data-c]').forEach((k) => k.onclick = () => {
+      if (me.busy) return;
+      const c = k.dataset.c;
+      if (c === 'go') { if (typed) send(typed); return; }
+      if (c === 'del') typed = typed.slice(0, -1); else if (typed.length < 20) typed += c;
+      say.textContent = ''; show();
+    });
+    return show();
+  }
+  if (P.kind === 'order') {
+    const list = P.items.slice();
+    box.innerHTML = '<ol class="mysorder" data-list></ol><p class="mysnote" data-say></p><button type="button" class="btn btn-primary btn-lg btn-block" data-go>Check the order</button>';
+    say = box.querySelector('[data-say]');
+    const ol = box.querySelector('[data-list]');
+    const show = () => { ol.innerHTML = list.map((x, i) => `<li><span>${mysEsc(x.t)}</span><button type="button" data-move="${i},-1" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button><button type="button" data-move="${i},1" aria-label="Move down" ${i < list.length - 1 ? '' : 'disabled'}>▼</button></li>`).join(''); };
+    ol.onclick = (e) => {
+      const b = e.target.closest('[data-move]'); if (!b || me.busy) return;
+      const [i, d] = b.dataset.move.split(',').map(Number); [list[i], list[i + d]] = [list[i + d], list[i]];
+      say.textContent = ''; show();
+    };
+    box.querySelector('[data-go]').onclick = () => { if (!me.busy) send(list.map((x) => x.k)); };
+    return show();
+  }
+  if (P.kind === 'pick') {
+    const on = new Set();
+    box.innerHTML = `<div class="myspicks">${P.items.map((x) => `<button type="button" class="mysopt" data-p="${mysEsc(x.k)}">${mysEsc(x.t)}</button>`).join('')}</div><p class="mysnote" data-say></p><button type="button" class="btn btn-primary btn-lg btn-block" data-go></button>`;
+    say = box.querySelector('[data-say]');
+    const go = box.querySelector('[data-go]'), show = () => { go.disabled = on.size !== P.n; go.textContent = on.size === P.n ? 'Check these' : `Choose ${P.n} (${on.size} so far)`; };
+    box.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => {
+      if (me.busy) return;
+      if (on.has(b.dataset.p)) on.delete(b.dataset.p); else if (on.size < P.n) on.add(b.dataset.p);
+      b.classList.toggle('on', on.has(b.dataset.p)); say.textContent = ''; show();
+    });
+    go.onclick = () => { if (!me.busy && on.size === P.n) send([...on]); };
+    return show();
+  }
+  if (P.kind === 'match') {
+    box.innerHTML = `<div class="mysmatch">${P.items.map((x) => `<label><span>${mysEsc(x.t)}</span><select data-m="${mysEsc(x.k)}"><option value="">Whose?</option>${P.right.map((r) => `<option value="${mysEsc(r.k)}">${mysEsc(r.t)}</option>`).join('')}</select></label>`).join('')}</div><p class="mysnote" data-say></p><button type="button" class="btn btn-primary btn-lg btn-block" data-go>Check the matches</button>`;
+    say = box.querySelector('[data-say]');
+    const sels = [...box.querySelectorAll('[data-m]')], go = box.querySelector('[data-go]'), show = () => { go.disabled = sels.some((s) => !s.value); };
+    sels.forEach((s) => s.onchange = () => { say.textContent = ''; show(); });
+    go.onclick = () => { if (!me.busy) send(Object.fromEntries(sels.map((s) => [s.dataset.m, s.value]))); };
+    show();
+  }
+}
+/** The same puzzle to look at, for people helping whoever works it. */
+function mysPuzzleLook(P) {
+  if (P.kind === 'order' || P.kind === 'pick') return `<ul class="myslook">${P.items.map((x) => `<li>${mysEsc(x.t)}</li>`).join('')}</ul>`;
+  if (P.kind === 'match') return `<ul class="myslook">${P.items.map((x) => `<li>${mysEsc(x.t)}</li>`).join('')}</ul><p class="mysnote">${P.right.map((r) => mysEsc(r.t)).join(' · ')}</p>`;
+  return '';
+}
+/** What to say after a wrong try. */
+const mysMissed = (near) => (near ? `Not yet: ${near[0]} of ${near[1]} in the right place.` : 'Not that one. Try again.');
+
+/** One exhibit, drawn in full. `ex` is { k, title, kind, text } and, by kind: image; chat, chatName, members; doc (a
+ *  paper); or for a 'set' any of video, pics [{src, cap}], trace (with traceEnd) and rows [[left, right]]. */
 function mysExhibitHtml(ex) {
   if (!ex) return '';
+  if (ex.kind === 'doc') return mysPaperHtml(ex.doc);
   if (ex.kind === 'set') {
     const film = ex.video ? `<div class="mysfilm">${mysMedia({ video: ex.video })}<button class="btn btn-ghost" data-mysagain>▶ Watch it again</button></div>` : '';
     const pics = (ex.pics || []).map((x) => `<figure><img src="${mysEsc(x.src)}" alt="">${x.cap ? `<figcaption>${mysEsc(x.cap)}</figcaption>` : ''}</figure>`).join('');
